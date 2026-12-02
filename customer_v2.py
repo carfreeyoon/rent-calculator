@@ -21,6 +21,16 @@ BRANDS = ['현대', '기아', '제네시스', '쉐보레', '르노코리아', '�
           '아우디', '폭스바겐', '볼보', '테슬라', '토요타', '렉서스', '혼다', '포르쉐', '미니', 'MINI', '랜드로버', '지프', '포드', '링컨', '폴스타', 'BYD']
 SPEC = re.compile(r'^(?:\d+(?:\.\d+)?[LT]?|가솔린|디젤|휘발유|하이브리드|HEV|PHEV|LPG|LPi|LPI|전기|EV|터보|T|2WD|4WD|AWD|FWD|RWD|\d+인승|\d+도어|자동|수동|\(자동\)|\(수동\)|밴|롱레인지|스탠다드)$', re.I)
 
+
+IMPORT_BRANDS = {'BMW', '벤츠', '메르세데스-벤츠', '아우디', '폭스바겐', '볼보', '테슬라', '토요타', '렉서스', '혼다', '포르쉐', '미니', 'MINI',
+                 '랜드로버', '지프', '포드', '링컨', '폴스타', 'BYD', '재규어', '캐딜락', '마세라티', '벤틀리', '롤스로이스', '푸조', '닛산', '인피니티'}
+
+def default_insurance(price, car_name):
+    """사이트 기준 기본 보험료: 국산 차량가 1.5%, 수입 2.3% (만 원 단위 반올림)."""
+    brand = str(car_name or '').split()[0] if str(car_name or '').split() else ''
+    pct = 2.3 if brand in IMPORT_BRANDS else 1.5
+    return int(round(int(price or 0) * pct / 100, -4)), pct
+
 def split_car_name(name):
     """'기아 카니발 가솔린 1.6 터보 하이브리드 2WD 7인승 노블레스' → 브랜드·차종·사양·트림. 확신이 없으면 원문 그대로."""
     words = str(name or '').split()
@@ -281,6 +291,27 @@ def build_customer_html(*, preview=False, **v):
           if (frame && frame.style.height !== height + 'px') frame.style.height = height + 'px';
         } catch (_) {} }; new ResizeObserver(resize).observe(document.querySelector('.app')); resize(); })();'''
         soup.body.append(resize)
+    # 항목별 (i)·바꿔보기에 쓰는 원래 값 (공식은 app.py와 같음)
+    import json as _json
+    price_i = int(v['installment_car_price'] or v['car_price'])
+    plain_sell = int(price_i * (v['installment_resale_pct'] / 100))
+    ins_default, ins_pct = default_insurance(price_i, v['car_name'])
+    calc_data = {
+        'price': price_i, 'prepaid': int(v['installment_prepaid']), 'rate': float(v['installment_rate']),
+        'ins': int(v.get('insurance_annual', round(v['total_ins'] * 12 / months))), 'resale': float(v['installment_resale_pct']),
+        'months': int(months), 'corp': 0.9 if plain_sell and v['car_sell_value'] < plain_sell else 1.0,
+        'regTax': int(v['reg_tax']), 'totalTax': int(v['total_tax']), 'taxAnnual': int(round(v['total_tax'] * 12 / months, -2)),
+        'rentMonthly': int(v['rent_monthly_pay']), 'rentDeposit': int(v['rent_deposit']), 'lease': bool(lease),
+        'taxIncluded': bool(v['lease_tax_included']), 'takeoverPrice': int(v['rent_takeover_price']), 'takeoverTax': int(v['rent_takeover_tax']),
+        'cc': (str(v.get('cc_raw_text') or '').strip() + 'cc') if str(v.get('cc_raw_text') or '').strip().isdigit() else '',
+        'finWord': '리스' if lease else '렌트', 'finName': finance_name, 'insDefault': ins_default, 'insPct': ins_pct,
+    }
+    for key in ('rate', 'resale'):
+        if float(calc_data[key]).is_integer():
+            calc_data[key] = int(calc_data[key])
+    calc_script = soup.new_tag('script')
+    calc_script.string = 'window.CALC=' + _json.dumps(calc_data, ensure_ascii=False) + ';\n' + (ROOT / 'info-calc.js').read_text()
+    soup.body.append(calc_script)
     # 설명 문장은 본문에서 빼고 제목 옆 (i)로 모은다
     for index, section in enumerate(soup.select('main section.section')):
         head = section.select_one('.head')
@@ -296,7 +327,7 @@ def build_customer_html(*, preview=False, **v):
                 node.decompose()
         for label in section.select('.table-title'):
             label.decompose()
-        if not texts:
+        if not texts or section.get('id') in ('return', 'takeover'):
             continue
         pop_id = f'info-{index}'
         button = soup.new_tag('button', attrs={'class': 'info-i', 'type': 'button', 'aria-expanded': 'false', 'aria-controls': pop_id, 'aria-label': '설명 보기'})
