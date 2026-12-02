@@ -600,10 +600,10 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
 
     if st.session_state.quote_history:
         for idx, item in enumerate(st.session_state.quote_history):
-            history_col1, history_col2 = st.columns([0.78, 0.22], gap="small")
+            history_col1, history_col2 = st.columns([0.6, 0.4], gap="small")
             with history_col1:
                 if st.button(
-                    f"📄 견적 {idx+1}",
+                    f"견적 {idx+1} 다시 열기",
                     key=f"history_{idx}",
                     help=item["title"],
                     use_container_width=True,
@@ -631,11 +631,14 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                             min-height:38px;
                             padding:0;
                             border-radius:8px;
-                            border:1px solid #e3c86a;
-                            background:#fff4c2;
-                            color:#7a5b00;
+                            border:1px solid #f2d900;
+                            background:#fee500;
+                            color:#191919;
                             cursor:pointer;
-                            font-size:15px;
+                            font-size:14px;
+                            font-weight:800;
+                            font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+                            transition:transform .15s, background .2s;
                             line-height:38px;
                             display:flex;
                             align-items:center;
@@ -649,11 +652,11 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                     <button
                         onclick="
                             navigator.clipboard.writeText({item.get('share_message') or build_share_copy_message(item.get('share_url', ''), (item.get('quick_edit') or {}).get('finance_mode'))!r});
-                            this.innerText='✅';
-                            this.style.background='#dff3df';
-                            this.style.border='1px solid #86c986';
+                            this.innerText='복사됨 ✓ 카톡에 붙여넣기';
+                            this.style.background='#dcfce7';
+                            this.style.border='1px solid #86efac';
                         "
-                    >🔗</button>
+                    >카톡 문구 복사</button>
                     </body>
                     </html>
                     """,

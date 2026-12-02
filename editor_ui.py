@@ -72,8 +72,8 @@ html body .st-key-ed-step-cond div[data-testid="stVerticalBlock"]:has(.finance-r
 div[class*="st-key-ed-step-"] [data-testid="stButton"] button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 14px rgba(15,23,42,.1)}
 div[class*="st-key-ed-step-"] [data-testid="stButton"] button{transition:transform .15s,box-shadow .2s}
 div[class*="st-key-ed-step-"] textarea:focus,div[class*="st-key-ed-step-"] input:focus{border-color:var(--ed-blue)!important;box-shadow:0 0 0 3px var(--ed-glow)!important}
-.st-key-ed-save button{background:var(--ed-blue)!important;color:#fff!important;border-color:var(--ed-blue)!important;font-weight:900!important;min-height:46px!important}
-.st-key-ed-save button:hover{box-shadow:0 10px 22px var(--ed-glow)!important}
+html body div.st-key-ed-save div[data-testid="stButton"] button,html body div.st-key-ed-save button{background:var(--ed-blue)!important;color:#fff!important;border-color:var(--ed-blue)!important;font-weight:900!important;min-height:46px!important}
+html body div.st-key-ed-save button:hover{box-shadow:0 10px 22px var(--ed-glow)!important}
 .st-key-ed-clear button{background:transparent!important;color:var(--ed-sub)!important;border:1px solid var(--ed-line)!important;min-height:46px!important}
 /* 스타일만 담은 빈 칸이 만드는 여백 제거 */
 [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child){display:none!important}
@@ -131,7 +131,7 @@ def mark_saved(state):
 def _message(done, changed):
     count = sum(done.values())
     if count == 4:
-        return "완성! 이제 카톡으로 보내면 끝이에요 🎉", "저장된 견적의 '문구 복사'를 눌러 고객에게 바로 보내세요."
+        return "완성! 이제 카톡으로 보내면 끝이에요 🎉", "아래 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."
     if changed:
         return "수정한 내용이 있어요", "다시 저장하면 바뀐 내용으로 새 링크가 만들어져요."
     if not done["quote"]:
