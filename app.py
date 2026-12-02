@@ -416,6 +416,93 @@ def render_share_section_selector(current_sections):
 
     return collect_visible_sections_from_state()
 
+def render_section_composer(current_sections):
+    """고객 화면에 보일 항목과 순서를 한 목록에서 정한다 (제안서의 ↑ ↓ 숨기기와 같은 방식)."""
+    from customer_v2 import SECTION_LABELS, normalize_order
+
+    current_sections = normalize_visible_sections(current_sections)
+    for key, value in current_sections.items():
+        st.session_state.setdefault(f"share_{key}", value)
+
+    row_keys = {
+        "intro": "intro", "common": "common", "installment": "installment_condition",
+        "return": "summary_return", "takeover": "summary_takeover", "rates": "rate_table",
+        "methods": "compare", "guide": "guide",
+    }
+    child_parent = {"common": "conditions", "installment_condition": "conditions",
+                    "summary_return": "summary", "summary_takeover": "summary"}
+    chips = {"methods": "compare", "guide": "guide"}
+
+    def on_toggle(share_key):
+        if share_key in child_parent:
+            parent = child_parent[share_key]
+            st.session_state[f"share_{parent}"] = any(
+                bool(st.session_state.get(f"share_{child}", False)) for child in SHARE_SECTION_GROUPS[parent]
+            )
+        elif share_key in SHARE_SECTION_GROUPS:
+            value = bool(st.session_state.get(f"share_{share_key}", True))
+            for child in SHARE_SECTION_GROUPS[share_key]:
+                st.session_state[f"share_{child}"] = value
+            if share_key == "compare" and value and st.session_state.get("finance_mode", "rent") != "lease":
+                st.session_state["share_compare_lease"] = False
+
+    def on_chip(parent):
+        st.session_state[f"share_{parent}"] = any(
+            bool(st.session_state.get(f"share_{child}", False)) for child in SHARE_SECTION_GROUPS[parent]
+        )
+
+    def move(key, delta):
+        order = normalize_order(st.session_state.get("section_order"))
+        index = order.index(key)
+        target = index + delta
+        if 0 <= target < len(order):
+            order[index], order[target] = order[target], order[index]
+            st.session_state.section_order = order
+
+    def set_all(value):
+        for section_key in DEFAULT_VISIBLE_SECTIONS:
+            st.session_state[f"share_{section_key}"] = value
+        if value and st.session_state.get("finance_mode", "rent") != "lease":
+            st.session_state["share_compare_lease"] = False
+            st.session_state["share_guide_lease"] = False
+
+    all_on = all(bool(st.session_state.get(f"share_{k}", True)) for k in row_keys.values())
+    st.button("전부 숨기기" if all_on else "전부 보이기", key="ed-all-toggle", on_click=set_all, args=(not all_on,))
+
+    order = normalize_order(st.session_state.get("section_order"))
+    for index, key in enumerate(order):
+        share_key = row_keys.get(key)
+        with st.container(key=f"ed-row-{key}"):
+            label_col, toggle_col, up_col, down_col = st.columns([5, 1.3, .55, .55], gap="small", vertical_alignment="center")
+            visible = True if share_key is None else bool(st.session_state.get(f"share_{share_key}", True))
+            with label_col:
+                st.markdown(
+                    f'<div class="ed-row-label{"" if visible else " off"}"><span>{index + 1}</span>{SECTION_LABELS[key]}</div>',
+                    unsafe_allow_html=True,
+                )
+            with toggle_col:
+                if share_key is None:
+                    st.markdown('<div class="ed-row-fixed">항상 보여요</div>', unsafe_allow_html=True)
+                else:
+                    st.toggle("보이기", key=f"share_{share_key}", on_change=on_toggle, args=(share_key,), label_visibility="collapsed")
+            up_col.button("↑", key=f"ed-up-{key}", disabled=index == 0, on_click=move, args=(key, -1), help="위로", use_container_width=True)
+            down_col.button("↓", key=f"ed-down-{key}", disabled=index == len(order) - 1, on_click=move, args=(key, 1), help="아래로", use_container_width=True)
+            if key in chips and visible:
+                parent = chips[key]
+                with st.container(key=f"ed-chips-{key}", horizontal=True, gap="small"):
+                    for child, label in zip(SHARE_SECTION_GROUPS[parent], ["할부", "렌트", "리스"]):
+                        st.checkbox(label, key=f"share_{child}", on_change=on_chip, args=(parent,))
+
+    selected_compare_count = sum(
+        bool(st.session_state.get(f"share_{key}", False))
+        for key in ["compare_installment", "compare_rent", "compare_lease"]
+    )
+    if st.session_state.get("share_compare", True) and selected_compare_count < 2:
+        st.warning("이용 방식 비교는 2개 이상 골라 주세요. 저장할 때 할부·렌트로 맞춰져요.")
+
+    return collect_visible_sections_from_state()
+
+
 def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mileage, rent_resale_pct, rent_deposit, make_share_url_func, visible_sections, has_active_quote=True):
     st.markdown("""
     <style>
@@ -459,13 +546,13 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
     with customer_input_col:
         st.text_input("고객명", key="customer_name", placeholder="고객명 입력", label_visibility="collapsed")
     st.markdown('<div class="quote-history-panel">', unsafe_allow_html=True)
-    st.markdown('<div class="quote-history-title">🕘 견적 저장 / 이력</div>', unsafe_allow_html=True)
+    st.markdown('<div class="quote-history-title">저장한 견적</div>', unsafe_allow_html=True)
 
     save_col1, save_col2 = st.columns([1, 1], gap="small")
     with save_col1:
-        save_clicked = st.button("➕ 현재 견적 저장", use_container_width=True)
+        save_clicked = st.button("저장하고 링크 만들기", key="ed-save", use_container_width=True)
     with save_col2:
-        clear_clicked = st.button("🗑️ 이력 전체 삭제", use_container_width=True)
+        clear_clicked = st.button("이력 비우기", key="ed-clear", use_container_width=True)
 
     if clear_clicked:
         st.session_state.quote_history = []
@@ -505,16 +592,18 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                 }
             )
             st.session_state.quote_history = st.session_state.quote_history[:5]
+            import editor_ui
+            editor_ui.mark_saved(st.session_state)
             st.rerun()
         else:
             st.warning("저장할 견적 데이터가 없습니다.")
 
     if st.session_state.quote_history:
         for idx, item in enumerate(st.session_state.quote_history):
-            history_col1, history_col2 = st.columns([0.78, 0.22], gap="small")
+            history_col1, history_col2 = st.columns([0.6, 0.4], gap="small")
             with history_col1:
                 if st.button(
-                    f"📄 견적 {idx+1}",
+                    f"견적 {idx+1} 다시 열기",
                     key=f"history_{idx}",
                     help=item["title"],
                     use_container_width=True,
@@ -542,11 +631,14 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                             min-height:38px;
                             padding:0;
                             border-radius:8px;
-                            border:1px solid #e3c86a;
-                            background:#fff4c2;
-                            color:#7a5b00;
+                            border:1px solid #f2d900;
+                            background:#fee500;
+                            color:#191919;
                             cursor:pointer;
-                            font-size:15px;
+                            font-size:14px;
+                            font-weight:800;
+                            font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+                            transition:transform .15s, background .2s;
                             line-height:38px;
                             display:flex;
                             align-items:center;
@@ -560,11 +652,11 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                     <button
                         onclick="
                             navigator.clipboard.writeText({item.get('share_message') or build_share_copy_message(item.get('share_url', ''), (item.get('quick_edit') or {}).get('finance_mode'))!r});
-                            this.innerText='✅';
-                            this.style.background='#dff3df';
-                            this.style.border='1px solid #86c986';
+                            this.innerText='복사됨 ✓ 카톡에 붙여넣기';
+                            this.style.background='#dcfce7';
+                            this.style.border='1px solid #86efac';
                         "
-                    >🔗</button>
+                    >카톡 문구 복사</button>
                     </body>
                     </html>
                     """,
@@ -3481,7 +3573,7 @@ else:
     # ==========================================
     # [SIDEBAR] 조건 설정 구역
     # ==========================================
-    st.sidebar.header("📋 할부 조건설정")
+    st.sidebar.header("할부 조건")
 
     is_corporate = st.sidebar.checkbox("🏢 법인 고객 여부", key="is_corporate_checkbox")
 
@@ -3757,6 +3849,20 @@ with editor_column:
         visible_sections = normalize_visible_sections(visible_sections)
         for section_key, section_value in visible_sections.items():
             st.session_state.setdefault(f"share_{section_key}", section_value)
+
+        # 영업자 화면: 진행 히어로 + 단계 카드. 칸을 먼저 만들고, 아래 코드가 각 칸을 채운다.
+        import editor_ui
+        editor_ui.inject_css()
+        ed_hero_slot = st.container(key="ed-hero")
+        ed_card_quote = st.container(key="ed-step-quote")
+        ed_card_cond = st.container(key="ed-step-cond")
+        ed_card_compose = st.container(key="ed-step-compose")
+        ed_card_send = st.container(key="ed-step-send")
+        ed_h_quote, ed_h_cond, ed_h_compose, ed_h_send = (
+            ed_card_quote.empty(), ed_card_cond.empty(), ed_card_compose.empty(), ed_card_send.empty()
+        )
+        ed_quote_paste_slot = ed_card_quote.container()
+        ed_quote_url_slot = ed_card_quote.expander("보냈던 고객 링크로 다시 불러오기")
 
         # 초기 진입 기본값: 렌트 계산기 기준(할부+렌트만 선택, 리스 해제)
         if "finance_mode_initialized" not in st.session_state:
@@ -4122,12 +4228,11 @@ with editor_column:
         </style>
         """, unsafe_allow_html=True)
 
+        ed_card_cond.__enter__()
         st.markdown('<div class="finance-mode-row-anchor"></div>', unsafe_allow_html=True)
         finance_title_col, finance_control_col = st.container(), st.container()
-        with finance_title_col:
-            st.markdown('<div class="finance-mode-inline-title-wrap"><div class="caprio-section-title">🏢 금융방식</div></div>', unsafe_allow_html=True)
         with finance_control_col:
-            with st.container(border=True):
+            with st.container():
                 finance_button_col, finance_tax_col = st.columns([0.45, 0.55], gap="small")
                 with finance_button_col:
                     st.markdown('<div class="finance-radio-anchor"></div>', unsafe_allow_html=True)
@@ -4145,20 +4250,22 @@ with editor_column:
                         st.checkbox("리스 월이용료에 자동차세 포함", key="lease_tax_included", on_change=sync_finance_option_to_active_quote)
                     else:
                         st.markdown('<div class="finance-lease-tax-empty"></div>', unsafe_allow_html=True)
+        ed_card_cond.__exit__(None, None, None)
 
         # 저장/이력 영역은 화면상으로는 우측 상단에 두되,
         # 실제 렌더링은 견적 원문 확정/빠른수정 적용값이 모두 반영된 뒤에 실행한다.
         # 이렇게 해야 2번째 저장부터 이전 스냅샷이 저장되는 문제를 막을 수 있다.
-        control_col, history_col = st.container(), st.container()
-        with control_col:
-            visible_sections = render_share_section_selector(visible_sections)
-            render_presentation_settings()
-        history_area_placeholder = history_col.container()
+        with ed_card_compose:
+            visible_sections = render_section_composer(visible_sections)
+        with ed_card_send:
+            from customer_v2 import render_contact_settings
+            render_contact_settings()
+            history_area_placeholder = st.container()
 
         # ==========================================
         # [TOP MAIN] 고객 공유 URL 불러오기
         # ==========================================
-        st.markdown("#### 🔗 고객 공유 URL 불러오기")
+        ed_quote_url_slot.__enter__()
         st.markdown("""
         <style>
         /* 고객 공유 URL 불러오기: Ctrl+Enter 전용으로 사용, 버튼은 화면에서만 숨김 */
@@ -4255,10 +4362,11 @@ with editor_column:
                 st.rerun()
             else:
                 st.warning("유효한 고객 공유 URL 또는 코드가 아닙니다.")
+        ed_quote_url_slot.__exit__(None, None, None)
 
+        ed_quote_paste_slot.__enter__()
         if st.session_state.get("quote_parse_error"):
             st.warning(st.session_state.quote_parse_error)
-            st.markdown("#### 📋 렌트 견적 다시 붙여넣기")
             st.text_area(
                 "렌트 견적 다시 붙여넣기",
                 placeholder="견적 텍스트를 수정해서 다시 붙여넣고 Ctrl+Enter를 누르세요.",
@@ -4276,11 +4384,10 @@ with editor_column:
             st.session_state.raw_quote_input = st.session_state.pending_quote_input
             st.session_state.pending_quote_input = None
 
-        st.markdown("#### 📋 렌트 견적 붙여넣기")
         raw_data = st.text_area(
             "렌트 견적 붙여넣기",
-            placeholder="견적 텍스트를 입력하세요.",
-            height=80,
+            placeholder="렌트 견적 텍스트를 그대로 붙여넣고 Ctrl+Enter",
+            height=96,
             key="raw_quote_input",
             label_visibility="collapsed"
         )
@@ -4458,8 +4565,10 @@ with editor_column:
         finance_rent_active = current_finance_mode == "rent"
         finance_lease_active = current_finance_mode == "lease"
 
+        ed_quote_paste_slot.__exit__(None, None, None)
+        ed_card_cond.__enter__()
         st.markdown('<div class="quick-rent-condition">', unsafe_allow_html=True)
-        st.markdown("#### 🔧 렌트/리스 조건 빠른 수정")
+        st.markdown('<div class="ed-sub" style="margin:10px 0 6px 0;font-weight:800">조건 바로 고치기 · 고친 뒤 적용</div>', unsafe_allow_html=True)
 
         quick_edit_submitted = False
 
@@ -4622,6 +4731,7 @@ with editor_column:
                 quick_edit_submitted = st.form_submit_button("적용", use_container_width=True)
 
         st.markdown('</div>', unsafe_allow_html=True)
+        ed_card_cond.__exit__(None, None, None)
 
 
         if quick_edit_submitted:
@@ -4673,6 +4783,22 @@ with editor_column:
                 visible_sections,
                 st.session_state.active_quote_data is not None,
             )
+
+        ed_done, ed_changed = editor_ui.progress_state(st.session_state, st.session_state.active_quote_data is not None)
+        editor_ui.render_hero(ed_hero_slot, ed_done, ed_changed, int(st.session_state.get("ed_saved_count", 0)))
+        with ed_h_quote.container():
+            editor_ui.step_header(1, "견적 넣기", "렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.",
+                                  ed_done["quote"], "완료" if ed_done["quote"] else "여기부터")
+        with ed_h_cond.container():
+            editor_ui.step_header(2, "조건 확인", "렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.",
+                                  ed_done["quote"], "계산 반영됨" if ed_done["quote"] else None)
+        with ed_h_compose.container():
+            editor_ui.step_header(3, "고객 화면 구성", "보일 항목을 켜고 끄고, ↑↓로 순서를 바꿔요. 오른쪽 미리보기에 바로 보여요.",
+                                  ed_done["quote"], None)
+        with ed_h_send.container():
+            send_ready = ed_done["name"] and ed_done["contact"]
+            editor_ui.step_header(4, "이름 넣고 보내기", "고객 이름과 담당자를 확인하고 저장하면 링크와 카톡 문구가 나와요.",
+                                  ed_done["send"], "보낼 준비 완료" if ed_done["send"] else ("저장만 남았어요" if send_ready and ed_done["quote"] else None))
 
         st.sidebar.markdown(
             '<div class="rent-fixed-resale-label" style="font-size:14px; font-weight:400;">📉 렌트 고정 잔존가치 (%)</div>',
