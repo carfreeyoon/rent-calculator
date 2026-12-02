@@ -14,6 +14,7 @@ SIDE_CSS = """<style>
 html.caprio-dark .sg-chip.inst{background:#1e2d4d;color:#93c5fd}
 html.caprio-dark .sg-chip.rent{background:#3a2a10;color:#fcd34d}
 div[data-testid="stElementContainer"]:has(.sg-hint){margin-bottom:-23px;position:relative;z-index:5;pointer-events:none}
+div[data-testid="stElementContainer"]:has(.sg-hint:hover){z-index:60}
 .sg-hint{display:flex;justify-content:flex-end;position:relative}
 .sg-hint .sg-chip{cursor:help;pointer-events:auto}
 .sg-hint .sg-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:50;width:220px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px!important;font-weight:600;line-height:1.5;box-shadow:0 10px 24px rgba(15,23,42,.25);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
