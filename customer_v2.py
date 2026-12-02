@@ -138,13 +138,17 @@ def build_customer_html(*, preview=False, **v):
     name = str(v['customer_name'] or '고객')
     if not name.endswith('님'):
         name += '님'
-    put('.eyebrow', f'FOR {name}')
-    title = soup.select_one('.intro h1')
     fin_word = '리스' if v['finance_mode'] == 'lease' else '렌트'
+    try:
+        _months = int(v.get('months') or 0)
+    except Exception:
+        _months = 0
+    put('.eyebrow', f'{_months}개월 총비용 비교' if _months else '총비용 비교')
+    title = soup.select_one('.intro h1')
     fragment(title, '')
     title.append(f'{name},')
     title.append(soup.new_tag('br'))
-    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}, 총비용으로 비교했어요.'
+    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}, 뭐가 덜 들까요?'
     title.append(em)
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
@@ -308,7 +312,8 @@ def build_customer_html(*, preview=False, **v):
           if (inline) new IntersectionObserver(es => clone.classList.toggle('hide', es[0].isIntersecting)).observe(inline);
         } catch (_) {} })();'''
         soup.body.append(float_js)
-        resize.string = '''(() => { const resize = () => { try {
+        # .app 의 min-height:100vh 가 프레임 높이를 따라 커져서 높이가 끝없이 늘던 문제를 막는다.
+        resize.string = '''(() => { const app = document.querySelector('.app'); if (app) app.style.minHeight = '0'; const resize = () => { try {
           const frame = window.frameElement;
           const height = Math.ceil(document.querySelector('.app').getBoundingClientRect().height + 48);
           if (frame && frame.style.height !== height + 'px') frame.style.height = height + 'px';

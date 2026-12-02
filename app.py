@@ -3556,8 +3556,11 @@ else:
     # ==========================================
     ed_send_side = st.sidebar.container(key="ed-send-side")
     st.sidebar.header("할부 조건")
+    import sales_guide
+    st.sidebar.markdown(sales_guide.SIDE_CSS, unsafe_allow_html=True)
 
     is_corporate = st.sidebar.checkbox("🏢 법인 고객 여부", key="is_corporate_checkbox")
+    sales_guide.side_hint("corp")
 
     installment_prepaid = _safe_int_value(
         st.sidebar.text_input(
@@ -3566,12 +3569,14 @@ else:
         ),
         0
     )
+    sales_guide.side_hint("prepaid")
 
     installment_rate = st.sidebar.number_input(
         "📈 할부 금리 (%)",
         step=0.1,
         key="installment_rate_input"
     )
+    sales_guide.side_hint("rate")
 
     insurance_annual = _safe_int_value(
         st.sidebar.text_input(
@@ -3580,6 +3585,7 @@ else:
         ),
         1000000
     )
+    sales_guide.side_hint("ins")
 
     st.sidebar.markdown("---")
 
@@ -3590,6 +3596,7 @@ else:
         step=1,
         key="installment_resale_pct_input"
     )
+    sales_guide.side_hint("resale")
 
 
 def auto_convert_quote(raw_text):
@@ -5157,7 +5164,12 @@ if not IS_CLIENT_VIEW:
 
 with preview_column:
     if not IS_CLIENT_VIEW:
-        st.markdown("### 고객 모바일 미리보기")
+        import sales_guide
+        _pv_title, _pv_guide = st.columns([3, 2], vertical_alignment="center")
+        _pv_title.markdown('<p class="sg-pv-title">고객 모바일 미리보기</p>', unsafe_allow_html=True)
+        with _pv_guide:
+            sales_guide.guide_button({"rate": installment_rate, "prepaid": installment_prepaid, "ins": insurance_annual,
+                                      "resale": installment_resale_pct, "corp": is_corporate})
     with st.container(key="customer-preview"):
         from customer_v2 import render_customer_v2
 
