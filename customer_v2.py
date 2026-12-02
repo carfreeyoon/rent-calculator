@@ -281,6 +281,48 @@ def build_customer_html(*, preview=False, **v):
           if (frame && frame.style.height !== height + 'px') frame.style.height = height + 'px';
         } catch (_) {} }; new ResizeObserver(resize).observe(document.querySelector('.app')); resize(); })();'''
         soup.body.append(resize)
+    # 설명 문장은 본문에서 빼고 제목 옆 (i)로 모은다
+    for index, section in enumerate(soup.select('main section.section')):
+        head = section.select_one('.head')
+        title = head.select_one('h2') if head else None
+        if title is None:
+            continue
+        texts = []
+        for node in ([head.select_one('p')] + section.select('.calc-explain, .note, .footnote')):
+            if node is not None:
+                text = node.get_text(' ', strip=True)
+                if text:
+                    texts.append(text)
+                node.decompose()
+        for label in section.select('.table-title'):
+            label.decompose()
+        if not texts:
+            continue
+        pop_id = f'info-{index}'
+        button = soup.new_tag('button', attrs={'class': 'info-i', 'type': 'button', 'aria-expanded': 'false', 'aria-controls': pop_id, 'aria-label': '설명 보기'})
+        button.string = 'i'
+        title.append(button)
+        pop = soup.new_tag('div', attrs={'class': 'info-pop', 'id': pop_id, 'hidden': ''})
+        for text in texts:
+            para = soup.new_tag('p'); para.string = text; pop.append(para)
+        head.insert_after(pop)
+    outro = soup.select_one('.outro')
+    foot = outro.select_one('.footnote') if outro is not None else None
+    outro_title = outro.select_one('h2') if outro is not None else None
+    if foot is not None and outro_title is not None:
+        button = soup.new_tag('button', attrs={'class': 'info-i', 'type': 'button', 'aria-expanded': 'false', 'aria-controls': 'info-outro', 'aria-label': '설명 보기'})
+        button.string = 'i'
+        outro_title['style'] = 'display:flex;align-items:center;gap:7px'
+        outro_title.append(button)
+        pop = soup.new_tag('div', attrs={'class': 'info-pop', 'id': 'info-outro', 'hidden': ''})
+        para = soup.new_tag('p'); para.string = foot.get_text(' ', strip=True); pop.append(para)
+        outro_title.insert_after(pop)
+        foot.decompose()
+    info_js = soup.new_tag('script')
+    info_js.string = """document.addEventListener('click', e => { const b = e.target.closest('.info-i'); if (!b) return;
+      const pop = document.getElementById(b.getAttribute('aria-controls')); const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', open); pop.hidden = !open; });"""
+    soup.body.append(info_js)
     return str(soup)
 
 def render_customer_v2(*, preview=False, **values):

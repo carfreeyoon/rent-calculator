@@ -26,7 +26,7 @@ html.caprio-dark{--ed-card:#111827;--ed-line:#263244;--ed-ink:#f1f5f9;--ed-sub:#
 /* 단계 카드 */
 div[class*="st-key-ed-step-"]{background:var(--ed-card)!important;border:1px solid var(--ed-line)!important;border-radius:18px!important;padding:20px 22px 16px!important;margin-bottom:14px!important;animation:edUp .55s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .25s,border-color .25s,transform .25s}
 div[class*="st-key-ed-step-"]:hover{box-shadow:0 10px 28px rgba(15,23,42,.08)}
-.st-key-ed-legacy-tables{display:none!important}.st-key-ed-step-who{animation-delay:0s!important}.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
+.st-key-ed-legacy-tables{display:none!important}.st-key-ed-send-side{background:var(--ed-card);border:1px solid var(--ed-line);border-radius:16px;padding:14px 14px 10px;margin:0 0 18px;box-shadow:0 8px 22px rgba(15,23,42,.06)}.st-key-ed-send-side .quote-history-title{display:none}.st-key-ed-step-who{animation-delay:0s!important}.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
 .st-key-ed-step-compose{animation-delay:.19s!important}.st-key-ed-step-send{animation-delay:.26s!important}
 .ed-head{display:flex;align-items:center;gap:12px;margin:0 0 6px}
 .ed-num{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--ed-soft);color:var(--ed-blue)}
@@ -74,7 +74,7 @@ div[class*="st-key-ed-step-"] [data-testid="stButton"] button{transition:transfo
 div[class*="st-key-ed-step-"] textarea:focus,div[class*="st-key-ed-step-"] input:focus{border-color:var(--ed-blue)!important;box-shadow:0 0 0 3px var(--ed-glow)!important}
 html body div.st-key-ed-save div[data-testid="stButton"] button,html body div.st-key-ed-save button{background:var(--ed-blue)!important;color:#fff!important;border-color:var(--ed-blue)!important;font-weight:900!important;min-height:46px!important}
 html body div.st-key-ed-save button:hover{box-shadow:0 10px 22px var(--ed-glow)!important}
-.st-key-ed-clear button{background:transparent!important;color:var(--ed-sub)!important;border:1px solid var(--ed-line)!important;min-height:46px!important}
+.st-key-ed-clear button{background:transparent!important;color:var(--ed-sub)!important;border:0!important;min-height:28px!important;height:28px!important;font-size:12px!important;box-shadow:none!important}.st-key-ed-clear{order:99}
 /* 스타일만 담은 빈 칸이 만드는 여백 제거 */
 [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child){display:none!important}
 /* 진행 히어로 고정 */
@@ -98,6 +98,17 @@ def step_header(num, title, sub, done=False, badge=None):
         f'<div class="ed-head"><span class="ed-num{" done" if done else ""}">{mark}</span>'
         f'<span class="ed-title">{html.escape(title)}</span>{badge_html}</div>'
         f'<div class="ed-sub">{html.escape(sub)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def side_header(done, ready):
+    badge = "보낼 준비 완료" if done else ("저장만 남았어요" if ready else "")
+    badge_html = f'<span class="ed-badge{" done" if done else ""}">{badge}</span>' if badge else ""
+    st.markdown(
+        f'<div class="ed-head"><span class="ed-num{" done" if done else ""}">{"✓" if done else "↗"}</span>'
+        f'<span class="ed-title" style="font-size:16px">보내기</span>{badge_html}</div>'
+        '<div class="ed-sub" style="margin-left:0">저장하면 고객 링크가 생기고, 노란 버튼으로 카톡 문구를 복사해요.</div>',
         unsafe_allow_html=True,
     )
 
@@ -131,7 +142,7 @@ def mark_saved(state):
 def _message(done, changed):
     count = sum(done.values())
     if count == 4:
-        return "완성! 이제 카톡으로 보내면 끝이에요 🎉", "아래 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."
+        return "완성! 이제 카톡으로 보내면 끝이에요 🎉", "왼쪽 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."
     if changed:
         return "수정한 내용이 있어요", "다시 저장하면 바뀐 내용으로 새 링크가 만들어져요."
     if not done["name"]:
@@ -155,7 +166,8 @@ def render_hero(container, done, changed, saved_count):
         chips.append(f'<span class="ed-step {cls}"><b>{mark}</b>{label}</span>')
     count_chip = f'<span class="ed-count">이번에 만든 견적 {saved_count}건</span>' if saved_count else ""
     target = {"quote": "quote", "name": "who", "contact": "who", "send": "send"}.get(next_key)
-    glow = f'<style>.st-key-ed-step-{target}{{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s 3!important}}</style>' if target else ""
+    sel = ".st-key-ed-send-side" if target == "send" else f".st-key-ed-step-{target}"
+    glow = f'<style>{sel}{{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s 3!important}}</style>' if target else ""
     with container:
         st.markdown(
             f'{glow}<div class="ed-hero"><div class="ed-hero-top"><div>'
