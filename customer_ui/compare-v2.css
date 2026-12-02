@@ -54,16 +54,18 @@ body.opening-active{overflow:hidden}
 @keyframes infoIn{from{opacity:0;transform:translateY(-4px)}}
 .head{margin-bottom:14px}
 
-/* 항목별 (i) */
-.row span .row-i,.bundle-labels .row-i{width:15px;height:15px;font-size:9px;border-width:1.2px;margin-left:3px;vertical-align:1px;display:inline-grid}
-.row-pop{margin:0;border-radius:0;border:0;border-bottom:1px solid #e9ebf1;background:#f5f8ff;padding:10px 12px}
-.row-pop p{font-size:11.5px}
-.try{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:#3e5482}
-.try span{font-weight:800;color:#1d4ed8}
-.try input{flex:1;min-width:0;max-width:140px;border:1px solid #c9d8fb;border-radius:8px;padding:7px 9px;font:inherit;font-weight:800;color:#0a245d;background:#fff;text-align:right}
-.try input:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
-.try em{font-style:normal;color:#6b7da6}
-.custom-flag{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 12px;padding:9px 12px;border-radius:10px;background:#fff7e0;border:1px solid #f5dc8c;font-size:12px;font-weight:800;color:#7a5400;animation:infoIn .25s ease both}
+/* 항목별 (i): 작게, 줄바꿈 없이, 누르면 툴팁 */
+.bundle-labels span.tip-wrap,.tip-wrap{display:inline-flex!important;flex-direction:row;align-items:center;gap:3px;white-space:nowrap;padding:0!important;border:0!important}
+.head h2 .tip-i,.outro h2 .tip-i{margin-left:6px;vertical-align:3px;width:15px;height:15px;font-size:9.5px}.tip-i{flex:none;width:13px;height:13px;border-radius:50%;border:1px solid #b9c3d8;background:transparent;color:#8a97b2;font:700 8.5px/1 -apple-system,sans-serif;display:inline-grid;place-items:center;padding:0;cursor:pointer;transition:color .15s,border-color .15s}
+.tip-i:hover,.tip-i:focus-visible{color:#2563eb;border-color:#2563eb;outline:0}
+.tip-bubble{position:absolute;z-index:50;background:#16233f;color:#fff;font-size:12px;line-height:1.55;font-weight:600;padding:9px 11px;border-radius:9px;box-shadow:0 10px 24px rgba(10,20,45,.25);word-break:keep-all;animation:tipIn .16s ease both}
+.tip-bubble:before{content:"";position:absolute;top:-5px;left:calc(var(--arrow,24px) - 5px);width:10px;height:10px;background:#16233f;transform:rotate(45deg);border-radius:2px}
+@keyframes tipIn{from{opacity:0;transform:translateY(-3px)}}
+.try-row{display:flex;justify-content:center;margin:12px 0 4px}
+.try-open{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfdcf7;background:#f6f9ff;color:#2f55b8;border-radius:99px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:background .2s,border-color .2s}
+.try-open:before{content:"✎";font-size:12px}
+.try-open:hover{background:#eaf1ff;border-color:#9fb8ef}
+.custom-flag[hidden]{display:none!important}.tip-bubble[hidden]{display:none!important}.custom-flag{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 12px;padding:9px 12px;border-radius:10px;background:#fff7e0;border:1px solid #f5dc8c;font-size:12px;font-weight:800;color:#7a5400}
 .custom-flag button{border:0;background:#fff;border-radius:7px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:850;color:#1d4ed8;cursor:pointer}
 @keyframes numFlash{0%{background:#fde68a}100%{background:transparent}}
-.row b.flash{animation:numFlash .8s ease}
+.row b.flash,.bundle-values b.flash{animation:numFlash .8s ease}

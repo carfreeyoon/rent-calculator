@@ -77,6 +77,29 @@ def split_options(text):
     parts.append(buf.strip())
     return [p for p in parts if p]
 
+SHEET_CSS = """
+.cf-sheet-back{position:fixed;inset:0;z-index:2147483000;background:rgba(10,18,40,0);display:flex;align-items:flex-end;justify-content:center;transition:background .25s}
+.cf-sheet-back[hidden]{display:none}
+.cf-sheet-back.on{background:rgba(10,18,40,.45)}
+.cf-sheet{width:min(430px,100vw);background:#fff;border-radius:22px 22px 0 0;padding:22px 22px 18px;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;color:#0f1d3d;box-shadow:0 -10px 30px rgba(10,20,45,.15)}
+.cf-sheet-back.on .cf-sheet{transform:none}
+.cf-top{display:flex;align-items:center;justify-content:space-between}
+.cf-top b{font-size:19px;font-weight:850}
+.cf-x{border:0;background:none;font-size:26px;line-height:1;color:#9aa5bb;cursor:pointer;padding:0 2px}
+.cf-sub{margin:6px 0 16px;font-size:13px;color:#6b7896}
+.cf-f{display:grid;grid-template-columns:1fr auto 88px 34px;align-items:center;gap:8px;padding:9px 0;font-size:14px}
+.cf-f span{font-weight:750;color:#22304f;display:grid;gap:2px}
+.cf-f small{font-size:11px;font-weight:600;color:#8a96ae}
+.cf-f em{font-style:normal;font-size:13px;color:#6b7896;text-align:right}
+html body .cf-sheet .cf-f input,html body .cf-sheet .cf-f b{width:100%!important;box-sizing:border-box!important;border:0!important;border-radius:12px!important;background:#f1f4fa!important;padding:13px 12px!important;font:inherit;font-size:15px!important;font-weight:800!important;color:#0f1d3d!important;-webkit-text-fill-color:#0f1d3d!important;text-align:center!important;box-shadow:none!important;min-height:0!important;height:auto!important}
+html body .cf-sheet .cf-f input:focus{outline:2px solid #2563eb!important;background:#fff!important}
+.cf-f i{font-style:normal;font-size:13px;color:#6b7896}
+html body .cf-sheet .cf-f.off b{color:#a3adc2!important;-webkit-text-fill-color:#a3adc2!important;font-weight:700!important;background:#f6f8fc!important}
+.cf-f.off span{color:#7d89a3}
+.cf-apply{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:#0a245d;color:#fff;font:inherit;font-size:16px;font-weight:850;padding:16px;cursor:pointer}
+.cf-apply:active{transform:scale(.99)}
+"""
+
 FAB_CSS = """
 .fab-contact{position:sticky;bottom:14px;z-index:30;display:flex;align-items:center;gap:10px;margin:0 14px 14px;padding:13px 14px 13px 16px;border-radius:16px;background:#0a245d;color:#fff;text-decoration:none;box-shadow:0 12px 30px rgba(10,36,93,.35);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;animation:fabUp .6s .8s cubic-bezier(.2,.8,.2,1) both;transition:opacity .3s,transform .3s}
 .fab-contact b{font-size:14px;flex:1}
@@ -309,6 +332,9 @@ def build_customer_html(*, preview=False, **v):
     for key in ('rate', 'resale'):
         if float(calc_data[key]).is_integer():
             calc_data[key] = int(calc_data[key])
+    sheet_style = soup.new_tag('style', attrs={'id': 'sheet-style'})
+    sheet_style.string = SHEET_CSS
+    soup.head.append(sheet_style)
     calc_script = soup.new_tag('script')
     calc_script.string = 'window.CALC=' + _json.dumps(calc_data, ensure_ascii=False) + ';\n' + (ROOT / 'info-calc.js').read_text()
     soup.body.append(calc_script)
@@ -329,31 +355,17 @@ def build_customer_html(*, preview=False, **v):
             label.decompose()
         if not texts or section.get('id') in ('return', 'takeover'):
             continue
-        pop_id = f'info-{index}'
-        button = soup.new_tag('button', attrs={'class': 'info-i', 'type': 'button', 'aria-expanded': 'false', 'aria-controls': pop_id, 'aria-label': '설명 보기'})
+        button = soup.new_tag('button', attrs={'class': 'tip-i', 'type': 'button', 'aria-label': '설명 보기', 'data-text': ' '.join(texts)})
         button.string = 'i'
         title.append(button)
-        pop = soup.new_tag('div', attrs={'class': 'info-pop', 'id': pop_id, 'hidden': ''})
-        for text in texts:
-            para = soup.new_tag('p'); para.string = text; pop.append(para)
-        head.insert_after(pop)
     outro = soup.select_one('.outro')
     foot = outro.select_one('.footnote') if outro is not None else None
     outro_title = outro.select_one('h2') if outro is not None else None
     if foot is not None and outro_title is not None:
-        button = soup.new_tag('button', attrs={'class': 'info-i', 'type': 'button', 'aria-expanded': 'false', 'aria-controls': 'info-outro', 'aria-label': '설명 보기'})
+        button = soup.new_tag('button', attrs={'class': 'tip-i', 'type': 'button', 'aria-label': '설명 보기', 'data-text': foot.get_text(' ', strip=True)})
         button.string = 'i'
-        outro_title['style'] = 'display:flex;align-items:center;gap:7px'
         outro_title.append(button)
-        pop = soup.new_tag('div', attrs={'class': 'info-pop', 'id': 'info-outro', 'hidden': ''})
-        para = soup.new_tag('p'); para.string = foot.get_text(' ', strip=True); pop.append(para)
-        outro_title.insert_after(pop)
         foot.decompose()
-    info_js = soup.new_tag('script')
-    info_js.string = """document.addEventListener('click', e => { const b = e.target.closest('.info-i'); if (!b) return;
-      const pop = document.getElementById(b.getAttribute('aria-controls')); const open = b.getAttribute('aria-expanded') !== 'true';
-      b.setAttribute('aria-expanded', open); pop.hidden = !open; });"""
-    soup.body.append(info_js)
     return str(soup)
 
 def render_customer_v2(*, preview=False, **values):
