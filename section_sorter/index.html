@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--blue:#2563eb;--card:#fff;--line:#e3e9f2;--ink:#0f172a;--sub:#64748b;--soft:#eff5ff;--glow:rgba(37,99,235,.25)}
+.dark{--card:#111827;--line:#263244;--ink:#f1f5f9;--sub:#94a3b8;--soft:#14213a;--glow:rgba(96,165,250,.3)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Pretendard",sans-serif;background:transparent;color:var(--ink)}
+.top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.top small{color:var(--sub);font-size:12.5px}
+.btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:26px 24px 1fr auto;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);transition:box-shadow .2s,border-color .2s,opacity .2s;user-select:none}
+li:hover{border-color:#bcd0f5}
+li.dragging{opacity:.35}
+li.lift{box-shadow:0 14px 30px rgba(15,23,42,.16);border-color:var(--blue)}
+li.off .name{color:var(--sub);text-decoration:line-through;opacity:.65}
+.grip{cursor:grab;color:var(--sub);font-size:16px;letter-spacing:-3px;text-align:center;line-height:1}
+.grip:active{cursor:grabbing}
+.num{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11.5px;font-weight:900;background:var(--soft);color:var(--blue)}
+.name{font-weight:800;font-size:14.5px}
+.chips{grid-column:3/5;display:flex;gap:6px;margin-top:2px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:800;color:var(--sub);background:transparent;cursor:pointer;transition:all .2s}
+.chip.on{border-color:var(--blue);background:var(--soft);color:var(--blue)}
+.fixed{font-size:12px;color:var(--sub)}
+.sw{position:relative;width:42px;height:24px;border-radius:99px;background:#cbd5e1;border:0;cursor:pointer;transition:background .25s}
+.dark .sw{background:#334155}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sw.on{background:var(--blue)}
+.sw.on:after{transform:translateX(18px)}
+@keyframes drop{0%{transform:scale(1.02)}100%{transform:scale(1)}}
+li.dropped{animation:drop .3s}
+</style></head>
+<body>
+<div class="top"><button class="btn" id="all"></button><small>⠿ 를 잡고 끌어서 순서를 바꿔요</small></div>
+<ul id="list"></ul>
+<script>
+const send=(type,data)=>window.parent.postMessage(Object.assign({isStreamlitMessage:true,type},data),"*");
+let items=[], nonce=0, dragEl=null;
+const list=document.getElementById('list');
+function theme(){try{document.documentElement.classList.toggle('dark',window.parent.document.documentElement.classList.contains('caprio-dark'))}catch(e){}}
+function height(){send("streamlit:setFrameHeight",{height:document.body.scrollHeight+4})}
+function emit(){
+  const order=[...list.children].map(li=>li.dataset.key);
+  const visible={};
+  items.forEach(it=>{if(it.share_key)visible[it.share_key]=it.visible;(it.chips||[]).forEach(c=>visible[c.share_key]=c.checked)});
+  nonce++; send("streamlit:setComponentValue",{value:{nonce:Date.now()+'-'+nonce,order,visible},dataType:"json"});
+}
+function renumber(){[...list.children].forEach((li,i)=>li.querySelector('.num').textContent=i+1)}
+function allOn(){return items.filter(i=>i.share_key).every(i=>i.visible)}
+function render(){
+  list.innerHTML='';
+  items.forEach(it=>{
+    const li=document.createElement('li');li.dataset.key=it.key;li.draggable=true;
+    if(it.share_key&&!it.visible)li.classList.add('off');
+    li.innerHTML=`<span class="grip" title="잡고 끌기">⠿</span><span class="num"></span><span class="name"></span>`;
+    li.querySelector('.name').textContent=it.label;
+    if(it.share_key){const sw=document.createElement('button');sw.className='sw'+(it.visible?' on':'');sw.title=it.visible?'숨기기':'보이기';
+      sw.onclick=()=>{it.visible=!it.visible;if(it.chips&&it.visible&&!it.chips.some(c=>c.checked))it.chips.forEach(c=>c.checked=c.def);render();emit()};li.appendChild(sw)}
+    else{const f=document.createElement('span');f.className='fixed';f.textContent='항상 보여요';li.appendChild(f)}
+    if(it.chips&&it.visible){const box=document.createElement('div');box.className='chips';
+      it.chips.forEach(c=>{const b=document.createElement('button');b.className='chip'+(c.checked?' on':'');b.textContent=(c.checked?'✓ ':'')+c.label;
+        b.onclick=()=>{c.checked=!c.checked;it.visible=it.chips.some(x=>x.checked);render();emit()};box.appendChild(b)});li.appendChild(box)}
+    li.addEventListener('dragstart',e=>{dragEl=li;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',it.key);setTimeout(()=>li.classList.add('dragging'),0)});
+    li.addEventListener('dragend',()=>{li.classList.remove('dragging');li.classList.add('dropped');setTimeout(()=>li.classList.remove('dropped'),300);
+      const before=items.map(i=>i.key).join();const order=[...list.children].map(x=>x.dataset.key);
+      items.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));dragEl=null;renumber();if(order.join()!==before)emit()});
+    list.appendChild(li);
+  });
+  renumber();
+  document.getElementById('all').textContent=allOn()?'전부 숨기기':'전부 보이기';
+  height();
+}
+list.addEventListener('dragover',e=>{e.preventDefault();if(!dragEl)return;
+  const after=[...list.querySelectorAll('li:not(.dragging)')].find(li=>{const r=li.getBoundingClientRect();return e.clientY<r.top+r.height/2});
+  const first=new Map([...list.children].map(li=>[li,li.getBoundingClientRect().top]));
+  if(after){if(after!==dragEl.nextSibling)list.insertBefore(dragEl,after)}else if(list.lastChild!==dragEl)list.appendChild(dragEl);
+  [...list.children].forEach(li=>{if(li===dragEl)return;const d=first.get(li)-li.getBoundingClientRect().top;if(d){li.style.transition='none';li.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{li.style.transition='transform .2s';li.style.transform=''})}});
+});
+document.getElementById('all').onclick=()=>{const v=!allOn();items.forEach(i=>{if(i.share_key){i.visible=v;(i.chips||[]).forEach(c=>c.checked=v?c.def:false)}});render();emit()};
+window.addEventListener('message',e=>{const d=e.data||{};if(d.type==="streamlit:render"){if(dragEl)return;items=JSON.parse(JSON.stringify(d.args.items||[]));theme();render()}});
+theme();try{new MutationObserver(theme).observe(window.parent.document.documentElement,{attributes:true,attributeFilter:['class']})}catch(e){}
+new ResizeObserver(height).observe(document.body);
+send("streamlit:componentReady",{apiVersion:1});
+</script></body></html>
