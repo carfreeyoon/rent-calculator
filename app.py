@@ -462,6 +462,8 @@ def render_section_composer(current_sections):
         for parent, children in SHARE_SECTION_GROUPS.items():
             if parent in ("conditions", "summary"):
                 st.session_state[f"share_{parent}"] = any(bool(st.session_state.get(f"share_{c}", False)) for c in children)
+        import crm_login
+        crm_login.remember_layout(st.secrets, st.session_state.section_order, collect_visible_sections_from_state())
 
     sorter(items=build_items(), key="ed-section-sorter", default=None)
 
@@ -858,6 +860,10 @@ components.html("""
 """, height=0, width=0)
 
 if not IS_CLIENT_VIEW:
+    import crm_login
+    crm_login.handle_login(st.secrets)
+    if st.session_state.get("crm_login_error") and not st.session_state.get("auth_ok"):
+        st.warning(st.session_state.pop("crm_login_error"))
     if not APP_PASSWORD:
         st.warning("APP_PASSWORD가 설정되지 않았습니다.")
         st.stop()
@@ -3516,6 +3522,11 @@ def _safe_float_value(value, default_value=0.0):
         return float(default_value)
 
 if not IS_CLIENT_VIEW:
+    # 기본 보험료(차량가 1.5%·수입 2.3%)를 견적이 들어온 뒤 사이드바에 채운다. 영업자가 고친 값은 건드리지 않는다.
+    _ins_pending = st.session_state.pop("ed_ins_pending", None)
+    if _ins_pending:
+        st.session_state["insurance_annual_input"] = f"{int(_ins_pending):,}"
+        st.session_state["ed_ins_auto"] = int(_ins_pending)
     _pending_installment_settings = st.session_state.pop("pending_installment_settings", None)
     if isinstance(_pending_installment_settings, dict):
         st.session_state["is_corporate_checkbox"] = bool(_pending_installment_settings.get("is_corporate", False))
@@ -3523,10 +3534,11 @@ if not IS_CLIENT_VIEW:
         st.session_state["installment_rate_input"] = _safe_float_value(_pending_installment_settings.get("installment_rate", 5.0), 5.0)
         st.session_state["insurance_annual_input"] = f"{_safe_int_value(_pending_installment_settings.get('insurance_annual', 1000000), 1000000):,}"
         st.session_state["installment_resale_pct_input"] = _safe_int_value(_pending_installment_settings.get("installment_resale_pct", installment_resale_pct), installment_resale_pct)
+        st.session_state["ed_ins_auto"] = "manual"  # 불러온 견적의 보험료는 그대로 둔다
     else:
         st.session_state.setdefault("is_corporate_checkbox", bool(shared_quote_data.get("is_corporate", False)))
         st.session_state.setdefault("installment_prepaid_input", f"{_safe_int_value(shared_quote_data.get('installment_prepaid', 0), 0):,}")
-        st.session_state.setdefault("installment_rate_input", _safe_float_value(shared_quote_data.get("installment_rate", 5.0), 5.0))
+        st.session_state.setdefault("installment_rate_input", _safe_float_value(shared_quote_data.get("installment_rate", 5.8), 5.8))
         st.session_state.setdefault("insurance_annual_input", f"{_safe_int_value(shared_quote_data.get('insurance_annual', 1000000), 1000000):,}")
         st.session_state.setdefault("installment_resale_pct_input", _safe_int_value(shared_quote_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct))
 
@@ -4756,6 +4768,15 @@ with editor_column:
                 st.session_state.active_quote_data is not None,
             )
 
+        if st.session_state.active_quote_data is not None:
+            from customer_v2 import default_insurance
+            _auto_ins, _ = default_insurance(installment_car_price or car_price, car_name)
+            _cur_ins = _safe_int_value(st.session_state.get("insurance_annual_input"), 0)
+            _last_auto = st.session_state.get("ed_ins_auto")
+            _untouched = (_last_auto is None and _cur_ins == 1000000) or (isinstance(_last_auto, int) and _cur_ins == _last_auto)
+            if _auto_ins and _untouched and _cur_ins != _auto_ins:
+                st.session_state["ed_ins_pending"] = _auto_ins
+                st.rerun()
         ed_done, ed_changed = editor_ui.progress_state(st.session_state, st.session_state.active_quote_data is not None)
         editor_ui.render_hero(ed_hero_slot, ed_done, ed_changed, int(st.session_state.get("ed_saved_count", 0)))
         with ed_h_who.container():

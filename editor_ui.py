@@ -26,7 +26,7 @@ html.caprio-dark{--ed-card:#111827;--ed-line:#263244;--ed-ink:#f1f5f9;--ed-sub:#
 /* 단계 카드 */
 div[class*="st-key-ed-step-"]{background:var(--ed-card)!important;border:1px solid var(--ed-line)!important;border-radius:18px!important;padding:20px 22px 16px!important;margin-bottom:14px!important;animation:edUp .55s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .25s,border-color .25s,transform .25s}
 div[class*="st-key-ed-step-"]:hover{box-shadow:0 10px 28px rgba(15,23,42,.08)}
-.st-key-ed-legacy-tables{display:none!important}.st-key-ed-send-side{background:var(--ed-card);border:1px solid var(--ed-line);border-radius:16px;padding:14px 14px 10px;margin:0 0 18px;box-shadow:0 8px 22px rgba(15,23,42,.06)}.st-key-ed-send-side .quote-history-title{display:none}.st-key-ed-step-who{animation-delay:0s!important}.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
+.st-key-ed-legacy-tables{display:none!important}.ed-staff{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--ed-sub);margin:0 0 10px}.ed-staff i{width:7px;height:7px;border-radius:50%;background:#22c55e}.st-key-ed-send-side{background:var(--ed-card);border:1px solid var(--ed-line);border-radius:16px;padding:14px 14px 10px;margin:0 0 18px;box-shadow:0 8px 22px rgba(15,23,42,.06)}.st-key-ed-send-side .quote-history-title{display:none}.st-key-ed-step-who{animation-delay:0s!important}.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
 .st-key-ed-step-compose{animation-delay:.19s!important}.st-key-ed-step-send{animation-delay:.26s!important}
 .ed-head{display:flex;align-items:center;gap:12px;margin:0 0 6px}
 .ed-num{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--ed-soft);color:var(--ed-blue)}
@@ -103,6 +103,9 @@ def step_header(num, title, sub, done=False, badge=None):
 
 
 def side_header(done, ready):
+    staff = st.session_state.get("crm_staff")
+    if staff:
+        st.markdown(f'<div class="ed-staff"><i></i>{html.escape(" ".join(x for x in (staff["name"], staff["position"]) if x))} · CRM 로그인</div>', unsafe_allow_html=True)
     badge = "보낼 준비 완료" if done else ("저장만 남았어요" if ready else "")
     badge_html = f'<span class="ed-badge{" done" if done else ""}">{badge}</span>' if badge else ""
     st.markdown(
