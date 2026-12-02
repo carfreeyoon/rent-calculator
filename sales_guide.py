@@ -21,17 +21,34 @@ SIDE_CSS = """<style>
 html.caprio-dark .sg-chip.inst{background:#1e2d4d;color:#93c5fd}
 html.caprio-dark .sg-chip.rent{background:#3a2a10;color:#fcd34d}
 .st-key-ed-guide-btn{display:flex!important;justify-content:flex-end!important;width:100%!important}
-.st-key-ed-guide-btn button{white-space:nowrap!important;font-size:13px!important;border-radius:999px!important;font-weight:800!important;border:1.5px solid #2563eb!important;color:#2563eb!important;background:#fff!important;padding:4px 14px!important}
-.st-key-ed-guide-btn button:hover{background:#eff5ff!important}
+html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]{white-space:nowrap!important;font-size:13px!important;border-radius:999px!important;font-weight:800!important;border:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#2563eb!important;padding:6px 16px!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
+html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid] p{color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800!important}
+html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]:hover{background:#1d4ed8!important;transform:translateY(-1px)}
+[role="dialog"] [data-testid="stExpander"] details{border:0!important;border-radius:14px!important;background:#f1f5fd!important;margin-bottom:8px;overflow:hidden}
+[role="dialog"] [data-testid="stExpander"] summary{padding:13px 16px!important}
+[role="dialog"] [data-testid="stExpander"] summary p{font-size:15px!important;font-weight:800!important;color:#0a245d!important;-webkit-text-fill-color:#0a245d!important}
+[role="dialog"] [data-testid="stExpander"] summary:hover{background:#e3ecfd!important}
+[role="dialog"] [data-testid="stExpander"] details[open]{background:#fff!important;box-shadow:0 0 0 2px #2563eb inset}
+[role="dialog"] [data-testid="stExpander"] details[open] summary{background:#2563eb!important}
+[role="dialog"] [data-testid="stExpander"] details[open] summary p,[role="dialog"] [data-testid="stExpander"] details[open] summary svg{color:#fff!important;-webkit-text-fill-color:#fff!important;fill:#fff!important}
+[role="dialog"] button[data-variant="pills"]{font-weight:800!important;border-width:1.5px!important}
+[role="dialog"] button[data-variant="pills"][aria-checked="true"]{background:#2563eb!important;border-color:#2563eb!important;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+[role="dialog"] button[data-variant="pills"][aria-checked="true"] p{color:#fff!important;-webkit-text-fill-color:#fff!important}
+[role="dialog"] input{border-radius:12px!important;font-size:15px!important}
 .st-key-ed-step-quote{position:relative}
 .st-key-ed-cartner{position:absolute!important;top:16px;right:20px;width:auto!important;z-index:3}
 .st-key-ed-cartner a{border-radius:999px!important;font-size:13px!important;font-weight:800!important;padding:4px 12px!important;min-height:0!important}
-.sg-card{border:1px solid #e3e9f2;border-radius:14px;padding:14px 16px;margin:2px 0 6px;background:#fff}
-.sg-row{display:flex;gap:10px;margin:0 0 9px;font-size:14px;line-height:1.6;color:#0f172a}
+.sg-card{padding:4px 2px 2px;margin:0;background:transparent}
+.sg-row{display:flex;gap:10px;margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a}
+.sg-row.lead span{font-size:16px;font-weight:800;color:#0a245d}
 .sg-row:last-child{margin-bottom:0}
 .sg-row b.k{flex:0 0 78px;font-size:12px;color:#64748b;font-weight:800;padding-top:2px}
-.sg-row.num{background:#eff5ff;border-radius:10px;padding:8px 10px}
-.sg-row.say{background:#fffbea;border-radius:10px;padding:8px 10px}
+.sg-row.num{background:#0a245d;border-radius:12px;padding:10px 12px}
+.sg-row.num b.k{color:#9ab8f9}
+.sg-row.num span{color:#fff;font-weight:700}
+.sg-row.say{background:#fee500;border-radius:12px;padding:10px 12px}
+.sg-row.say b.k{color:#3c1e1e}
+.sg-row.say span{color:#191919;font-weight:700}
 .sg-todo{border:1.5px dashed #f59e0b;border-radius:10px;padding:8px 10px;font-size:13px;color:#b45309;background:#fffbeb}
 .sg-cat{font-size:12px;font-weight:800;color:#2563eb;margin:0 0 2px}
 p.sg-pv-title,.sg-pv-title{font-size:26px!important;font-weight:800!important;white-space:nowrap;letter-spacing:-.03em;margin:0!important;line-height:1.3!important}
@@ -268,7 +285,7 @@ def _render_card(card, ctx, show_cat=False):
         rows = []
         if show_cat:
             rows.append(f'<div class="sg-cat">{"📘 개념" if card["tab"] == "c" else "💬 고객 질문"} · {html.escape(card["cat"])}</div>')
-        rows.append(_row("한 줄로", card["one"]))
+        rows.append(_row("한 줄로", card["one"], "lead"))
         rows.append(_row("쉽게 말하면", card["easy"]))
         if card.get("num"):
             try:
