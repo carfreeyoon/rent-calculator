@@ -17,7 +17,7 @@ div[data-testid="stElementContainer"]:has(.sg-hint){margin-bottom:-23px;position
 div[data-testid="stElementContainer"]:has(.sg-hint:hover){z-index:60}
 .sg-hint{display:flex;justify-content:flex-end;position:relative}
 .sg-hint .sg-chip{cursor:help;pointer-events:auto}
-.sg-hint .sg-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:50;width:220px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px!important;font-weight:600;line-height:1.5;box-shadow:0 10px 24px rgba(15,23,42,.25);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
+.sg-hint .sg-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:50;width:250px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px!important;font-weight:600;line-height:1.5;box-shadow:0 10px 24px rgba(15,23,42,.25);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
 .sg-hint .sg-tip:before{content:"";position:absolute;right:18px;top:-5px;width:10px;height:10px;background:#0f172a;transform:rotate(45deg)}
 .sg-hint:hover .sg-tip{opacity:1;transform:none}
 .st-key-ed-guide-btn{display:flex!important;justify-content:flex-end!important;width:100%!important}
@@ -53,7 +53,7 @@ RENT = ("rent", "↑ 렌트 유리")
 SIDE_HINTS = {
     "corp": (("rent", "체크 시 렌트 유리"), "법인은 할부 차를 팔 때 10% 덜 받는 걸로 계산해요. 그래서 켜면 렌트가 유리해져요."),
     "prepaid": (INST, "먼저 내는 돈이 많을수록 빌리는 돈이 줄어서 할부 이자가 줄어요."),
-    "rate": (RENT, "금리가 오를수록 할부 이자가 커져요. 모르면 기본 5.8%로 두세요."),
+    "rate": (RENT, "신용점수·금융사마다 달라요. 신용 좋으면 3~5%대, 낮으면 7%대 이상도 나와요. 기본 5.8%는 카드·캐피탈 신차 할부 최저금리(약 3.4~7%)의 중간쯤이에요. 금리가 높을수록 렌트가 유리해요."),
     "ins": (RENT, "렌트는 보험이 월 납입에 들어 있어요. 고객 보험료가 비쌀수록 렌트가 유리해요."),
     "resale": (INST, "만기 때 할부 차를 팔면 차값의 몇 %를 받을지예요. 높을수록 할부가 유리해요."),
 }

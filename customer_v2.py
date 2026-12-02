@@ -297,6 +297,43 @@ def build_customer_html(*, preview=False, **v):
         soup.head.append(frame_style)
     if preview:
         soup.select_one('#comparisonOpening').decompose()
+        # 미리보기: 조건을 바꿔 다시 그려져도 보던 위치 그대로. 다시 그릴 때마다 움직임은 끈다.
+        keep = soup.new_tag('script')
+        keep.string = '''window.__noMotion = true; (() => { let P; try { P = window.parent; P.__cfPrevScroll = P.__cfPrevScroll || 0; } catch (_) { return; }
+          const restore = () => window.scrollTo(0, P.__cfPrevScroll || 0);
+          document.addEventListener('DOMContentLoaded', restore); window.addEventListener('load', () => { restore(); setTimeout(restore, 60);
+            let t; window.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { P.__cfPrevScroll = window.scrollY; }, 80); }, { passive: true }); }); })();'''
+        soup.head.insert(0, keep)
+        # 미리보기에서 섹션을 잡고 끌어 순서 바꾸기 → 왼쪽 '고객 화면 구성' 목록에 그대로 반영
+        dnd_css = soup.new_tag('style')
+        dnd_css.string = '.pv-grip{position:absolute;top:10px;right:10px;z-index:5;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef3fc;color:#5a6c93;font-size:15px;letter-spacing:-3px;cursor:grab;opacity:.55;transition:opacity .15s}.pv-drag .section{position:relative}.pv-drag .section[id]:not(#intro):hover .pv-grip{opacity:1}.pv-drag .section.pv-moving{opacity:.45}.pv-drag .section.pv-over{box-shadow:0 -3px 0 #2563eb}'
+        soup.head.append(dnd_css)
+        dnd = soup.new_tag('script')
+        dnd.string = '''window.addEventListener('load', () => { try {
+          const main = document.querySelector('.section[id]').parentElement; document.body.classList.add('pv-drag');
+          const secs = () => [...main.querySelectorAll(':scope > .section[id]:not(#intro)')];
+          let dragEl = null;
+          secs().forEach(sec => {
+            const g = document.createElement('div'); g.className = 'pv-grip'; g.textContent = '⠿'; g.title = '잡고 끌어서 순서 바꾸기'; sec.appendChild(g);
+            g.addEventListener('mousedown', () => { sec.draggable = true; });
+            sec.addEventListener('dragstart', e => { dragEl = sec; sec.classList.add('pv-moving'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', sec.id); });
+            sec.addEventListener('dragend', () => { sec.draggable = false; sec.classList.remove('pv-moving'); secs().forEach(x => x.classList.remove('pv-over')); });
+            sec.addEventListener('dragover', e => { if (!dragEl || dragEl === sec) return; e.preventDefault(); secs().forEach(x => x.classList.toggle('pv-over', x === sec)); });
+            sec.addEventListener('drop', e => { e.preventDefault(); if (!dragEl || dragEl === sec) return;
+              const list = secs(); const from = list.indexOf(dragEl), to = list.indexOf(sec);
+              main.insertBefore(dragEl, from < to ? sec.nextSibling : sec); sync(); });
+          });
+          function sync() {
+            const order = secs().map(x => x.id);
+            const frame = [...parent.document.querySelectorAll('iframe')].find(f => { try { return f.contentDocument.getElementById('list'); } catch (_) { return false; } });
+            if (!frame) return; const w = frame.contentWindow, ul = w.document.getElementById('list');
+            const lis = [...ul.children]; const movable = lis.filter(li => order.includes(li.dataset.key));
+            const sorted = order.map(k => movable.find(li => li.dataset.key === k)).filter(Boolean);
+            let i = 0; const next = lis.map(li => order.includes(li.dataset.key) ? sorted[i++] : li);
+            next.forEach(li => ul.appendChild(li)); if (w.renumber) w.renumber(); if (w.emit) w.emit();
+          }
+        } catch (_) {} });'''
+        soup.body.append(dnd)
     if not preview:
         resize = soup.new_tag('script')
         float_js = soup.new_tag('script')
