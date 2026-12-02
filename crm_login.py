@@ -86,7 +86,7 @@ def handle_login(secrets):
 
 
 def _connect(secrets):
-    url = str(secrets.get("NEON_DATABASE_URL", "") or "")
+    url = str(secrets.get("STAFF_DATABASE_URL", "") or secrets.get("NEON_DATABASE_URL", "") or "")
     if not url:
         return None
     from share_store import connect_database
