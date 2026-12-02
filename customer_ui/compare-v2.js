@@ -18,7 +18,7 @@
       }, 1900);
     }
   }
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.__noMotion || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.documentElement.classList.add('motion-ready');
   const sectionObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach(entry => {
