@@ -355,16 +355,10 @@ def build_customer_html(*, preview=False, **v):
             label.decompose()
         if not texts or section.get('id') in ('return', 'takeover'):
             continue
-        button = soup.new_tag('button', attrs={'class': 'tip-i', 'type': 'button', 'aria-label': '설명 보기', 'data-text': ' '.join(texts)})
-        button.string = 'i'
-        title.append(button)
     outro = soup.select_one('.outro')
     foot = outro.select_one('.footnote') if outro is not None else None
     outro_title = outro.select_one('h2') if outro is not None else None
-    if foot is not None and outro_title is not None:
-        button = soup.new_tag('button', attrs={'class': 'tip-i', 'type': 'button', 'aria-label': '설명 보기', 'data-text': foot.get_text(' ', strip=True)})
-        button.string = 'i'
-        outro_title.append(button)
+    if foot is not None:
         foot.decompose()
     return str(soup)
 
@@ -375,7 +369,7 @@ def render_customer_v2(*, preview=False, **values):
 
 
 SECTION_LABELS = {
-    'intro': '고객 인사', 'common': '차량 공통 조건',
+    'common': '차량 공통 조건',
     'installment': '할부 조건', 'return': '만기 반납 비교',
     'takeover': '만기 인수 비교', 'rates': '계산 기준',
     'methods': '이용 방식 비교', 'guide': '이용 방식 가이드', 'outro': '담당자 안내',
