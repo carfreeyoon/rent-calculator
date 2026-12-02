@@ -107,7 +107,15 @@ def build_customer_html(*, preview=False, **v):
         name += '님'
     put('.eyebrow', f'FOR {name}')
     title = soup.select_one('.intro h1')
-    title.contents[0].replace_with(f'{name}, 차를 고르는 데')
+    fin_word = '리스' if v['finance_mode'] == 'lease' else '렌트'
+    fragment(title, '')
+    title.append(f'{name},')
+    title.append(soup.new_tag('br'))
+    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}, 총비용으로 비교했어요.'
+    title.append(em)
+    intro_p = soup.select_one('.intro p')
+    if intro_p is not None:
+        intro_p.decompose()
     brand, model, spec, trim = split_car_name(v['car_name'])
     options = split_options(v['car_option'])
     summary = soup.select_one('.car-summary')
@@ -123,6 +131,9 @@ def build_customer_html(*, preview=False, **v):
     if options:
         parts.append('<div class="car-opts">' + ''.join(f'<i>{esc(o)}</i>' for o in options) + '</div>')
     parts.append('<strong></strong>')
+    catalog = clean_catalog_url(v.get('catalog_url'))
+    if catalog:
+        parts.append(f'<a class="car-catalog" href="{esc(catalog)}" target="_blank" rel="noopener">카탈로그 보기 <span>↗</span></a>')
     fragment(summary, ''.join(parts))
     if len(parts) and photo.startswith(('https://', 'data:image/')):
         summary['class'] = summary.get('class', []) + ['has-photo']
@@ -297,7 +308,13 @@ def presentation_settings(data):
         'section_order': normalize_order(data.get('section_order')),
         'contact_name': str(data.get('contact_name', '윤정근 팀장') or ''),
         'contact_phone': str(data.get('contact_phone', '010-6625-5828') or ''),
+        'catalog_url': clean_catalog_url(data.get('catalog_url', '')),
     }
+
+
+def clean_catalog_url(value):
+    value = str(value or '').strip()
+    return value if re.match(r'^https://[^\s"<>]{4,500}$', value) else ''
 
 def render_contact_settings():
     name_col, phone_col = st.columns(2, gap="small")

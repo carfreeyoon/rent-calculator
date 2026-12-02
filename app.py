@@ -3831,6 +3831,8 @@ with editor_column:
         )
         ed_card_quote.link_button("카트너에서 견적 뽑기 ↗", "https://cartner.kr/W/LeaseRent/Estimate?type=%EB%A6%AC%EC%8A%A4%EB%A0%8C%ED%8A%B8", key="ed-cartner")
         ed_quote_paste_slot = ed_card_quote.container()
+        ed_card_quote.text_input("카탈로그 링크 (선택)", key="catalog_url", placeholder="카트너 견적 화면 '카탈로그'를 누르고 주소를 복사해 붙여넣기",
+                                 help="넣으면 고객 화면 차량 카드에 '카탈로그 보기' 버튼이 생겨요. https:// 주소만 돼요.")
         ed_quote_url_slot = ed_card_quote.expander("보냈던 고객 링크로 다시 불러오기")
 
         # 초기 진입 기본값: 렌트 계산기 기준(할부+렌트만 선택, 리스 해제)
