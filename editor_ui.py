@@ -7,9 +7,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 STEPS = [
-    ("quote", "견적 넣기"),
     ("name", "고객 이름"),
-    ("contact", "담당자 연락처"),
+    ("contact", "담당자"),
+    ("quote", "견적 넣기"),
     ("send", "저장하고 보내기"),
 ]
 
@@ -26,7 +26,7 @@ html.caprio-dark{--ed-card:#111827;--ed-line:#263244;--ed-ink:#f1f5f9;--ed-sub:#
 /* 단계 카드 */
 div[class*="st-key-ed-step-"]{background:var(--ed-card)!important;border:1px solid var(--ed-line)!important;border-radius:18px!important;padding:20px 22px 16px!important;margin-bottom:14px!important;animation:edUp .55s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .25s,border-color .25s,transform .25s}
 div[class*="st-key-ed-step-"]:hover{box-shadow:0 10px 28px rgba(15,23,42,.08)}
-.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
+.st-key-ed-legacy-tables{display:none!important}.st-key-ed-step-who{animation-delay:0s!important}.st-key-ed-step-quote{animation-delay:.05s!important}.st-key-ed-step-cond{animation-delay:.12s!important}
 .st-key-ed-step-compose{animation-delay:.19s!important}.st-key-ed-step-send{animation-delay:.26s!important}
 .ed-head{display:flex;align-items:center;gap:12px;margin:0 0 6px}
 .ed-num{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--ed-soft);color:var(--ed-blue)}
@@ -134,12 +134,12 @@ def _message(done, changed):
         return "완성! 이제 카톡으로 보내면 끝이에요 🎉", "아래 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."
     if changed:
         return "수정한 내용이 있어요", "다시 저장하면 바뀐 내용으로 새 링크가 만들어져요."
-    if not done["quote"]:
-        return "견적부터 붙여넣어 볼까요?", "붙여넣기 한 번이면 할부·렌트 비교 계산은 알아서 끝나요."
     if not done["name"]:
-        return ("좋아요, 계산은 끝났어요!" if count <= 2 else "얼마 안 남았어요!"), "고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요."
+        return "누구에게 보낼 견적인가요?", "고객 이름부터 넣으면 고객 화면이 그 이름으로 인사해요."
     if not done["contact"]:
-        return "얼마 안 남았어요!", "담당자 연락처를 넣으면 고객이 바로 전화할 수 있어요."
+        return "좋아요! 담당자만 확인해요", "담당자 번호로 고객 화면의 전화 버튼이 연결돼요."
+    if not done["quote"]:
+        return "이제 견적만 붙여넣으면 돼요", "카트너 견적을 붙여넣으면 할부·렌트 비교 계산은 알아서 끝나요."
     return "거의 다 했어요! 저장만 누르면 돼요", "저장하면 고객에게 보낼 링크와 카톡 문구가 바로 나와요."
 
 
@@ -154,7 +154,7 @@ def render_hero(container, done, changed, saved_count):
         mark = "✓" if done[key] else str(index)
         chips.append(f'<span class="ed-step {cls}"><b>{mark}</b>{label}</span>')
     count_chip = f'<span class="ed-count">이번에 만든 견적 {saved_count}건</span>' if saved_count else ""
-    target = {"quote": "quote", "name": "send", "contact": "send", "send": "send"}.get(next_key)
+    target = {"quote": "quote", "name": "who", "contact": "who", "send": "send"}.get(next_key)
     glow = f'<style>.st-key-ed-step-{target}{{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s 3!important}}</style>' if target else ""
     with container:
         st.markdown(

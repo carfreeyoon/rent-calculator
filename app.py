@@ -511,12 +511,6 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
     }
     </style>
     """, unsafe_allow_html=True)
-    st.markdown('<div class="customer-name-inline-anchor"></div>', unsafe_allow_html=True)
-    customer_label_col, customer_input_col = st.columns([0.16, 0.84], gap="small")
-    with customer_label_col:
-        st.markdown('<div class="customer-name-inline-label">고객명</div>', unsafe_allow_html=True)
-    with customer_input_col:
-        st.text_input("고객명", key="customer_name", placeholder="고객명 입력", label_visibility="collapsed")
     st.markdown('<div class="quote-history-panel">', unsafe_allow_html=True)
     st.markdown('<div class="quote-history-title">저장한 견적</div>', unsafe_allow_html=True)
 
@@ -3826,13 +3820,16 @@ with editor_column:
         import editor_ui
         editor_ui.inject_css()
         ed_hero_slot = st.container(key="ed-hero")
+        ed_card_who = st.container(key="ed-step-who")
         ed_card_quote = st.container(key="ed-step-quote")
         ed_card_cond = st.container(key="ed-step-cond")
         ed_card_compose = st.container(key="ed-step-compose")
         ed_card_send = st.container(key="ed-step-send")
+        ed_h_who = ed_card_who.empty()
         ed_h_quote, ed_h_cond, ed_h_compose, ed_h_send = (
             ed_card_quote.empty(), ed_card_cond.empty(), ed_card_compose.empty(), ed_card_send.empty()
         )
+        ed_card_quote.link_button("카트너에서 견적 뽑기 ↗", "https://cartner.kr/W/LeaseRent/Estimate?type=%EB%A6%AC%EC%8A%A4%EB%A0%8C%ED%8A%B8", key="ed-cartner")
         ed_quote_paste_slot = ed_card_quote.container()
         ed_quote_url_slot = ed_card_quote.expander("보냈던 고객 링크로 다시 불러오기")
 
@@ -4229,9 +4226,11 @@ with editor_column:
         # 이렇게 해야 2번째 저장부터 이전 스냅샷이 저장되는 문제를 막을 수 있다.
         with ed_card_compose:
             visible_sections = render_section_composer(visible_sections)
-        with ed_card_send:
+        with ed_card_who:
             from customer_v2 import render_contact_settings
+            st.text_input("고객 이름", key="customer_name", placeholder="예: 홍길동")
             render_contact_settings()
+        with ed_card_send:
             history_area_placeholder = st.container()
 
         # ==========================================
@@ -4758,19 +4757,22 @@ with editor_column:
 
         ed_done, ed_changed = editor_ui.progress_state(st.session_state, st.session_state.active_quote_data is not None)
         editor_ui.render_hero(ed_hero_slot, ed_done, ed_changed, int(st.session_state.get("ed_saved_count", 0)))
+        with ed_h_who.container():
+            editor_ui.step_header(1, "누구에게 보낼까요", "고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요. 담당자 번호로 전화 버튼이 연결돼요.",
+                                  ed_done["name"] and ed_done["contact"], "완료" if ed_done["name"] and ed_done["contact"] else "여기부터")
         with ed_h_quote.container():
-            editor_ui.step_header(1, "견적 넣기", "렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.",
-                                  ed_done["quote"], "완료" if ed_done["quote"] else "여기부터")
+            editor_ui.step_header(2, "견적 넣기", "카트너 렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.",
+                                  ed_done["quote"], "완료" if ed_done["quote"] else None)
         with ed_h_cond.container():
-            editor_ui.step_header(2, "조건 확인", "렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.",
+            editor_ui.step_header(3, "조건 확인", "렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.",
                                   ed_done["quote"], "계산 반영됨" if ed_done["quote"] else None)
         with ed_h_compose.container():
-            editor_ui.step_header(3, "고객 화면 구성", "⠿를 잡고 끌어 순서를 바꾸고, 스위치로 켜고 꺼요. 오른쪽 미리보기에 바로 보여요.",
+            editor_ui.step_header(4, "고객 화면 구성", "⠿를 잡고 끌어 순서를 바꾸고, 스위치로 켜고 꺼요. 오른쪽 미리보기에 바로 보여요.",
                                   ed_done["quote"], None)
         with ed_h_send.container():
-            send_ready = ed_done["name"] and ed_done["contact"]
-            editor_ui.step_header(4, "이름 넣고 보내기", "고객 이름과 담당자를 확인하고 저장하면 링크와 카톡 문구가 나와요.",
-                                  ed_done["send"], "보낼 준비 완료" if ed_done["send"] else ("저장만 남았어요" if send_ready and ed_done["quote"] else None))
+            ready = ed_done["name"] and ed_done["contact"] and ed_done["quote"]
+            editor_ui.step_header(5, "저장하고 보내기", "저장하면 고객 링크가 만들어져요. 노란 '카톡 문구 복사'로 바로 보내요.",
+                                  ed_done["send"], "보낼 준비 완료" if ed_done["send"] else ("저장만 남았어요" if ready else None))
 
         st.sidebar.markdown(
             '<div class="rent-fixed-resale-label" style="font-size:14px; font-weight:400;">📉 렌트 고정 잔존가치 (%)</div>',
@@ -4939,7 +4941,7 @@ with editor_column:
 
 
     if not IS_CLIENT_VIEW:
-        with st.expander("계산표 자세히 보기 (예전 표 · 고객 화면과 같은 숫자)", expanded=False):
+        with st.container(key="ed-legacy-tables"):  # 미리보기와 같은 숫자라 화면에서는 숨김
             # ==========================================
             # [공통 조건 구역]
             # ==========================================
