@@ -514,11 +514,11 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
     st.markdown('<div class="quote-history-panel">', unsafe_allow_html=True)
     st.markdown('<div class="quote-history-title">저장한 견적</div>', unsafe_allow_html=True)
 
-    save_col1, save_col2 = st.columns([1, 1], gap="small")
+    save_col1, save_col2 = st.container(), st.container()
     with save_col1:
         save_clicked = st.button("저장하고 링크 만들기", key="ed-save", use_container_width=True)
     with save_col2:
-        clear_clicked = st.button("이력 비우기", key="ed-clear", use_container_width=True)
+        clear_clicked = st.button("저장 이력 비우기", key="ed-clear", use_container_width=True)
 
     if clear_clicked:
         st.session_state.quote_history = []
@@ -566,10 +566,10 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
 
     if st.session_state.quote_history:
         for idx, item in enumerate(st.session_state.quote_history):
-            history_col1, history_col2 = st.columns([0.6, 0.4], gap="small")
+            history_col1, history_col2 = st.columns([0.36, 0.64], gap="small")
             with history_col1:
                 if st.button(
-                    f"견적 {idx+1} 다시 열기",
+                    f"견적 {idx+1}",
                     key=f"history_{idx}",
                     help=item["title"],
                     use_container_width=True,
@@ -618,7 +618,7 @@ def render_quote_history_area(raw_data, car_name, rent_monthly_pay, months, mile
                     <button
                         onclick="
                             navigator.clipboard.writeText({item.get('share_message') or build_share_copy_message(item.get('share_url', ''), (item.get('quick_edit') or {}).get('finance_mode'))!r});
-                            this.innerText='복사됨 ✓ 카톡에 붙여넣기';
+                            this.innerText='복사됨 ✓';
                             this.style.background='#dcfce7';
                             this.style.border='1px solid #86efac';
                         "
@@ -3539,6 +3539,7 @@ else:
     # ==========================================
     # [SIDEBAR] 조건 설정 구역
     # ==========================================
+    ed_send_side = st.sidebar.container(key="ed-send-side")
     st.sidebar.header("할부 조건")
 
     is_corporate = st.sidebar.checkbox("🏢 법인 고객 여부", key="is_corporate_checkbox")
@@ -3824,10 +3825,9 @@ with editor_column:
         ed_card_quote = st.container(key="ed-step-quote")
         ed_card_cond = st.container(key="ed-step-cond")
         ed_card_compose = st.container(key="ed-step-compose")
-        ed_card_send = st.container(key="ed-step-send")
         ed_h_who = ed_card_who.empty()
         ed_h_quote, ed_h_cond, ed_h_compose, ed_h_send = (
-            ed_card_quote.empty(), ed_card_cond.empty(), ed_card_compose.empty(), ed_card_send.empty()
+            ed_card_quote.empty(), ed_card_cond.empty(), ed_card_compose.empty(), ed_send_side.empty()
         )
         ed_card_quote.link_button("카트너에서 견적 뽑기 ↗", "https://cartner.kr/W/LeaseRent/Estimate?type=%EB%A6%AC%EC%8A%A4%EB%A0%8C%ED%8A%B8", key="ed-cartner")
         ed_quote_paste_slot = ed_card_quote.container()
@@ -4232,8 +4232,7 @@ with editor_column:
             from customer_v2 import render_contact_settings
             st.text_input("고객 이름", key="customer_name", placeholder="예: 홍길동")
             render_contact_settings()
-        with ed_card_send:
-            history_area_placeholder = st.container()
+        history_area_placeholder = ed_send_side.container()
 
         # ==========================================
         # [TOP MAIN] 고객 공유 URL 불러오기
@@ -4773,8 +4772,7 @@ with editor_column:
                                   ed_done["quote"], None)
         with ed_h_send.container():
             ready = ed_done["name"] and ed_done["contact"] and ed_done["quote"]
-            editor_ui.step_header(5, "저장하고 보내기", "저장하면 고객 링크가 만들어져요. 노란 '카톡 문구 복사'로 바로 보내요.",
-                                  ed_done["send"], "보낼 준비 완료" if ed_done["send"] else ("저장만 남았어요" if ready else None))
+            editor_ui.side_header(ed_done["send"], ready)
 
         st.sidebar.markdown(
             '<div class="rent-fixed-resale-label" style="font-size:14px; font-weight:400;">📉 렌트 고정 잔존가치 (%)</div>',
@@ -4943,7 +4941,10 @@ with editor_column:
 
 
     if not IS_CLIENT_VIEW:
-        with st.container(key="ed-legacy-tables"):  # 미리보기와 같은 숫자라 화면에서는 숨김
+        # 예전 계산표: 미리보기와 같은 숫자라 화면에서는 통째로 숨김
+        _ed_legacy = st.container(key="ed-legacy-tables")
+        _ed_legacy.__enter__()
+        if True:
             # ==========================================
             # [공통 조건 구역]
             # ==========================================
@@ -5126,6 +5127,9 @@ with editor_column:
                     else:
                         st.markdown(f'<div class="excel-red">할부 인수가 총 {abs(diff_ins):,}원 더 유리합니다.</div>', unsafe_allow_html=True)
 
+
+if not IS_CLIENT_VIEW:
+    _ed_legacy.__exit__(None, None, None)
 
 with preview_column:
     if not IS_CLIENT_VIEW:
