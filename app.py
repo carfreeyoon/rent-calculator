@@ -3559,9 +3559,10 @@ else:
     import sales_guide
     st.sidebar.markdown(sales_guide.SIDE_CSS, unsafe_allow_html=True)
 
-    is_corporate = st.sidebar.checkbox("🏢 법인 고객 여부", key="is_corporate_checkbox")
     sales_guide.side_hint("corp")
+    is_corporate = st.sidebar.checkbox("🏢 법인 고객 여부", key="is_corporate_checkbox")
 
+    sales_guide.side_hint("prepaid")
     installment_prepaid = _safe_int_value(
         st.sidebar.text_input(
             "💵 할부 선납금",
@@ -3569,15 +3570,15 @@ else:
         ),
         0
     )
-    sales_guide.side_hint("prepaid")
 
+    sales_guide.side_hint("rate")
     installment_rate = st.sidebar.number_input(
         "📈 할부 금리 (%)",
         step=0.1,
         key="installment_rate_input"
     )
-    sales_guide.side_hint("rate")
 
+    sales_guide.side_hint("ins")
     insurance_annual = _safe_int_value(
         st.sidebar.text_input(
             "🛡️ 연 개인 보험료",
@@ -3585,10 +3586,10 @@ else:
         ),
         1000000
     )
-    sales_guide.side_hint("ins")
 
     st.sidebar.markdown("---")
 
+    sales_guide.side_hint("resale")
     installment_resale_pct = st.sidebar.number_input(
         "📉 할부 잔존가치 (%)",
         min_value=0,
@@ -3596,7 +3597,6 @@ else:
         step=1,
         key="installment_resale_pct_input"
     )
-    sales_guide.side_hint("resale")
 
 
 def auto_convert_quote(raw_text):

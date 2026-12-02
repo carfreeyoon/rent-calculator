@@ -8,50 +8,41 @@ import streamlit as st
 # 사이드바: 입력칸마다 효과 칩 + 한 줄 설명
 # ---------------------------------------------------------------------------
 SIDE_CSS = """<style>
-.sg-legend{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
 .sg-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;line-height:1.6;white-space:nowrap}
 .sg-chip.inst{background:#e8f0ff;color:#1d4ed8}
 .sg-chip.rent{background:#fff4e0;color:#b45309}
-.sg-chip.neu{background:#f1f5f9;color:#475569}
-.sg-hint{position:relative;margin:-8px 0 12px}
-.sg-hint .sg-chip{cursor:help}
-.sg-hint .sg-tip{position:absolute;left:0;top:calc(100% + 6px);z-index:50;width:230px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px!important;font-weight:600;line-height:1.5;box-shadow:0 10px 24px rgba(15,23,42,.25);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
-.sg-hint .sg-tip:before{content:"";position:absolute;left:16px;top:-5px;width:10px;height:10px;background:#0f172a;transform:rotate(45deg)}
-.sg-hint:hover .sg-tip{opacity:1;transform:none}
 html.caprio-dark .sg-chip.inst{background:#1e2d4d;color:#93c5fd}
 html.caprio-dark .sg-chip.rent{background:#3a2a10;color:#fcd34d}
+div[data-testid="stElementContainer"]:has(.sg-hint){margin-bottom:-23px;position:relative;z-index:5;pointer-events:none}
+.sg-hint{display:flex;justify-content:flex-end;position:relative}
+.sg-hint .sg-chip{cursor:help;pointer-events:auto}
+.sg-hint .sg-tip{position:absolute;right:0;top:calc(100% + 6px);z-index:50;width:220px;padding:9px 11px;border-radius:10px;background:#0f172a;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px!important;font-weight:600;line-height:1.5;box-shadow:0 10px 24px rgba(15,23,42,.25);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
+.sg-hint .sg-tip:before{content:"";position:absolute;right:18px;top:-5px;width:10px;height:10px;background:#0f172a;transform:rotate(45deg)}
+.sg-hint:hover .sg-tip{opacity:1;transform:none}
 .st-key-ed-guide-btn{display:flex!important;justify-content:flex-end!important;width:100%!important}
-html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]{white-space:nowrap!important;font-size:13px!important;border-radius:999px!important;font-weight:800!important;border:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#2563eb!important;padding:6px 16px!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
+html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]{white-space:nowrap!important;font-size:13px!important;border-radius:999px!important;font-weight:800!important;border:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#2563eb!important;padding:6px 16px!important;box-shadow:0 4px 12px rgba(37,99,235,.25)!important}
 html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid] p{color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800!important}
-html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]:hover{background:#1d4ed8!important;transform:translateY(-1px)}
-[role="dialog"] [data-testid="stExpander"] details{border:0!important;border-radius:14px!important;background:#f1f5fd!important;margin-bottom:8px;overflow:hidden}
-[role="dialog"] [data-testid="stExpander"] summary{padding:13px 16px!important}
-[role="dialog"] [data-testid="stExpander"] summary p{font-size:15px!important;font-weight:800!important;color:#0a245d!important;-webkit-text-fill-color:#0a245d!important}
-[role="dialog"] [data-testid="stExpander"] summary:hover{background:#e3ecfd!important}
-[role="dialog"] [data-testid="stExpander"] details[open]{background:#fff!important;box-shadow:0 0 0 2px #2563eb inset}
-[role="dialog"] [data-testid="stExpander"] details[open] summary{background:#2563eb!important}
-[role="dialog"] [data-testid="stExpander"] details[open] summary p,[role="dialog"] [data-testid="stExpander"] details[open] summary svg{color:#fff!important;-webkit-text-fill-color:#fff!important;fill:#fff!important}
-[role="dialog"] button[data-variant="pills"]{font-weight:800!important;border-width:1.5px!important}
-[role="dialog"] button[data-variant="pills"][aria-checked="true"]{background:#2563eb!important;border-color:#2563eb!important;box-shadow:0 4px 12px rgba(37,99,235,.3)}
-[role="dialog"] button[data-variant="pills"][aria-checked="true"] p{color:#fff!important;-webkit-text-fill-color:#fff!important}
-[role="dialog"] input{border-radius:12px!important;font-size:15px!important}
+html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid]:hover{background:#1d4ed8!important}
 .st-key-ed-step-quote{position:relative}
 .st-key-ed-cartner{position:absolute!important;top:16px;right:20px;width:auto!important;z-index:3}
 .st-key-ed-cartner a{border-radius:999px!important;font-size:13px!important;font-weight:800!important;padding:4px 12px!important;min-height:0!important}
-.sg-card{padding:4px 2px 2px;margin:0;background:transparent}
-.sg-row{display:flex;gap:10px;margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a}
-.sg-row.lead span{font-size:16px;font-weight:800;color:#0a245d}
-.sg-row:last-child{margin-bottom:0}
-.sg-row b.k{flex:0 0 78px;font-size:12px;color:#64748b;font-weight:800;padding-top:2px}
-.sg-row.num{background:#0a245d;border-radius:12px;padding:10px 12px}
-.sg-row.num b.k{color:#9ab8f9}
-.sg-row.num span{color:#fff;font-weight:700}
-.sg-row.say{background:#fee500;border-radius:12px;padding:10px 12px}
-.sg-row.say b.k{color:#3c1e1e}
-.sg-row.say span{color:#191919;font-weight:700}
-.sg-todo{border:1.5px dashed #f59e0b;border-radius:10px;padding:8px 10px;font-size:13px;color:#b45309;background:#fffbeb}
-.sg-cat{font-size:12px;font-weight:800;color:#2563eb;margin:0 0 2px}
 p.sg-pv-title,.sg-pv-title{font-size:26px!important;font-weight:800!important;white-space:nowrap;letter-spacing:-.03em;margin:0!important;line-height:1.3!important}
+[role="dialog"] button[data-variant="pills"]{font-weight:700!important;border:1px solid #e3e9f2!important;background:#fff!important}
+[role="dialog"] button[data-variant="pills"]:hover{border-color:#93b4f5!important}
+[role="dialog"] button[data-variant="pills"][aria-checked="true"]{background:#eef4ff!important;border-color:#bcd0fb!important}
+[role="dialog"] button[data-variant="pills"][aria-checked="true"] p{color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important}
+[role="dialog"] input{border-radius:12px!important}
+.sg-label{font-size:12px;font-weight:800;color:#64748b;margin:6px 0 2px}
+.sg-me{display:flex;justify-content:flex-end;margin:14px 0 8px}
+.sg-me span{max-width:78%;background:#2563eb;color:#fff;font-size:14px;font-weight:700;line-height:1.5;padding:9px 14px;border-radius:16px 16px 4px 16px}
+.sg-bot{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px}
+.sg-ava{flex:0 0 30px;height:30px;border-radius:50%;background:#e8f0ff;display:grid;place-items:center;font-size:15px}
+.sg-bub{max-width:86%;background:#f4f6fa;border-radius:4px 16px 16px 16px;padding:11px 14px;font-size:14px;line-height:1.65;color:#1e293b}
+.sg-bub b{color:#0f172a}
+.sg-bub .sg-num{margin-top:8px;padding-top:8px;border-top:1px solid #e3e8f0;font-size:12.5px;color:#475569}
+.sg-say{margin-top:9px;background:#fffbea;border:1px solid #fbe7a1;border-radius:10px;padding:8px 10px;font-size:13px;color:#3f3a2a}
+.sg-say i{font-style:normal;display:block;font-size:11px;font-weight:800;color:#a16207;margin-bottom:2px}
+.sg-todo{color:#b45309;font-size:13px}
 .sg-empty{font-size:13px;color:#64748b;padding:10px 0}
 </style>"""
 
@@ -71,20 +62,8 @@ def inject_css():
     st.markdown(SIDE_CSS, unsafe_allow_html=True)
 
 
-def side_legend():
-    st.sidebar.markdown(SIDE_CSS, unsafe_allow_html=True)
-    show = st.sidebar.toggle("입력칸 설명 보기", value=True, key="sg_show_hints")
-    if show:
-        st.sidebar.markdown(
-            '<div class="sg-legend"><span class="sg-chip inst">↑ 할부 유리</span>'
-            '<span class="sg-chip rent">↑ 렌트 유리</span>'
-            '<span style="font-size:11px;color:#94a3b8">값을 올리면 어느 쪽이 유리해지는지예요</span></div>',
-            unsafe_allow_html=True,
-        )
-    return show
-
-
 def side_hint(key):
+    """입력칸 바로 위(라벨 줄 오른쪽 끝)에 칩을 띄운다. 위젯보다 먼저 호출한다."""
     (kind, label), text = SIDE_HINTS[key]
     st.sidebar.markdown(
         f'<div class="sg-hint"><span class="sg-chip {kind}">{html.escape(label)} ⓘ</span><div class="sg-tip">{html.escape(text)}</div></div>',
@@ -271,52 +250,68 @@ def _match(card, q):
     return all(_norm(t) in hay for t in toks)
 
 
-def _row(label, text, cls=""):
-    if text is TODO:
-        return f'<div class="sg-row"><b class="k">{label}</b><div class="sg-todo">정근님이 채울 칸</div></div>'
-    return f'<div class="sg-row {cls}"><b class="k">{label}</b><span>{html.escape(text)}</span></div>'
+def _txt(v, todo="아직 답이 없어요 · 정근님이 채울 예정"):
+    return f'<span class="sg-todo">✎ {todo}</span>' if v is TODO else html.escape(v)
 
 
-def _render_card(card, ctx, show_cat=False):
-    head = card["title"] + (f"  ·  {card['alias']}" if card.get("alias") else "")
-    if any(card.get(k) is TODO for k in ("one", "easy", "say")):
-        head += "  ✎"
-    with st.expander(head):
-        rows = []
-        if show_cat:
-            rows.append(f'<div class="sg-cat">{"📘 개념" if card["tab"] == "c" else "💬 고객 질문"} · {html.escape(card["cat"])}</div>')
-        rows.append(_row("한 줄로", card["one"], "lead"))
-        rows.append(_row("쉽게 말하면", card["easy"]))
-        if card.get("num"):
-            try:
-                rows.append(_row("이 견적에선", card["num"](ctx), "num"))
-            except Exception:
-                pass
-        rows.append(_row("고객이 물으면", card["say"], "say"))
-        st.markdown(f'<div class="sg-card">{"".join(rows)}</div>', unsafe_allow_html=True)
-        rel = [BY_ID[r] for r in card.get("rel", []) if r in BY_ID]
-        if rel:
-            st.caption("같이 보면 좋아요: " + " · ".join(r["title"] for r in rel))
+def _answer_html(card, ctx):
+    parts = [f'<b>{_txt(card["one"])}</b>']
+    if card.get("easy") is not TODO:
+        parts.append(f'<br>{html.escape(card["easy"])}')
+    if card.get("num"):
+        try:
+            parts.append(f'<div class="sg-num">📌 이 견적에선 · {html.escape(card["num"](ctx))}</div>')
+        except Exception:
+            pass
+    parts.append(f'<div class="sg-say"><i>💬 고객에겐 이렇게</i>{_txt(card["say"])}</div>')
+    return f'<div class="sg-bot"><div class="sg-ava">🚗</div><div class="sg-bub">{"".join(parts)}</div></div>'
+
+
+def _ask(card_id, reset=False):
+    thread = [] if reset else list(st.session_state.get("sg_thread", []))
+    if card_id in thread:
+        thread.remove(card_id)
+    thread.append(card_id)
+    st.session_state.sg_thread = thread[-4:]
+
+
+def _on_pick(key, reset):
+    title = st.session_state.get(key)
+    card = next((c for c in CARDS if c["title"] == title), None)
+    if card:
+        _ask(card["id"], reset=reset)
+    st.session_state[key] = None
 
 
 @st.dialog("📘 개념·고객 질문", width="large")
 def _guide_dialog(ctx):
     st.markdown(SIDE_CSS, unsafe_allow_html=True)
-    q = st.text_input("검색", key="sg_q", placeholder="예: 취득세, 위약금, 보험 경력", label_visibility="collapsed")
+    q = st.text_input("검색", key="sg_q", placeholder="궁금한 말로 찾기 · 예: 취득세, 위약금, 보험 경력", label_visibility="collapsed")
     if q.strip():
         hits = [c for c in CARDS if _match(c, q)]
-        if not hits:
+        if hits:
+            st.pills("찾은 질문", [c["title"] for c in hits], key="sg_pick_s", on_change=_on_pick, args=("sg_pick_s", True))
+        else:
             st.markdown('<div class="sg-empty">찾는 내용이 없어요. 정근님께 질문을 남겨 주세요. 자주 나오는 질문은 카드로 추가돼요.</div>', unsafe_allow_html=True)
-        for c in hits:
-            _render_card(c, ctx, show_cat=True)
+    else:
+        kind = st.segmented_control("종류", ["📘 개념", "💬 고객 질문"], default="📘 개념", key="sg_kind", label_visibility="collapsed") or "📘 개념"
+        kc = "c" if kind.startswith("📘") else "q"
+        cats = CONCEPT_CATS if kc == "c" else QUESTION_CATS
+        cat = st.pills("대항목", cats, default=cats[0], key=f"sg_cat_{kc}", label_visibility="collapsed") or cats[0]
+        st.markdown('<div class="sg-label">이런 질문은 어때요?</div>', unsafe_allow_html=True)
+        titles = [c["title"] for c in CARDS if c["tab"] == kc and c["cat"] == cat]
+        st.pills("질문", titles, key=f"sg_pick_{kc}", on_change=_on_pick, args=(f"sg_pick_{kc}", True), label_visibility="collapsed")
+    thread = [BY_ID[i] for i in st.session_state.get("sg_thread", []) if i in BY_ID]
+    if not thread:
         return
-    tab_c, tab_q = st.tabs(["📘 개념", "💬 고객 질문"])
-    for tab, kind, cats in ((tab_c, "c", CONCEPT_CATS), (tab_q, "q", QUESTION_CATS)):
-        with tab:
-            cat = st.pills("대항목", cats, default=cats[0], key=f"sg_cat_{kind}", label_visibility="collapsed") or cats[0]
-            for c in CARDS:
-                if c["tab"] == kind and c["cat"] == cat:
-                    _render_card(c, ctx)
+    st.markdown('<div style="height:1px;background:#e8edf5;margin:4px 0 0"></div>', unsafe_allow_html=True)
+    for card in thread:
+        st.markdown(f'<div class="sg-me"><span>{html.escape(card["title"])}</span></div>' + _answer_html(card, ctx), unsafe_allow_html=True)
+    last = thread[-1]
+    rel = [BY_ID[r]["title"] for r in last.get("rel", []) if r in BY_ID and r not in st.session_state.sg_thread]
+    if rel:
+        key = f"sg_rel_{last['id']}_{len(thread)}"
+        st.pills("이어서 물어보기", rel, key=key, on_change=_on_pick, args=(key, False))
 
 
 def guide_button(ctx):
