@@ -417,8 +417,10 @@ def render_share_section_selector(current_sections):
     return collect_visible_sections_from_state()
 
 def render_section_composer(current_sections):
-    """고객 화면에 보일 항목과 순서를 한 목록에서 정한다 (제안서의 ↑ ↓ 숨기기와 같은 방식)."""
+    """고객 화면에 보일 항목과 순서를 한 목록에서 정한다. 잡아 끌어서 순서를 바꾼다."""
     from customer_v2 import SECTION_LABELS, normalize_order
+    import streamlit.components.v1 as _components
+    from pathlib import Path as _Path
 
     current_sections = normalize_visible_sections(current_sections)
     for key, value in current_sections.items():
@@ -429,69 +431,39 @@ def render_section_composer(current_sections):
         "return": "summary_return", "takeover": "summary_takeover", "rates": "rate_table",
         "methods": "compare", "guide": "guide",
     }
-    child_parent = {"common": "conditions", "installment_condition": "conditions",
-                    "summary_return": "summary", "summary_takeover": "summary"}
-    chips = {"methods": "compare", "guide": "guide"}
+    chip_parents = {"methods": "compare", "guide": "guide"}
+    lease_mode = st.session_state.get("finance_mode", "rent") == "lease"
 
-    def on_toggle(share_key):
-        if share_key in child_parent:
-            parent = child_parent[share_key]
-            st.session_state[f"share_{parent}"] = any(
-                bool(st.session_state.get(f"share_{child}", False)) for child in SHARE_SECTION_GROUPS[parent]
-            )
-        elif share_key in SHARE_SECTION_GROUPS:
-            value = bool(st.session_state.get(f"share_{share_key}", True))
-            for child in SHARE_SECTION_GROUPS[share_key]:
-                st.session_state[f"share_{child}"] = value
-            if share_key == "compare" and value and st.session_state.get("finance_mode", "rent") != "lease":
-                st.session_state["share_compare_lease"] = False
+    sorter = _components.declare_component("section_sorter", path=str(_Path(__file__).parent / "section_sorter"))
 
-    def on_chip(parent):
-        st.session_state[f"share_{parent}"] = any(
-            bool(st.session_state.get(f"share_{child}", False)) for child in SHARE_SECTION_GROUPS[parent]
-        )
+    def build_items():
+        items = []
+        for key in normalize_order(st.session_state.get("section_order")):
+            share_key = row_keys.get(key)
+            item = {"key": key, "label": SECTION_LABELS[key], "share_key": share_key,
+                    "visible": True if share_key is None else bool(st.session_state.get(f"share_{share_key}", True))}
+            if key in chip_parents:
+                parent = chip_parents[key]
+                item["chips"] = [
+                    {"share_key": child, "label": label, "checked": bool(st.session_state.get(f"share_{child}", False)),
+                     "def": (label != "리스") or lease_mode}
+                    for child, label in zip(SHARE_SECTION_GROUPS[parent], ["할부", "렌트", "리스"])
+                ]
+            items.append(item)
+        return items
 
-    def move(key, delta):
-        order = normalize_order(st.session_state.get("section_order"))
-        index = order.index(key)
-        target = index + delta
-        if 0 <= target < len(order):
-            order[index], order[target] = order[target], order[index]
-            st.session_state.section_order = order
+    value = st.session_state.get("ed-section-sorter")
+    if isinstance(value, dict) and value.get("nonce") and value.get("nonce") != st.session_state.get("ed_sorter_nonce"):
+        st.session_state.ed_sorter_nonce = value["nonce"]
+        st.session_state.section_order = normalize_order(value.get("order"))
+        for share_key, flag in (value.get("visible") or {}).items():
+            if share_key in DEFAULT_VISIBLE_SECTIONS:
+                st.session_state[f"share_{share_key}"] = bool(flag)
+        for parent, children in SHARE_SECTION_GROUPS.items():
+            if parent in ("conditions", "summary"):
+                st.session_state[f"share_{parent}"] = any(bool(st.session_state.get(f"share_{c}", False)) for c in children)
 
-    def set_all(value):
-        for section_key in DEFAULT_VISIBLE_SECTIONS:
-            st.session_state[f"share_{section_key}"] = value
-        if value and st.session_state.get("finance_mode", "rent") != "lease":
-            st.session_state["share_compare_lease"] = False
-            st.session_state["share_guide_lease"] = False
-
-    all_on = all(bool(st.session_state.get(f"share_{k}", True)) for k in row_keys.values())
-    st.button("전부 숨기기" if all_on else "전부 보이기", key="ed-all-toggle", on_click=set_all, args=(not all_on,))
-
-    order = normalize_order(st.session_state.get("section_order"))
-    for index, key in enumerate(order):
-        share_key = row_keys.get(key)
-        with st.container(key=f"ed-row-{key}"):
-            label_col, toggle_col, up_col, down_col = st.columns([5, 1.3, .55, .55], gap="small", vertical_alignment="center")
-            visible = True if share_key is None else bool(st.session_state.get(f"share_{share_key}", True))
-            with label_col:
-                st.markdown(
-                    f'<div class="ed-row-label{"" if visible else " off"}"><span>{index + 1}</span>{SECTION_LABELS[key]}</div>',
-                    unsafe_allow_html=True,
-                )
-            with toggle_col:
-                if share_key is None:
-                    st.markdown('<div class="ed-row-fixed">항상 보여요</div>', unsafe_allow_html=True)
-                else:
-                    st.toggle("보이기", key=f"share_{share_key}", on_change=on_toggle, args=(share_key,), label_visibility="collapsed")
-            up_col.button("↑", key=f"ed-up-{key}", disabled=index == 0, on_click=move, args=(key, -1), help="위로", use_container_width=True)
-            down_col.button("↓", key=f"ed-down-{key}", disabled=index == len(order) - 1, on_click=move, args=(key, 1), help="아래로", use_container_width=True)
-            if key in chips and visible:
-                parent = chips[key]
-                with st.container(key=f"ed-chips-{key}", horizontal=True, gap="small"):
-                    for child, label in zip(SHARE_SECTION_GROUPS[parent], ["할부", "렌트", "리스"]):
-                        st.checkbox(label, key=f"share_{child}", on_change=on_chip, args=(parent,))
+    sorter(items=build_items(), key="ed-section-sorter", default=None)
 
     selected_compare_count = sum(
         bool(st.session_state.get(f"share_{key}", False))
@@ -4793,7 +4765,7 @@ with editor_column:
             editor_ui.step_header(2, "조건 확인", "렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.",
                                   ed_done["quote"], "계산 반영됨" if ed_done["quote"] else None)
         with ed_h_compose.container():
-            editor_ui.step_header(3, "고객 화면 구성", "보일 항목을 켜고 끄고, ↑↓로 순서를 바꿔요. 오른쪽 미리보기에 바로 보여요.",
+            editor_ui.step_header(3, "고객 화면 구성", "⠿를 잡고 끌어 순서를 바꾸고, 스위치로 켜고 꺼요. 오른쪽 미리보기에 바로 보여요.",
                                   ed_done["quote"], None)
         with ed_h_send.container():
             send_ready = ed_done["name"] and ed_done["contact"]
@@ -4967,7 +4939,7 @@ with editor_column:
 
 
     if not IS_CLIENT_VIEW:
-        if True:
+        with st.expander("계산표 자세히 보기 (예전 표 · 고객 화면과 같은 숫자)", expanded=False):
             # ==========================================
             # [공통 조건 구역]
             # ==========================================
