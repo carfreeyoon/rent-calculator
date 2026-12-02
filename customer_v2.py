@@ -16,6 +16,57 @@ ROOT = Path(__file__).parent / 'customer_ui'
 def _won(value):
     return f'{int(value):,}원'
 
+
+BRANDS = ['현대', '기아', '제네시스', '쉐보레', '르노코리아', '르노', 'KGM', 'KG모빌리티', '쌍용', 'BMW', '벤츠', '메르세데스-벤츠',
+          '아우디', '폭스바겐', '볼보', '테슬라', '토요타', '렉서스', '혼다', '포르쉐', '미니', 'MINI', '랜드로버', '지프', '포드', '링컨', '폴스타', 'BYD']
+SPEC = re.compile(r'^(?:\d+(?:\.\d+)?[LT]?|가솔린|디젤|휘발유|하이브리드|HEV|PHEV|LPG|LPi|LPI|전기|EV|터보|T|2WD|4WD|AWD|FWD|RWD|\d+인승|\d+도어|자동|수동|\(자동\)|\(수동\)|밴|롱레인지|스탠다드)$', re.I)
+
+def split_car_name(name):
+    """'기아 카니발 가솔린 1.6 터보 하이브리드 2WD 7인승 노블레스' → 브랜드·차종·사양·트림. 확신이 없으면 원문 그대로."""
+    words = str(name or '').split()
+    if not words:
+        return '', '', '', ''
+    brand = words.pop(0) if words[0] in BRANDS else ''
+    model = []
+    while words and not SPEC.match(words[0]):
+        model.append(words.pop(0))
+    if not model:
+        return brand, ' '.join(words), '', ''
+    tail = []
+    while words and re.match(r'^\(?(?:자동|수동)\)?$', words[-1]):
+        tail.insert(0, words.pop())
+    trim = ''
+    if words and not SPEC.match(words[-1]) and not re.search(r'\d', words[-1]):
+        trim = words.pop()
+    return brand, ' '.join(model), ' '.join(words + tail), trim
+
+def spec_groups(spec):
+    """'가솔린 1.6 터보 하이브리드 2WD 7인승' → ['가솔린 1.6 터보 하이브리드', '2WD', '7인승']"""
+    groups, cur = [], []
+    for w in spec.split():
+        if re.match(r'^(?:2WD|4WD|AWD|FWD|RWD|\d+인승|\d+도어|\(?자동\)?|\(?수동\)?)$', w, re.I):
+            if cur: groups.append(' '.join(cur)); cur = []
+            groups.append(w)
+        else:
+            cur.append(w)
+    if cur: groups.append(' '.join(cur))
+    return groups
+
+def split_options(text):
+    text = str(text or '').strip()
+    if not text or text in ('-', '없음'):
+        return []
+    parts, buf, depth = [], '', 0
+    for ch in text:
+        depth += ch == '('
+        depth -= ch == ')' and depth > 0
+        if ch in ',/+' and depth == 0:
+            parts.append(buf.strip()); buf = ''
+        else:
+            buf += ch
+    parts.append(buf.strip())
+    return [p for p in parts if p]
+
 def build_customer_html(*, preview=False, **v):
     soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
     def put(selector, value, scope=None):
@@ -42,13 +93,32 @@ def build_customer_html(*, preview=False, **v):
     put('.eyebrow', f'FOR {name}')
     title = soup.select_one('.intro h1')
     title.contents[0].replace_with(f'{name}, 차를 고르는 데')
-    put('.car-summary b', v['car_name'])
-    put('.car-summary span', v['car_option'] or '옵션 없음')
+    brand, model, spec, trim = split_car_name(v['car_name'])
+    options = split_options(v['car_option'])
+    summary = soup.select_one('.car-summary')
+    esc = lambda t: (str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;'))
+    photo = str(v.get('car_image') or '')
+    parts = []
+    if photo.startswith(('https://', 'data:image/')):
+        parts.append(f'<div class="car-photo"><img src="{esc(photo)}" alt="{esc(model or v["car_name"])} 대표 사진" onerror="this.closest(\'.car-summary\').classList.remove(\'has-photo\');this.parentNode.remove()"></div>')
+    parts.append('<div class="car-id">' + (f'<small>{esc(brand)}</small>' if brand else '') +
+                 f'<b>{esc(model or v["car_name"])}</b>' + (f'<em>{esc(trim)}</em>' if trim else '') + '</div>')
+    if spec:
+        parts.append(f'<span>{esc(" · ".join(spec_groups(spec)))}</span>')
+    if options:
+        parts.append('<div class="car-opts">' + ''.join(f'<i>{esc(o)}</i>' for o in options) + '</div>')
+    parts.append('<strong></strong>')
+    fragment(summary, ''.join(parts))
+    if len(parts) and photo.startswith(('https://', 'data:image/')):
+        summary['class'] = summary.get('class', []) + ['has-photo']
     price = _won(v['finance_car_price'])
     if v['installment_car_price'] != v['finance_car_price']:
         price = f"할부 {_won(v['installment_car_price'])} · {'리스' if v['finance_mode']=='lease' else '렌트'} {price}"
     put('.car-summary strong', price)
-    for node, value in zip(soup.select('#common .facts b'), [v['car_option'] or '없음', f"{v['months']}개월", v['mileage'], f"{v.get('fuel_text','')} · {v.get('cc_raw_text','')}"]):
+    first_fact = soup.select_one('#common .facts small')
+    if first_fact is not None:
+        first_fact.string = '트림'
+    for node, value in zip(soup.select('#common .facts b'), [trim or '-', f"{v['months']}개월", v['mileage'], f"{v.get('fuel_text','')} · {v.get('cc_raw_text','')}"]):
         node.string = str(value)
     for node, value in zip(soup.select('#installment .facts b'), ['예' if v.get('is_corporate') else '아니요', _won(v['installment_prepaid']), f"{v['installment_rate']:g}%", _won(v.get('insurance_annual', v['total_ins']*12/v['months'])), f"{v['installment_resale_pct']:g}%", f"{v['rent_resale_pct']:g}%"]):
         node.string = str(value)

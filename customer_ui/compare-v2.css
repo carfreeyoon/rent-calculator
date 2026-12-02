@@ -22,3 +22,20 @@ body.opening-active{overflow:hidden}
 @keyframes opening-line{from{transform:translateX(-100%)}to{transform:translateX(380%)}}
 @keyframes opening-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.comparison-opening{display:none}}
+
+/* 차량 카드: 사진·이름·트림·사양·옵션 */
+.car-summary{position:relative;overflow:hidden;gap:7px;padding:18px 17px 17px}
+.car-summary:after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#dbe7ff 0,transparent 70%);pointer-events:none}
+.car-summary>*{position:relative;z-index:1}
+.car-photo{margin:-18px -17px 4px;aspect-ratio:16/8;background:linear-gradient(180deg,#f7f9fe,#e6eefc);display:grid;place-items:center;overflow:hidden}
+.car-photo img{width:92%;height:100%;object-fit:contain;animation:carIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes carIn{from{opacity:0;transform:translateX(18px) scale(.98)}to{opacity:1;transform:none}}
+.car-summary.has-photo:after{display:none}
+.car-id{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.car-id small{flex-basis:100%;font-size:11.5px;font-weight:800;color:#5a6c94;letter-spacing:.02em}
+.car-id b{font-size:22px;letter-spacing:-.05em;color:var(--ink);line-height:1.25}
+.car-id em{font-style:normal;font-size:12px;font-weight:850;color:#1d4ed8;background:#fff;border:1px solid #c9d8fb;border-radius:99px;padding:3px 9px;transform:translateY(-2px)}
+.car-summary>span{font-size:12.5px;color:#576a93;line-height:1.5}
+.car-opts{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.car-opts i{font-style:normal;font-size:11.5px;font-weight:750;color:#33466e;background:#ffffffb3;border:1px solid #d9e3f7;border-radius:7px;padding:4px 8px}
+.car-summary strong{margin-top:6px}
