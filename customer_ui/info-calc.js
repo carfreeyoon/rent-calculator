@@ -18,10 +18,8 @@
     return {monthly, interest, totalIns, sell, instTake, instRet: instTake - sell, finRet, finTake: finRet + C.takeoverPrice + C.takeoverTax};
   }
   const TIP = {
-    '선납금': () => '계약 때 한 번 내는 돈. 클수록 월 납입이 줄어요.',
     '할부이자': () => `연 ${p.rate}%로 ${C.months}개월 낸 이자예요.`,
     '보험료': () => (p.ins === C.insDefault ? `차량가 ${C.insPct}%, 연 ${man(p.ins)} × ${years}이에요.` : `연 ${man(p.ins)} × ${years}이에요.`) + (C.lease ? '' : ' 렌트는 포함돼 있어요.'),
-    '자동차세': () => `${C.cc ? C.cc + ' 기준 ' : ''}연 ${man(C.taxAnnual)}이에요.` + (C.lease && !C.taxIncluded ? '' : ` ${C.finWord}는 포함돼 있어요.`),
     '만기 차량 매각': () => `${years} 뒤 차량가의 ${p.resale}%로 잡았어요.`,
   };
   const firstText = el => (el && el.childNodes[0] ? el.childNodes[0].textContent.trim() : '');
