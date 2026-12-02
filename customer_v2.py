@@ -67,6 +67,18 @@ def split_options(text):
     parts.append(buf.strip())
     return [p for p in parts if p]
 
+FAB_CSS = """
+.fab-contact{position:sticky;bottom:14px;z-index:30;display:flex;align-items:center;gap:10px;margin:0 14px 14px;padding:13px 14px 13px 16px;border-radius:16px;background:#0a245d;color:#fff;text-decoration:none;box-shadow:0 12px 30px rgba(10,36,93,.35);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;animation:fabUp .6s .8s cubic-bezier(.2,.8,.2,1) both;transition:opacity .3s,transform .3s}
+.fab-contact b{font-size:14px;flex:1}
+.fab-contact strong{font-size:12px;background:#2563eb;border-radius:9px;padding:8px 11px}
+.fab-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:fabPing 2s infinite}
+.fab-contact.fixed{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));margin:0}
+.fab-contact.hide{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+@keyframes fabUp{from{opacity:0;transform:translateY(20px)}}
+.fab-contact.fixed{animation:none}
+@keyframes fabPing{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+"""
+
 def build_customer_html(*, preview=False, **v):
     soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
     def put(selector, value, scope=None):
@@ -83,6 +95,9 @@ def build_customer_html(*, preview=False, **v):
     style = soup.new_tag('style')
     style.string = (ROOT / 'compare-v2.css').read_text()
     soup.head.append(style)
+    fab_style = soup.new_tag('style', attrs={'id': 'fab-style'})
+    fab_style.string = FAB_CSS
+    soup.head.append(fab_style)
     soup.select_one('script[src]').decompose()
     script = soup.new_tag('script')
     script.string = (ROOT / 'compare-v2.js').read_text()
@@ -92,7 +107,15 @@ def build_customer_html(*, preview=False, **v):
         name += '님'
     put('.eyebrow', f'FOR {name}')
     title = soup.select_one('.intro h1')
-    title.contents[0].replace_with(f'{name}, 차를 고르는 데')
+    fin_word = '리스' if v['finance_mode'] == 'lease' else '렌트'
+    fragment(title, '')
+    title.append(f'{name},')
+    title.append(soup.new_tag('br'))
+    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}, 총비용으로 비교했어요.'
+    title.append(em)
+    intro_p = soup.select_one('.intro p')
+    if intro_p is not None:
+        intro_p.decompose()
     brand, model, spec, trim = split_car_name(v['car_name'])
     options = split_options(v['car_option'])
     summary = soup.select_one('.car-summary')
@@ -108,6 +131,9 @@ def build_customer_html(*, preview=False, **v):
     if options:
         parts.append('<div class="car-opts">' + ''.join(f'<i>{esc(o)}</i>' for o in options) + '</div>')
     parts.append('<strong></strong>')
+    catalog = clean_catalog_url(v.get('catalog_url'))
+    if catalog:
+        parts.append(f'<a class="car-catalog" href="{esc(catalog)}" target="_blank" rel="noopener">카탈로그 보기 <span>↗</span></a>')
     fragment(summary, ''.join(parts))
     if len(parts) and photo.startswith(('https://', 'data:image/')):
         summary['class'] = summary.get('class', []) + ['has-photo']
@@ -212,6 +238,10 @@ def build_customer_html(*, preview=False, **v):
             contact['href'] = 'tel:' + ('+' if settings['contact_phone'].strip().startswith('+') else '') + digits
             put('b', (settings['contact_name'].strip() or '담당자') + '에게 물어보기', contact)
             put('small', settings['contact_phone'], contact)
+            fab = soup.new_tag('a', attrs={'class': 'fab-contact', 'href': contact['href']})
+            fab.append(BeautifulSoup('<span class="fab-dot"></span><b></b><strong>전화하기</strong>', 'html.parser'))
+            fab.b.string = (settings['contact_name'].strip() or '담당자') + '에게 물어보기'
+            soup.select_one('.app').append(fab)
         else:
             contact.decompose()
     main = soup.select_one('main')
@@ -232,6 +262,19 @@ def build_customer_html(*, preview=False, **v):
         soup.select_one('#comparisonOpening').decompose()
     if not preview:
         resize = soup.new_tag('script')
+        float_js = soup.new_tag('script')
+        float_js.string = '''(() => { try {
+          const fab = document.querySelector('.fab-contact'); if (!fab) return;
+          const pdoc = window.parent.document; pdoc.querySelectorAll('.caprio-fab-contact').forEach(n => n.remove());
+          const style = pdoc.createElement('style'); style.className = 'caprio-fab-contact';
+          style.textContent = document.getElementById('fab-style').textContent.replaceAll('.fab-contact', '.caprio-fab');
+          const clone = fab.cloneNode(true); clone.className = 'caprio-fab caprio-fab-contact';
+          pdoc.head.appendChild(style); pdoc.body.appendChild(clone); fab.remove();
+          clone.classList.add('fixed');
+          const inline = document.querySelector('.outro .contact-link');
+          if (inline) new IntersectionObserver(es => clone.classList.toggle('hide', es[0].isIntersecting)).observe(inline);
+        } catch (_) {} })();'''
+        soup.body.append(float_js)
         resize.string = '''(() => { const resize = () => { try {
           const frame = window.frameElement;
           const height = Math.ceil(document.querySelector('.app').getBoundingClientRect().height + 48);
@@ -265,7 +308,13 @@ def presentation_settings(data):
         'section_order': normalize_order(data.get('section_order')),
         'contact_name': str(data.get('contact_name', '윤정근 팀장') or ''),
         'contact_phone': str(data.get('contact_phone', '010-6625-5828') or ''),
+        'catalog_url': clean_catalog_url(data.get('catalog_url', '')),
     }
+
+
+def clean_catalog_url(value):
+    value = str(value or '').strip()
+    return value if re.match(r'^https://[^\s"<>]{4,500}$', value) else ''
 
 def render_contact_settings():
     name_col, phone_col = st.columns(2, gap="small")
