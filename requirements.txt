@@ -1,3 +1,4 @@
 streamlit
 psycopg[binary]==3.3.6
 certifi==2026.10.23
+beautifulsoup4
