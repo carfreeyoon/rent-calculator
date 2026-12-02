@@ -197,6 +197,16 @@ def presentation_settings(data):
         'contact_phone': str(data.get('contact_phone', '010-6625-5828') or ''),
     }
 
+def render_contact_settings():
+    name_col, phone_col = st.columns(2, gap="small")
+    name_col.text_input('담당자 이름·직급', key='contact_name')
+    phone_col.text_input('담당자 연락처', key='contact_phone', placeholder='010-1234-5678')
+    if st.session_state.get('contact_phone') == '010-6625-5828' and st.session_state.get('contact_name') == '윤정근 팀장':
+        st.caption('지금은 기본값(윤정근 팀장)이에요. 본인 이름과 번호로 바꾸면 고객 전화가 바로 와요.')
+    else:
+        st.caption('이 번호로 고객 화면의 전화 버튼이 연결돼요. 비우면 버튼을 숨겨요.')
+
+
 def render_presentation_settings():
     with st.expander('화면 순서 · 담당자 설정'):
         st.text_input('담당자 이름·직급', key='contact_name')
