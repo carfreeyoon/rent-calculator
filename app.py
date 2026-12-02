@@ -864,8 +864,11 @@ if not IS_CLIENT_VIEW:
     crm_login.handle_login(st.secrets)
     if st.session_state.get("crm_login_error") and not st.session_state.get("auth_ok"):
         st.warning(st.session_state.pop("crm_login_error"))
-    if not APP_PASSWORD:
-        st.warning("APP_PASSWORD가 설정되지 않았습니다.")
+    if not APP_PASSWORD and not st.session_state.get("auth_ok"):
+        # 비밀번호를 없애면 CRM '비교 프로그램' 버튼으로만 들어온다.
+        st.markdown("""<div style="max-width:420px;margin:12vh auto 0;text-align:center;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif">
+        <div style="font-size:20px;font-weight:900;color:#0f172a;margin-bottom:10px">CRM에서 들어와 주세요</div>
+        <div style="font-size:14px;line-height:1.6;color:#64748b">CRM 상단의 <b>비교 프로그램 ↗</b> 버튼을 누르면 바로 열려요.<br>이 창을 새로고침했다면 CRM에서 다시 눌러 주세요.</div></div>""", unsafe_allow_html=True)
         st.stop()
 
     if "auth_ok" not in st.session_state:
