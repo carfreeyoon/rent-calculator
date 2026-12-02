@@ -94,8 +94,10 @@ def _connect(secrets):
 
 
 def _ensure_table(conn):
-    conn.execute("CREATE TABLE IF NOT EXISTS public.staff_settings (staff_id text PRIMARY KEY, payload jsonb NOT NULL, "
-                 "updated_at timestamptz NOT NULL DEFAULT now())")
+    # 앱 계정(quote_app)은 표를 만들 권한이 없을 수 있어서, 없을 때만 만든다. 표는 관리자 계정으로 미리 만들어 둔다.
+    if conn.execute("SELECT to_regclass('public.staff_settings')").fetchone()[0] is None:
+        conn.execute("CREATE TABLE IF NOT EXISTS public.staff_settings (staff_id text PRIMARY KEY, payload jsonb NOT NULL, "
+                     "updated_at timestamptz NOT NULL DEFAULT now())")
 
 
 def load_settings(secrets, staff_id):
