@@ -462,6 +462,8 @@ def render_section_composer(current_sections):
         for parent, children in SHARE_SECTION_GROUPS.items():
             if parent in ("conditions", "summary"):
                 st.session_state[f"share_{parent}"] = any(bool(st.session_state.get(f"share_{c}", False)) for c in children)
+        import crm_login
+        crm_login.remember_layout(st.secrets, st.session_state.section_order, collect_visible_sections_from_state())
 
     sorter(items=build_items(), key="ed-section-sorter", default=None)
 
@@ -858,6 +860,10 @@ components.html("""
 """, height=0, width=0)
 
 if not IS_CLIENT_VIEW:
+    import crm_login
+    crm_login.handle_login(st.secrets)
+    if st.session_state.get("crm_login_error") and not st.session_state.get("auth_ok"):
+        st.warning(st.session_state.pop("crm_login_error"))
     if not APP_PASSWORD:
         st.warning("APP_PASSWORD가 설정되지 않았습니다.")
         st.stop()
