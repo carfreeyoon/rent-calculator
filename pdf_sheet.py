@@ -12,19 +12,19 @@ KST = timezone(timedelta(hours=9))
 CSS = """
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#111;letter-spacing:-.02em}
+body{word-break:keep-all;font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#111;letter-spacing:-.02em}
 .page{position:relative;width:210mm;height:297mm;overflow:hidden;padding:14mm 16mm 11mm;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:2px solid #111}
 .top img{height:32px}
 .top .doc{text-align:right}.top .doc b{display:block;font-size:21px;font-weight:800}.top .doc span{font-size:10.5px;color:#9aa0a8;white-space:nowrap}
-.car{display:flex;justify-content:space-between;align-items:center;margin:12px 0 10px;min-height:26mm}
+.car{display:flex;justify-content:space-between;align-items:center;margin:14px 0 14px;min-height:36mm}
 .car small{font-size:12px;color:#6b7079}
 .car h1{font-size:27px;font-weight:800;margin:6px 0 6px;letter-spacing:-.045em}
 .car h1 em{font-style:normal;font-size:15px;font-weight:700;color:#6b7079;margin-left:6px}
 .car p{font-size:12px;color:#8a8f98;white-space:nowrap}
 .car > div{flex:1}
-.car img{width:52mm;height:26mm;object-fit:contain}
-.hero{background:#f4f4f2;border-radius:18px;padding:13px 20px;display:flex}
+.car img{width:72mm;height:36mm;object-fit:contain}
+.hero{background:#f4f4f2;border-radius:18px;padding:15px 20px;display:flex}
 .sc{flex:1}.sc+.sc{border-left:1px solid #deded9;padding-left:20px}.sc:first-child{padding-right:20px}
 .sc .q{font-size:12px;color:#6b7079;font-weight:700}
 .sc .ans{font-size:20px;font-weight:800;margin:4px 0 10px;letter-spacing:-.04em;line-height:1.3}
@@ -37,29 +37,31 @@ body{font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic
 .bar i.fin{background:#1f4fd8}.bar i.inst{background:#0d8a6a}
 .why{font-size:10.5px;color:#8a8f98;margin-top:8px}
 .lab{font-size:11px;color:#9aa0a8;font-weight:700;margin:12px 0 4px}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{font-size:11px;font-weight:700;text-align:right;padding:0 0 6px;width:30%}th:first-child{text-align:left;width:40%}
-td{padding:4px 0;border-top:1px solid #ededed;text-align:right;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:16px}
+th{font-size:11.5px;font-weight:800;text-align:right;padding:0 0 7px;width:30%;vertical-align:bottom}th:first-child{text-align:left;width:40%}
+th .lb{display:block;font-size:13px;color:#111;font-weight:800}th .lb small{display:block;font-size:10px;color:#9aa0a8;font-weight:600;margin-top:2px}
+td{padding:6px 0;border-top:1px solid #ededed;text-align:right;font-weight:700}
 td:first-child{text-align:left;color:#4b5058;font-weight:500}
 td.dim{color:#a3a8b0;font-weight:600}
 tr.grp td{padding:9px 0 2px;border-top:0;font-size:11px;font-weight:800;color:#9aa0a8}
-tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111;font-size:14.5px;padding:8px 0}
+tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111;font-size:14.5px;padding:9px 0}
+tr.sum td:first-child{font-size:13px}tr.sum td:first-child small{font-size:11px;color:#6b7079;font-weight:700;margin-left:5px}
 tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
-.cond{font-size:10.5px;color:#6b7079;margin-top:10px;background:#f6f6f4;border-radius:10px;padding:8px 14px;line-height:1.7}
+.cond{font-size:10.5px;color:#6b7079;margin-top:14px;background:#f6f6f4;border-radius:10px;padding:8px 14px;line-height:1.7}
 .cond .ln{display:block}.cond b{display:inline-block;width:17mm}
 .cond s{text-decoration:none;white-space:nowrap}
+.cond em{font-style:normal;color:#a3a8b0;margin-left:10px;white-space:nowrap}
 .cond b{font-weight:800;color:#111;margin-right:6px}
 .cond .sep{width:1px;height:12px;background:#cfd2d7}
 .note{font-size:10px;color:#9aa0a8;margin-top:6px}
-.gal{display:flex;gap:8px;margin-top:10px}
-.gal img{flex:1;width:0;height:22mm;object-fit:cover;border-radius:10px}
+.gal{display:flex;gap:8px;margin-top:14px}
+.gal img{flex:1;width:0;height:30mm;object-fit:cover;border-radius:10px}
 .spacer{flex:1 1 auto}
-.next{margin-top:12px}
-.next h3{font-size:11px;color:#9aa0a8;font-weight:800;margin-bottom:7px}
+.next{margin-top:14px}
 .next .row{display:flex;gap:10px}
 .next .card{flex:1;border:1px solid #e3e3df;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .next .card b{display:block;font-size:13px;font-weight:800}
-.next .card small{display:block;font-size:10.5px;color:#8a8f98;margin-top:3px;white-space:nowrap}
+.next .card small{display:block;font-size:10.5px;color:#8a8f98;margin-top:3px;line-height:1.4}
 .next .btn{white-space:nowrap;text-decoration:none;font-size:11.5px;font-weight:800;padding:8px 13px;border-radius:99px;background:#111;color:#fff}
 .next .btn.line{background:#fff;color:#111;border:1.5px solid #111}
 .next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
@@ -118,7 +120,7 @@ WORDS = [
 # 자주 묻는 질문: 영업 가이드에서 답이 확인된 것만 쓴다
 FAQ = {
     "rent": [("렌트하면 대출 한도 줄어요?", "렌트는 빌려 타는 임대 상품이라 대출로 잡히지 않아요."),
-             ("렌트 쓰면 보험 경력 끊겨요?", "안 끊겨요. 장기렌트 기간도 보험 가입경력으로 인정돼요(최대 3년)."),
+             ("렌트 쓰면 보험 경력 끊겨요?", "안 끊겨요. 장기렌트 기간도 보험 가입경력으로 인정돼요."),
              ("중간에 그만두면 위약금 있어요?", "상품마다 달라요. 위약금 없이 반납할 수 있는 자율반납 상품도 있어요.")],
     "lease": [("중간에 그만두면 위약금 있어요?", "상품마다 달라요. 위약금 없이 반납할 수 있는 자율반납 상품도 있어요."),
               ("만기에 사면 세금 또 내요?", "네, 인수금 기준으로 취득세가 한 번 나와요. 처음 살 때보다는 적어요.")],
@@ -171,7 +173,7 @@ def _scenario(title, inst, fin, fin_word, why_inst, why_fin):
                                         f'<i class="{win or ""}" style="width:{max(8, val / hi * 100):.1f}%"></i></div></div>')
     return (f'<div class="sc"><div class="q">{title}</div>{ans}'
             + bar("할부", "c-inst", inst, w_i) + bar(fin_word, "c-fin", fin, w_f)
-            + (f'<div class="why">{_e(why)}</div>' if why else "") + "</div>")
+            + "</div>")
 
 
 def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", now=None):
@@ -204,17 +206,15 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     tax_ins = v["reg_tax"] + v["total_tax"] + v["total_ins"]
     fin_tax_cell = f'<td>{_w(t["fin_extra"])}</td>' if t["fin_extra"] else '<td class="dim">월 납입에 포함</td>'
     rows = f"""
-<tr><th></th><th class="c-inst">할부</th><th class="c-fin">{fin_word}</th></tr>
+<tr><th><span class="lb">{months}개월 동안 드는 돈<small>심사 전 예상 금액</small></span></th><th class="c-inst">할부</th><th class="c-fin">{fin_word}</th></tr>
 <tr><td>처음 내는 돈</td><td>{_w(v['installment_prepaid'])}</td><td>{_w(v['rent_deposit'])}</td></tr>
 <tr><td>매달 내는 돈</td><td>{_w(v['inst_monthly_pay'])}</td><td>{_w(v['rent_monthly_pay'])}</td></tr>
 <tr><td>할부 이자</td><td>{_w(v['installment_interest'])}</td><td class="dim">없음</td></tr>
 <tr><td>세금 · 보험료</td><td>{_w(tax_ins)}</td>{fin_tax_cell}</tr>
-<tr class="grp"><td colspan="3">만기 때 돌려주면</td></tr>
 <tr><td>차를 팔아 돌려받는 돈</td><td>−{_w(v['car_sell_value'])}</td><td class="dim">—</td></tr>
-<tr class="sum"><td>총비용</td><td class="{r_i}">{_w(t['inst_ret'])}</td><td class="{r_f}">{_w(t['fin_ret'])}</td></tr>
-<tr class="grp"><td colspan="3">만기 때 차를 사면</td></tr>
+<tr class="sum"><td>총비용<small>돌려주면</small></td><td class="{r_i}">{_w(t['inst_ret'])}</td><td class="{r_f}">{_w(t['fin_ret'])}</td></tr>
 <tr><td>인수금 + 인수할 때 세금</td><td class="dim">—</td><td>{_w(v['rent_takeover_price'] + v['rent_takeover_tax'])}</td></tr>
-<tr class="sum"><td>총비용</td><td class="{k_i}">{_w(t['inst_take'])}</td><td class="{k_f}">{_w(t['fin_take'])}</td></tr>"""
+<tr class="sum"><td>총비용<small>사면</small></td><td class="{k_i}">{_w(t['inst_take'])}</td><td class="{k_f}">{_w(t['fin_take'])}</td></tr>"""
 
     common = [f"{months}개월"]
     _mil = str(v.get("mileage") or "").replace(" ", "").replace("KM", "km").replace("Km", "km")
@@ -230,35 +230,26 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     # 항목 하나가 중간에서 끊기지 않게(예: '잔존가치 / 42%') 한 줄씩, 항목 단위로만 줄바꿈
     _items = lambda xs: " · ".join(f"<s>{x}</s>" for x in xs)
     cond_html = (f'<div class="cond"><span class="ln"><b>공통</b>{_items(common)}</span>'
-                 f'<span class="ln"><b>할부 조건</b>{_items(inst)}</span></div>')
+                 f'<span class="ln"><b>할부 조건</b>{_items(inst)}<em>금리는 신용점수·금융사마다 달라요</em></span></div>')
 
     car_text = (f'<div><small>{_e(v.get("customer_name") or "고객")}님을 위해 할부와 {fin_word}를 비교했어요.</small>'
                 f'<h1>{_e(title)}{f"<em>{_e(trim)}</em>" if trim else ""}</h1>'
                 f'<p>{_e(spec_line + " · " if spec_line else "")}차량가 {_w(price)}</p></div>')
     car_img = f'<img src="{_e(hero_img)}" alt="">' if hero_img else ""
-    photo_note = " 사진은 참고용이라 실제 차와 다를 수 있어요." if (hero_img or gallery) else ""
     phone = "".join(ch for ch in str(staff_phone or "") if ch.isdigit() or ch == "+")
     cards = []
     if link.startswith("https://"):
-        cards.append(f'<div class="card"><div><b>조건을 바꿔보고 싶다면</b><small>금리·보험료를 바꾸면 다시 계산돼요.</small></div>'
+        cards.append(f'<div class="card"><div><b>내 조건으로 다시 계산해 보기</b><small>금리·보험료·선납금을 바꾸면 바로 다시 계산돼요.</small></div>'
                      f'<a class="btn" href="{_e(link)}">직접 바꿔보기 →</a></div>')
     if phone:
         cards.append(f'<div class="card"><div><b>궁금한 점은 편하게</b><small>{_e(staff_name or "담당자")} · {_e(staff_phone)}</small></div>'
                      f'<a class="btn line" href="tel:{_e(phone)}">전화하기</a></div>')
-    # 카톡 안 PDF 뷰어는 버튼이 안 눌릴 수 있어 주소·번호를 글자로도 남긴다
-    plain = []
-    if link.startswith("https://"):
-        plain.append("<span>버튼이 안 눌리면 함께 받으신 카톡 메시지의 링크를 눌러 주세요.</span>")
-    if phone:
-        plain.append(f"<span>전화 {_e(staff_phone)}</span>")
-    next_html = ('<div class="next"><h3>다음에 할 수 있는 것</h3><div class="row">' + "".join(cards) + '</div>'
-                 + (f'<div class="plain">{"".join(plain)}</div>' if plain else "")
-                 + '<p>할부가 맞으면 할부가 맞다고 말씀드려요.</p></div>') if cards else ""
+    next_html = ('<div class="next"><div class="row">' + "".join(cards) + '</div></div>') if cards else ""
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
         f'<div class="box {cls}"><h4 class="c-{cls}">{label}가 맞는 분</h4><ul>' + "".join(f"<li>{_e(x)}</li>" for x in FIT[key][0])
-        + f'</ul><div class="m">{_e(FIT[key][1])}</div></div>'
+        + f'</ul><div class="m">{_e(FIT[key][1]).replace("다면 ", "다면<br>")}</div></div>'
         for key, cls, label in [("inst", "inst", "할부"), (fin_key, "fin", fin_word)])
     words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in WORDS)
     faq = "".join(f"<div><b><i>Q</i>{_e(q)}</b><span>{_e(a)}</span></div>" for q, a in FAQ[fin_key])
@@ -268,7 +259,7 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     page2 = f"""<div class="page">
 <div class="top mini"><img src="{logo}" alt="CARFREEOH"><div class="doc"><span>{doc_no} · 2/2</span></div></div>
 <div class="p2h">어떤 방식이 맞을까요?</div>
-<div class="p2s">금액만큼 중요한 건 타는 방식이에요. 해당되는 쪽이 더 많은 곳을 보세요.</div>
+<div class="p2s">금액만큼 중요한 건 타는 방식이에요.<br>할부가 맞으면, 할부가 맞다고 말씀드려요.</div>
 <div class="fit">{fit}</div>
 <div class="sec">가장 많이 묻는 질문 TOP {len(FAQ[fin_key])}</div>
 <div class="faq">{faq}</div>
@@ -284,10 +275,8 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <div class="top"><img src="{logo}" alt="CARFREEOH"><div class="doc"><b>총비용 비교서</b><span>{doc_no} · {now.year}년 {now.month}월 {now.day}일</span></div></div>
 <div class="car">{car_text}{car_img}</div>
 <div class="hero">{hero}</div>
-<div class="lab">{months}개월 동안 드는 돈</div>
 <table>{rows}</table>
 {cond_html}
-<div class="note">심사 전 예상 금액이에요. 금리는 신용점수와 금융사에 따라 달라져요.{photo_note}</div>
 {gal}
 <div class="spacer"></div>
 {next_html}

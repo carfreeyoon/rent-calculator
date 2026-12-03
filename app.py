@@ -5264,18 +5264,37 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
                 _quiet.empty()
                 st.session_state["ed_pdf"] = (_pdf_sig, build_sheet_pdf(
                     _cv, photos=_photos, link=_link,
-                    staff_name=_cv.get("contact_name", ""), staff_phone=_cv.get("contact_phone", "")))
+                    staff_name=_cv.get("contact_name", ""), staff_phone=_cv.get("contact_phone", "")), _link)
         _saved_pdf = st.session_state.get("ed_pdf")
         if _saved_pdf and _saved_pdf[0] == _pdf_sig:
             if _saved_pdf[1]:
-                from datetime import datetime as _dt
                 _cust = str(_cv.get("customer_name") or "고객").strip() or "고객"
                 _cust = _cust if _cust.endswith("님") else _cust + "님"
                 _finw = "리스" if _cv.get("finance_mode") == "lease" else "렌트"
-                st.download_button("⬇️ PDF 받기", _saved_pdf[1], key="ed-pdf-dl", use_container_width=True, mime="application/pdf",
-                                   file_name=f"{_cust}_할부{_finw}_총비용비교_카프리오.pdf")
+                _fname = f"{_cust}_할부{_finw}_총비용비교_카프리오.pdf"
+                _pc1, _pc2 = st.columns(2, gap="small")
+                with _pc1:
+                    if st.button("👀 미리보기", key="ed-pdf-pv", use_container_width=True):
+                        import editor_ui as _eu
+                        _eu.pdf_preview_dialog(_saved_pdf[1], _fname)
+                with _pc2:
+                    st.download_button("⬇️ PDF 받기", _saved_pdf[1], key="ed-pdf-dl", use_container_width=True, mime="application/pdf",
+                                       file_name=_fname)
+                _pdf_link = _saved_pdf[2] if len(_saved_pdf) > 2 else ""
+                if _pdf_link:
+                    import editor_ui as _eu
+                    _eu.pdf_link_hint(_pdf_link)
             else:
                 st.caption("PDF 기능이 서버에 아직 준비되지 않았어요.")
+
+if not IS_CLIENT_VIEW:
+    # 담당자 표기·번호만 바꿔도 다음 접속에 그대로 나오게(바뀐 게 있을 때만 저장)
+    try:
+        import crm_login as _crm
+        from customer_v2 import normalize_order as _norm
+        _crm.remember_layout(st.secrets, _norm(st.session_state.get("section_order")), collect_visible_sections_from_state())
+    except Exception:
+        pass
 
 st.stop()
 
