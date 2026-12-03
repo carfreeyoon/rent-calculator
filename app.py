@@ -4254,6 +4254,7 @@ with editor_column:
             from customer_v2 import render_contact_settings
             st.text_input("고객 이름", key="customer_name", placeholder="예: 홍길동")
             render_contact_settings()
+        ed_pdf_slot = ed_send_side.container()
         history_area_placeholder = ed_send_side.container()
 
         # ==========================================
@@ -5173,9 +5174,8 @@ with preview_column:
     with st.container(key="customer-preview"):
         from customer_v2 import render_customer_v2
 
-        render_customer_v2(
-                preview=not IS_CLIENT_VIEW,
-                **presentation_settings(shared_quote_data if IS_CLIENT_VIEW else st.session_state),
+        _cv = dict(
+                _ps=presentation_settings(shared_quote_data if IS_CLIENT_VIEW else st.session_state),
                 is_corporate=is_corporate, insurance_annual=insurance_annual,
                 fuel_text=fuel_text, cc_raw_text=cc_raw_text,
                 logo_data_uri=CAPRIO_LOGO_BLUE_DATA_URI,
@@ -5194,6 +5194,42 @@ with preview_column:
                 rent_resale_pct=rent_resale_pct,
                 visible_sections=visible_sections if IS_CLIENT_VIEW else collect_visible_sections_from_state(),
             )
+        _cv.update(_cv.pop("_ps"))
+        try:
+            from vehicle_photos import vehicle_photos
+            _photos = vehicle_photos(car_name)
+        except Exception:
+            _photos = None
+        render_customer_v2(preview=not IS_CLIENT_VIEW, car_image=(_photos or {}).get("hero"), **_cv)
+
+
+if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None and "ed_pdf_slot" in globals() and "_cv" in globals():
+    # 총비용 비교서 PDF — 고객 화면 섹션 켜고 끄기와 상관없이 항상 같은 구성
+    with ed_pdf_slot:
+        from pdf_sheet import build_sheet_pdf
+        _pdf_sig = repr(sorted((k, str(v)) for k, v in _cv.items() if k != "visible_sections"))
+        if st.button("📄 PDF 비교서 만들기", key="ed-pdf", use_container_width=True):
+            with st.spinner("PDF 만드는 중"):
+                # 이미 저장한 같은 견적의 고객 링크가 있으면 PDF 버튼에 건다(새로 저장하지 않음)
+                _link = ""
+                for _h in reversed(st.session_state.get("quote_history", []) or []):
+                    _q = _h.get("quick_edit") or {}
+                    if _q.get("rent_monthly_pay") == rent_monthly_pay and _q.get("months") == months and str(_h.get("share_url", "")).startswith("https://"):
+                        _link = _h["share_url"]
+                        break
+                st.session_state["ed_pdf"] = (_pdf_sig, build_sheet_pdf(
+                    _cv, photos=_photos, link=_link,
+                    staff_name=_cv.get("contact_name", ""), staff_phone=_cv.get("contact_phone", "")))
+        st.caption("저장한 링크가 있으면 PDF에 '직접 바꿔보기' 버튼이 같이 들어가요.")
+        _saved_pdf = st.session_state.get("ed_pdf")
+        if _saved_pdf and _saved_pdf[0] == _pdf_sig:
+            if _saved_pdf[1]:
+                from datetime import datetime as _dt
+                _cust = str(_cv.get("customer_name") or "고객").strip() or "고객"
+                st.download_button("⬇️ PDF 받기", _saved_pdf[1], key="ed-pdf-dl", use_container_width=True, mime="application/pdf",
+                                   file_name=f"총비용비교서_{_cust}_{_dt.now().strftime('%y%m%d-%H%M')}.pdf")
+            else:
+                st.caption("PDF 기능이 서버에 아직 준비되지 않았어요.")
 
 st.stop()
 
