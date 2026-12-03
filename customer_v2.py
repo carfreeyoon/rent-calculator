@@ -418,7 +418,7 @@ def build_customer_html(*, preview=False, **v):
         # .app 의 min-height:100vh 가 프레임 높이를 따라 커져서 높이가 끝없이 늘던 문제를 막는다.
         resize.string = '''(() => { const app = document.querySelector('.app'); if (app) app.style.minHeight = '0'; const resize = () => { try {
           const frame = window.frameElement;
-          const height = Math.ceil(document.querySelector('.app').getBoundingClientRect().height + 48);
+          const height = Math.ceil(document.querySelector('.app').getBoundingClientRect().height + 2);
           if (frame && frame.style.height !== height + 'px') frame.style.height = height + 'px';
         } catch (_) {} }; new ResizeObserver(resize).observe(document.querySelector('.app')); resize(); })();'''
         soup.body.append(resize)
@@ -472,7 +472,7 @@ def build_customer_html(*, preview=False, **v):
 
 def render_customer_v2(*, preview=False, **values):
     if not preview:
-        st.markdown('<style>#caprio-brand-header{display:none!important}.block-container{max-width:470px!important;padding:0!important}iframe{border:0}</style>', unsafe_allow_html=True)
+        st.markdown('<style>#caprio-brand-header{display:none!important}.block-container{max-width:470px!important;padding:0!important}iframe{border:0}''html body [data-testid=stMainBlockContainer]{padding-top:0!important;padding-bottom:0!important}''html body [data-testid=stMainBlockContainer] [data-testid=stVerticalBlock]{gap:0!important}''html body [data-testid=stHeader]{display:none!important}''html body,html body [data-testid=stApp],html body [data-testid=stAppViewContainer],html body [data-testid=stMain]{background:#f4f6fa!important}</style>', unsafe_allow_html=True)
     components.html(build_customer_html(preview=preview, **values), height=850 if preview else 1100, scrolling=True)
 
 

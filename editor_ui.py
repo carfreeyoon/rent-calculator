@@ -172,7 +172,16 @@ def render_hero(container, done, changed, saved_count):
     count_chip = f'<span class="ed-count">이번에 만든 견적 {saved_count}건</span>' if saved_count else ""
     target = {"quote": "quote", "name": "who", "contact": "who", "send": "send"}.get(next_key)
     sel = ".st-key-ed-send-side" if target == "send" else f".st-key-ed-step-{target}"
-    glow = f'<style>{sel}{{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s 3!important}}</style>' if target else ""
+    # 위 단계 칩과 같은 박자로 계속 두근두근. 저장 차례면 영역 대신 '저장하고 링크 만들기' 버튼 하나만.
+    # 마우스를 올리거나 입력 중이면 멈춘다.
+    if target == "send":
+        glow = ('<style>html body .st-key-ed-save button{animation:edPulse 1.8s infinite!important;border-color:var(--ed-blue)!important}'
+                'html body .st-key-ed-save button:hover{animation:none!important}</style>')
+    elif target:
+        glow = (f'<style>{sel}{{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}}'
+                f'{sel}:hover,{sel}:focus-within{{animation-play-state:paused!important}}</style>')
+    else:
+        glow = ""
     with container:
         st.markdown(
             f'{glow}<div class="ed-hero"><div class="ed-hero-top"><div>'
@@ -199,4 +208,55 @@ def confetti():
         x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-t/150);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
         if(++t<160)requestAnimationFrame(f);else c.remove()})()}catch(e){}})();</script>""",
         height=0,
+    )
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _pdf_pages(pdf_bytes, scale=1.6):
+    """PDF를 그대로 그림으로 바꾼다(고객이 받는 파일과 똑같은 모습)."""
+    import io
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(pdf_bytes)
+    pages = []
+    for page in doc:
+        buf = io.BytesIO()
+        page.render(scale=scale).to_pil().save(buf, format="PNG")
+        pages.append(buf.getvalue())
+    return pages
+
+
+@st.dialog("PDF 미리보기", width="large")
+def pdf_preview_dialog(pdf_bytes, file_name):
+    try:
+        pages = _pdf_pages(pdf_bytes)
+    except Exception:
+        st.caption("미리보기를 만들지 못했어요. 받기로 열어 확인해 주세요.")
+        pages = []
+    cols = st.columns(max(1, len(pages)), gap="medium")
+    for index, (col, png) in enumerate(zip(cols, pages), start=1):
+        with col:
+            st.caption(f"{index} / {len(pages)}장")
+            st.image(png, use_container_width=True)
+    st.download_button("⬇️ PDF 받기", pdf_bytes, key="ed-pdf-dl-dialog", use_container_width=True,
+                       mime="application/pdf", file_name=file_name)
+
+
+def pdf_link_hint(link):
+    """PDF 아래 은은한 한 줄: 버튼이 안 눌리는 뷰어도 있어서 필요하면 링크를 같이 보내도록 권한다(판단은 영업자)."""
+    components.html(
+        f"""<div id="h"><span>ⓘ PDF 속 버튼이 안 눌리는 고객도 있어요. 필요하면 링크도 함께 보내 주세요.</span>
+        <button id="b">링크 복사</button></div>
+        <style>
+        body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em}}
+        #h{{font-size:11.5px;line-height:1.55;color:#8a94a6;padding:2px 2px 0;animation:in .6s .1s ease both;word-break:keep-all}}
+        #b{{display:inline;margin-left:4px;border:0;background:none;padding:0;font:inherit;font-weight:800;color:#2563eb;cursor:pointer;text-decoration:underline;text-underline-offset:3px}}
+        .dark #h{{color:#8b97ad}}.dark #b{{color:#7aa2ff}}
+        @keyframes in{{from{{opacity:0;transform:translateY(4px)}}}}
+        @media (prefers-reduced-motion:reduce){{#h{{animation:none}}}}
+        </style>
+        <script>
+        try{{document.documentElement.classList.toggle('dark',parent.document.documentElement.classList.contains('caprio-dark'))}}catch(e){{}}
+        document.getElementById('b').onclick=function(){{navigator.clipboard.writeText({link!r});this.textContent='복사됨 ✓';}};
+        </script>""",
+        height=58,
     )
