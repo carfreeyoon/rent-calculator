@@ -148,10 +148,13 @@ def build_customer_html(*, preview=False, **v):
     put('.eyebrow', f'{_months}개월 총비용 비교' if _months else '총비용 비교')
     title = soup.select_one('.intro h1')
     fragment(title, '')
-    title.append(f'{name}을 위해')
+    # 이름만 칩으로 강조(개인화 신호), 문장은 그대로 읽히게. 움직임은 제목 전체가 한 번 떠오르는 것뿐
+    chip = soup.new_tag('span', attrs={'class': 'name-chip'}); chip.string = name
+    title.append(chip); title.append('을 위해')
     title.append(soup.new_tag('br'))
     em = soup.new_tag('em'); em.string = f'할부와 {fin_word}를 비교했어요.'
     title.append(em)
+    title['class'] = title.get('class', []) + ['title-rise']
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
         intro_p.decompose()
