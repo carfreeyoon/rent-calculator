@@ -5250,6 +5250,7 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
     # 총비용 비교서 PDF — 고객 화면 섹션 켜고 끄기와 상관없이 항상 같은 구성
     with ed_pdf_slot:
         from pdf_sheet import build_sheet_pdf
+        from customer_v2 import format_phone as _format_phone
         _pdf_sig = repr(sorted((k, str(v)) for k, v in _cv.items() if k != "visible_sections"))
         if st.button("📄 PDF 비교서 만들기", key="ed-pdf", use_container_width=True):
             with st.spinner("PDF 만드는 중"):
@@ -5264,7 +5265,7 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
                 _quiet.empty()
                 st.session_state["ed_pdf"] = (_pdf_sig, build_sheet_pdf(
                     _cv, photos=_photos, link=_link,
-                    staff_name=_cv.get("contact_name", ""), staff_phone=_cv.get("contact_phone", "")), _link)
+                    staff_name=_cv.get("contact_name", ""), staff_phone=_format_phone(_cv.get("contact_phone", ""))), _link)
         _saved_pdf = st.session_state.get("ed_pdf")
         if _saved_pdf and _saved_pdf[0] == _pdf_sig:
             if _saved_pdf[1]:
