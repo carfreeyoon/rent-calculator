@@ -74,3 +74,6 @@ body.opening-active{overflow:hidden}
 @keyframes titleRise{from{opacity:0;transform:translateY(10px)}}
 .opening-active .title-rise{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.title-rise{animation:none}}
+
+.contact-link.docked{animation:dockIn .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes dockIn{0%{transform:scale(.97);box-shadow:0 0 0 0 rgba(37,99,235,.45)}100%{transform:none;box-shadow:0 0 0 10px rgba(37,99,235,0)}}

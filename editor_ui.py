@@ -74,6 +74,8 @@ div[class*="st-key-ed-step-"] [data-testid="stButton"] button{transition:transfo
 div[class*="st-key-ed-step-"] textarea:focus,div[class*="st-key-ed-step-"] input:focus{border-color:var(--ed-blue)!important;box-shadow:0 0 0 3px var(--ed-glow)!important}
 html body div.st-key-ed-save div[data-testid="stButton"] button,html body div.st-key-ed-save button{background:var(--ed-blue)!important;color:#fff!important;border-color:var(--ed-blue)!important;font-weight:900!important;min-height:46px!important}
 html body div.st-key-ed-save button:hover{box-shadow:0 10px 22px var(--ed-glow)!important}
+html body div.st-key-ed-pdf-dl div[data-testid="stDownloadButton"] button,html body div.st-key-ed-pdf-dl button{background:var(--ed-blue)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:var(--ed-blue)!important;font-weight:900!important}
+html body div.st-key-ed-pdf-dl button p{color:#fff!important;-webkit-text-fill-color:#fff!important}
 .st-key-ed-clear button{background:transparent!important;color:var(--ed-sub)!important;border:0!important;min-height:28px!important;height:28px!important;font-size:12px!important;box-shadow:none!important}.st-key-ed-clear{order:99}
 /* 스타일만 담은 빈 칸이 만드는 여백 제거 */
 [data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child){display:none!important}

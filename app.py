@@ -3402,6 +3402,13 @@ car_option = "-"
 car_price = 47810000
 months = 60
 mileage = "2만Km"
+
+
+def norm_mileage(value):
+    """약정거리 표기 통일: '2만 KM'·'2만Km' → '2만km', 무제한은 그대로"""
+    v = str(value or "").replace(" ", "")
+    return re.sub(r"(?i)km$", "km", v) if v else v
+
 rent_monthly_pay = 600930
 rent_deposit = 0
 cc_text = "1600CC이하"
@@ -4252,6 +4259,8 @@ with editor_column:
             visible_sections = render_section_composer(visible_sections)
         with ed_card_who:
             from customer_v2 import render_contact_settings
+            if "pending_customer_name" in st.session_state:
+                st.session_state.customer_name = st.session_state.pop("pending_customer_name")
             st.text_input("고객 이름", key="customer_name", placeholder="예: 홍길동")
             render_contact_settings()
         ed_pdf_slot = ed_send_side.container()
@@ -4288,7 +4297,8 @@ with editor_column:
             if loaded_share_data:
                 st.session_state.loaded_share_data = loaded_share_data
                 st.session_state.loaded_share_query_value = share_query_value
-                st.session_state.customer_name = str(loaded_share_data.get("customer_name", "") or "").strip()
+                # 고객 이름 칸은 이미 화면에 있어서 바로 못 바꾼다 → 다음 실행 초반에 반영
+                st.session_state.pending_customer_name = str(loaded_share_data.get("customer_name", "") or "").strip()
                 loaded_finance_mode = loaded_share_data.get("finance_mode", "rent")
                 loaded_finance_mode = loaded_finance_mode if loaded_finance_mode in ["rent", "lease"] else "rent"
                 st.session_state.finance_mode = loaded_finance_mode
@@ -4545,9 +4555,11 @@ with editor_column:
             quick_month_options.append(int(st.session_state.get("quick_months", months)))
             quick_month_options = sorted(quick_month_options)
 
-        quick_mileage_options = ["1만KM", "1.5만KM", "2만Km", "3만KM"]
-        if st.session_state.get("quick_mileage", mileage) not in quick_mileage_options:
-            quick_mileage_options.append(st.session_state.get("quick_mileage", mileage))
+        quick_mileage_options = ["1만km", "1.5만km", "2만km", "2.5만km", "3만km", "4만km", "무제한"]
+        _cur_mileage = norm_mileage(st.session_state.get("quick_mileage", mileage))
+        st.session_state.quick_mileage = _cur_mileage
+        if _cur_mileage and _cur_mileage not in quick_mileage_options:
+            quick_mileage_options.append(_cur_mileage)
 
         def sync_finance_option_to_active_quote():
             if isinstance(st.session_state.get("active_quote_data"), dict):
@@ -4586,8 +4598,8 @@ with editor_column:
         }
         .quick-prepayment-helper {
             font-size: 13px;
-            font-weight: 900;
-            color: #d94b4b;
+            font-weight: 800;
+            color: #64748b;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -4597,7 +4609,7 @@ with editor_column:
             color: #f3f6fb !important;
         }
         html.caprio-dark .quick-prepayment-helper {
-            color: #ff8da1 !important;
+            color: #94a3b8 !important;
         }
         .quick-price-mini-divider {
             height: 54px;
@@ -4621,9 +4633,35 @@ with editor_column:
             white-space: nowrap;
         }
         .installment-price-label {
-            color:#ef4444 !important;
-            -webkit-text-fill-color:#ef4444 !important;
+            color:#111827 !important;
+            -webkit-text-fill-color:#111827 !important;
         }
+        html.caprio-dark .installment-price-label {
+            color:#f3f6fb !important;
+            -webkit-text-fill-color:#f3f6fb !important;
+        }
+        html body div.st-key-quick-prep-toggle div[data-testid="stFormSubmitButton"] button[data-testid] {
+            background: transparent !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #475569 !important;
+            -webkit-text-fill-color: #475569 !important;
+            font-weight: 800 !important;
+            box-shadow: none !important;
+        }
+        html body div.st-key-quick-prep-toggle div[data-testid="stFormSubmitButton"] button[data-testid] p { color: inherit !important; -webkit-text-fill-color: inherit !important; font-size: 13px !important; }
+        html.caprio-dark body div.st-key-quick-prep-toggle div[data-testid="stFormSubmitButton"] button[data-testid] {
+            border-color: #46566d !important;
+            color: #c8d4e6 !important;
+            -webkit-text-fill-color: #c8d4e6 !important;
+        }
+        html body div.st-key-quick-apply div[data-testid="stFormSubmitButton"] button[data-testid] {
+            background: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #fff !important;
+            -webkit-text-fill-color: #fff !important;
+            font-weight: 900 !important;
+        }
+        html body div.st-key-quick-apply div[data-testid="stFormSubmitButton"] button[data-testid] p { color: #fff !important; -webkit-text-fill-color: #fff !important; }
         .finance-price-label {
             color:#111827 !important;
             -webkit-text-fill-color:#111827 !important;
@@ -4680,15 +4718,20 @@ with editor_column:
                 st.selectbox(
                     "약정거리",
                     quick_mileage_options,
-                    key="quick_mileage"
+                    key="quick_mileage",
+                    accept_new_options=True,
+                    placeholder="고르거나 직접 입력",
+                    help="목록에 없으면 칸에 직접 쳐서 넣어요. 예: 2.2만km"
                 )
 
             with quick_col5:
                 st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
                 quick_prepayment_toggle_clicked = st.form_submit_button(
-                    st.session_state.get("quick_prepayment_mode", "%"),
+                    f"{st.session_state.get('quick_prepayment_mode', '%')} ⇄",
                     use_container_width=True,
-                    on_click=toggle_quick_prepayment_mode
+                    on_click=toggle_quick_prepayment_mode,
+                    key="quick-prep-toggle",
+                    help="선납금을 % 또는 원으로 바꿔 입력해요"
                 )
 
             with quick_col6:
@@ -4723,7 +4766,7 @@ with editor_column:
 
             with quick_col9:
                 st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-                quick_edit_submitted = st.form_submit_button("적용", use_container_width=True)
+                quick_edit_submitted = st.form_submit_button("적용", use_container_width=True, key="quick-apply")
 
         st.markdown('</div>', unsafe_allow_html=True)
         ed_card_cond.__exit__(None, None, None)
@@ -4738,7 +4781,7 @@ with editor_column:
             installment_car_price = quick_money_to_int(st.session_state.get("quick_installment_car_price", installment_car_price)) or car_price
             finance_car_price = quick_money_to_int(st.session_state.get("quick_finance_car_price", finance_car_price)) or car_price
             months = int(st.session_state.quick_months)
-            mileage = st.session_state.quick_mileage
+            mileage = norm_mileage(st.session_state.quick_mileage)
             quick_prepayment_input_value = st.session_state.get("quick_prepayment_value", "")
             if st.session_state.get("quick_prepayment_mode", "%") == "%":
                 rent_deposit = int(finance_car_price * (quick_pct_to_float(quick_prepayment_input_value, 0) / 100))
@@ -4892,22 +4935,22 @@ with editor_column:
     lease_extra_tax_total = 0 if lease_tax_included else total_tax
     lease_extra_tax_display = "월 리스료 포함" if lease_tax_included else f"{total_tax:,} 원"
 
-    resale_24_1 = "td-highlight" if mileage == "1만KM" and months == 24 else ""
-    resale_36_1 = "td-highlight" if mileage == "1만KM" and months == 36 else ""
-    resale_48_1 = "td-highlight" if mileage == "1만KM" and months == 48 else ""
-    resale_60_1 = "td-highlight" if mileage == "1만KM" and months == 60 else ""
-    resale_24_15 = "td-highlight" if mileage == "1.5만KM" and months == 24 else ""
-    resale_36_15 = "td-highlight" if mileage == "1.5만KM" and months == 36 else ""
-    resale_48_15 = "td-highlight" if mileage == "1.5만KM" and months == 48 else ""
-    resale_60_15 = "td-highlight" if mileage == "1.5만KM" and months == 60 else ""
-    resale_24_2 = "td-highlight" if mileage == "2만Km" and months == 24 else ""
-    resale_36_2 = "td-highlight" if mileage == "2만Km" and months == 36 else ""
-    resale_48_2 = "td-highlight" if mileage == "2만Km" and months == 48 else ""
-    resale_60_2 = "td-highlight" if mileage == "2만Km" and months == 60 else ""
-    resale_24_3 = "td-highlight" if mileage == "3만KM" and months == 24 else ""
-    resale_36_3 = "td-highlight" if mileage == "3만KM" and months == 36 else ""
-    resale_48_3 = "td-highlight" if mileage == "3만KM" and months == 48 else ""
-    resale_60_3 = "td-highlight" if mileage == "3만KM" and months == 60 else ""
+    resale_24_1 = "td-highlight" if norm_mileage(mileage) == "1만km" and months == 24 else ""
+    resale_36_1 = "td-highlight" if norm_mileage(mileage) == "1만km" and months == 36 else ""
+    resale_48_1 = "td-highlight" if norm_mileage(mileage) == "1만km" and months == 48 else ""
+    resale_60_1 = "td-highlight" if norm_mileage(mileage) == "1만km" and months == 60 else ""
+    resale_24_15 = "td-highlight" if norm_mileage(mileage) == "1.5만km" and months == 24 else ""
+    resale_36_15 = "td-highlight" if norm_mileage(mileage) == "1.5만km" and months == 36 else ""
+    resale_48_15 = "td-highlight" if norm_mileage(mileage) == "1.5만km" and months == 48 else ""
+    resale_60_15 = "td-highlight" if norm_mileage(mileage) == "1.5만km" and months == 60 else ""
+    resale_24_2 = "td-highlight" if norm_mileage(mileage) == "2만km" and months == 24 else ""
+    resale_36_2 = "td-highlight" if norm_mileage(mileage) == "2만km" and months == 36 else ""
+    resale_48_2 = "td-highlight" if norm_mileage(mileage) == "2만km" and months == 48 else ""
+    resale_60_2 = "td-highlight" if norm_mileage(mileage) == "2만km" and months == 60 else ""
+    resale_24_3 = "td-highlight" if norm_mileage(mileage) == "3만km" and months == 24 else ""
+    resale_36_3 = "td-highlight" if norm_mileage(mileage) == "3만km" and months == 36 else ""
+    resale_48_3 = "td-highlight" if norm_mileage(mileage) == "3만km" and months == 48 else ""
+    resale_60_3 = "td-highlight" if norm_mileage(mileage) == "3만km" and months == 60 else ""
 
     rate_900_over = "td-highlight" if installment_rate >= 3.5 and installment_rate <= 4.8 else ""
     rate_801_900 = "td-highlight" if installment_rate >= 4.9 and installment_rate <= 6.9 else ""

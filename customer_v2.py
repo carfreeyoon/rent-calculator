@@ -106,7 +106,9 @@ FAB_CSS = """
 .fab-contact strong{font-size:12px;background:#2563eb;border-radius:9px;padding:8px 11px}
 .fab-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:fabPing 2s infinite}
 .fab-contact.fixed{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));margin:0}
-.fab-contact.hide{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+.fab-contact.fixed{transition:transform .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),opacity .25s,box-shadow .42s}
+.fab-contact.docking{box-shadow:0 2px 8px rgba(10,36,93,.15)}
+.fab-contact.hide{opacity:0;pointer-events:none}
 @keyframes fabUp{from{opacity:0;transform:translateY(20px)}}
 .fab-contact.fixed{animation:none}
 @keyframes fabPing{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
@@ -349,7 +351,20 @@ def build_customer_html(*, preview=False, **v):
           pdoc.head.appendChild(style); pdoc.body.appendChild(clone); fab.remove();
           clone.classList.add('fixed');
           const inline = document.querySelector('.outro .contact-link');
-          if (inline) new IntersectionObserver(es => clone.classList.toggle('hide', es[0].isIntersecting)).observe(inline);
+          // 끝까지 내리면 떠 있던 버튼이 마지막 칸의 버튼 자리로 내려앉듯 합쳐진다(도킹)
+          if (inline) { let docked = false;
+            new IntersectionObserver(es => { const on = es[0].isIntersecting;
+              if (on === docked) return; docked = on;
+              if (on) {
+                const f = window.frameElement.getBoundingClientRect(), t = inline.getBoundingClientRect(), c = clone.getBoundingClientRect();
+                const dy = (f.top + t.top) - c.top, dx = (f.left + t.left + t.width / 2) - (c.left + c.width / 2);
+                clone.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`; clone.style.width = t.width + 'px';
+                clone.classList.add('docking');
+                setTimeout(() => { if (docked) { clone.classList.add('hide'); inline.classList.add('docked'); } }, 380);
+              } else {
+                clone.classList.remove('hide', 'docking'); clone.style.transform = ''; clone.style.width = ''; inline.classList.remove('docked');
+              }
+            }, { threshold: 0.9 }).observe(inline); }
         } catch (_) {} })();'''
         soup.body.append(float_js)
         # .app 의 min-height:100vh 가 프레임 높이를 따라 커져서 높이가 끝없이 늘던 문제를 막는다.
