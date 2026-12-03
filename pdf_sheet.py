@@ -45,8 +45,9 @@ td.dim{color:#a3a8b0;font-weight:600}
 tr.grp td{padding:9px 0 2px;border-top:0;font-size:11px;font-weight:800;color:#9aa0a8}
 tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111;font-size:14.5px;padding:8px 0}
 tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
-.cond{display:flex;align-items:center;gap:10px;font-size:10px;color:#6b7079;margin-top:10px;background:#f6f6f4;border-radius:10px;padding:8px 12px}
-.cond span{white-space:nowrap}.cond span+i+span{white-space:normal}
+.cond{font-size:10.5px;color:#6b7079;margin-top:10px;background:#f6f6f4;border-radius:10px;padding:8px 14px;line-height:1.7}
+.cond .ln{display:block}.cond b{display:inline-block;width:17mm}
+.cond s{text-decoration:none;white-space:nowrap}
 .cond b{font-weight:800;color:#111;margin-right:6px}
 .cond .sep{width:1px;height:12px;background:#cfd2d7}
 .note{font-size:10px;color:#9aa0a8;margin-top:6px}
@@ -226,8 +227,10 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
         inst.append(f"잔존가치 {float(v['installment_resale_pct']):g}%")
     if v.get("is_corporate"):
         inst.append("법인")
-    cond_html = (f'<div class="cond"><span><b>공통</b>{" · ".join(common)}</span><i class="sep"></i>'
-                 f'<span><b>할부 조건</b>{" · ".join(inst)}</span></div>')
+    # 항목 하나가 중간에서 끊기지 않게(예: '잔존가치 / 42%') 한 줄씩, 항목 단위로만 줄바꿈
+    _items = lambda xs: " · ".join(f"<s>{x}</s>" for x in xs)
+    cond_html = (f'<div class="cond"><span class="ln"><b>공통</b>{_items(common)}</span>'
+                 f'<span class="ln"><b>할부 조건</b>{_items(inst)}</span></div>')
 
     car_text = (f'<div><small>{_e(v.get("customer_name") or "고객")}님을 위해 할부와 {fin_word}를 비교했어요.</small>'
                 f'<h1>{_e(title)}{f"<em>{_e(trim)}</em>" if trim else ""}</h1>'
@@ -245,7 +248,7 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     # 카톡 안 PDF 뷰어는 버튼이 안 눌릴 수 있어 주소·번호를 글자로도 남긴다
     plain = []
     if link.startswith("https://"):
-        plain.append(f"<span>링크 {_e(link.replace('https://', ''))}</span>")
+        plain.append("<span>버튼이 안 눌리면 함께 받으신 카톡 메시지의 링크를 눌러 주세요.</span>")
     if phone:
         plain.append(f"<span>전화 {_e(staff_phone)}</span>")
     next_html = ('<div class="next"><h3>다음에 할 수 있는 것</h3><div class="row">' + "".join(cards) + '</div>'
@@ -260,19 +263,19 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in WORDS)
     faq = "".join(f"<div><b><i>Q</i>{_e(q)}</b><span>{_e(a)}</span></div>" for q, a in FAQ[fin_key])
     steps = "".join(f"<div><i>{i}</i><b>{_e(a)}</b><span>{_e(b)}</span></div>" for i, (a, b) in enumerate(STEPS, 1))
-    gal2 = ('<div class="gal2" style="margin-top:12px">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
+    # 사진 3장은 1장에(숫자만 있으면 시각적 피로가 커서)
+    gal = ('<div class="gal">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
     page2 = f"""<div class="page">
 <div class="top mini"><img src="{logo}" alt="CARFREEOH"><div class="doc"><span>{doc_no} · 2/2</span></div></div>
 <div class="p2h">어떤 방식이 맞을까요?</div>
 <div class="p2s">금액만큼 중요한 건 타는 방식이에요. 해당되는 쪽이 더 많은 곳을 보세요.</div>
 <div class="fit">{fit}</div>
-<div class="sec">고객님들이 가장 많이 묻는 질문</div>
+<div class="sec">가장 많이 묻는 질문 TOP {len(FAQ[fin_key])}</div>
 <div class="faq">{faq}</div>
 <div class="sec">알아두면 좋은 단어</div>
 <div class="words">{words}</div>
 <div class="sec">진행은 이렇게 돼요</div>
 <div class="steps">{steps}</div>
-{gal2}
 <div class="spacer"></div>
 {next_html}
 </div>"""
@@ -285,6 +288,7 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <table>{rows}</table>
 {cond_html}
 <div class="note">심사 전 예상 금액이에요. 금리는 신용점수와 금융사에 따라 달라져요.{photo_note}</div>
+{gal}
 <div class="spacer"></div>
 {next_html}
 </div>
