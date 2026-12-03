@@ -28,11 +28,36 @@ html body div.st-key-ed-guide-btn div[data-testid="stButton"] button[data-testid
 .st-key-ed-cartner{position:absolute!important;top:16px;right:20px;width:auto!important;z-index:3}
 .st-key-ed-cartner a{border-radius:999px!important;font-size:13px!important;font-weight:800!important;padding:4px 12px!important;min-height:0!important}
 p.sg-pv-title,.sg-pv-title{font-size:26px!important;font-weight:800!important;white-space:nowrap;letter-spacing:-.03em;margin:0!important;line-height:1.3!important}
-[role="dialog"] button[data-variant="pills"]{font-weight:700!important;border:1px solid #e3e9f2!important;background:#fff!important}
-[role="dialog"] button[data-variant="pills"]:hover{border-color:#93b4f5!important}
-[role="dialog"] button[data-variant="pills"][aria-checked="true"]{background:#eef4ff!important;border-color:#bcd0fb!important}
-[role="dialog"] button[data-variant="pills"][aria-checked="true"] p{color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important}
-[role="dialog"] input{border-radius:12px!important}
+[role="dialog"] [data-testid="stTextInputRootElement"]{border:1px solid #dfe6f0!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important}
+[role="dialog"] [data-testid="stTextInputRootElement"]:focus-within{border-color:#93b4f5!important}
+[role="dialog"] [data-testid="stTextInputRootElement"] *{border:0!important;box-shadow:none!important;background:transparent!important}
+[role="dialog"] input{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;outline:0!important}
+html.caprio-dark body [role="dialog"] [data-testid="stTextInputRootElement"]{border-color:#2c3a4f!important;background:#161f2c!important}
+html.caprio-dark body [role="dialog"] [data-testid="stTextInputRootElement"]:focus-within{border-color:#3b5bdb!important}
+html.caprio-dark body [role="dialog"] input{color:#e5e7eb!important;-webkit-text-fill-color:#e5e7eb!important}
+html.caprio-dark body [role="dialog"] input::placeholder{color:#7b8aa0!important;-webkit-text-fill-color:#7b8aa0!important}
+[role="dialog"] [data-testid="stWidgetLabel"] p{font-size:12px!important;font-weight:800!important;color:#64748b!important;-webkit-text-fill-color:#64748b!important}
+html.caprio-dark [role="dialog"] [data-testid="stWidgetLabel"] p{color:#8b9ab0!important;-webkit-text-fill-color:#8b9ab0!important}
+html.caprio-dark [role="dialog"] button[aria-label="Close"] svg{color:#cbd5e1!important;fill:#cbd5e1!important}
+[role="dialog"] [data-testid="stButtonGroup"] button{font-weight:700!important;border:1px solid #dfe6f0!important;background:#fff!important;box-shadow:none!important}
+[role="dialog"] [data-testid="stButtonGroup"] button p{color:#334155!important;-webkit-text-fill-color:#334155!important}
+[role="dialog"] [data-testid="stButtonGroup"] button:hover{border-color:#93b4f5!important}
+[role="dialog"] [data-testid="stButtonGroup"] button[aria-checked="true"],[role="dialog"] [data-testid="stButtonGroup"] button[aria-pressed="true"],[role="dialog"] [data-testid="stButtonGroup"] button[kind$="Active"]{background:#eef4ff!important;border-color:#bcd0fb!important}
+[role="dialog"] [data-testid="stButtonGroup"] button[aria-checked="true"] p,[role="dialog"] [data-testid="stButtonGroup"] button[aria-pressed="true"] p,[role="dialog"] [data-testid="stButtonGroup"] button[kind$="Active"] p{color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important}
+html.caprio-dark [role="dialog"]{background:#111823!important;color:#e5e7eb!important;border:1px solid #263244!important}
+html.caprio-dark [role="dialog"] h1,html.caprio-dark [role="dialog"] h2,html.caprio-dark [role="dialog"] h3,html.caprio-dark [role="dialog"] [data-testid="stDialogHeader"] *{color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important}
+html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button{background:#161f2c!important;border-color:#2c3a4f!important}
+html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button p{color:#cbd5e1!important;-webkit-text-fill-color:#cbd5e1!important}
+html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[aria-checked="true"],html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[aria-pressed="true"],html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[kind$="Active"]{background:#1c2c4d!important;border-color:#3b5bdb!important}
+html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[aria-checked="true"] p,html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[aria-pressed="true"] p,html.caprio-dark [role="dialog"] [data-testid="stButtonGroup"] button[kind$="Active"] p{color:#a5c4ff!important;-webkit-text-fill-color:#a5c4ff!important}
+html.caprio-dark [role="dialog"] .sg-label{color:#8b9ab0}
+html.caprio-dark [role="dialog"] .sg-bub{background:#1a2331;color:#e2e8f0}
+html.caprio-dark [role="dialog"] .sg-bub b{color:#f8fafc}
+html.caprio-dark [role="dialog"] .sg-bub .sg-num{border-color:#2c3a4f;color:#a3b1c6}
+html.caprio-dark [role="dialog"] .sg-say{background:#2a2412;border-color:#5a4914;color:#f3e6bd}
+html.caprio-dark [role="dialog"] .sg-say i{color:#e5b84a}
+html.caprio-dark [role="dialog"] .sg-ava{background:#1c2c4d}
+html.caprio-dark [role="dialog"] .sg-empty{color:#8b9ab0}
 .sg-label{font-size:12px;font-weight:800;color:#64748b;margin:6px 0 2px}
 .sg-me{display:flex;justify-content:flex-end;margin:14px 0 8px}
 .sg-me span{max-width:78%;background:#2563eb;color:#fff;font-size:14px;font-weight:700;line-height:1.5;padding:9px 14px;border-radius:16px 16px 4px 16px}
@@ -45,6 +70,8 @@ p.sg-pv-title,.sg-pv-title{font-size:26px!important;font-weight:800!important;wh
 .sg-say i{font-style:normal;display:block;font-size:11px;font-weight:800;color:#a16207;margin-bottom:2px}
 .sg-todo{color:#b45309;font-size:13px}
 .sg-empty{font-size:13px;color:#64748b;padding:10px 0}
+.sg-line{height:1px;background:#e8edf5;margin:4px 0 0}
+html.caprio-dark .sg-line{background:#263244}
 </style>"""
 
 INST = ("inst", "↑ 할부 유리")
@@ -305,7 +332,7 @@ def _guide_dialog(ctx):
     thread = [BY_ID[i] for i in st.session_state.get("sg_thread", []) if i in BY_ID]
     if not thread:
         return
-    st.markdown('<div style="height:1px;background:#e8edf5;margin:4px 0 0"></div>', unsafe_allow_html=True)
+    st.markdown('<div class="sg-line"></div>', unsafe_allow_html=True)
     for card in thread:
         st.markdown(f'<div class="sg-me"><span>{html.escape(card["title"])}</span></div>' + _answer_html(card, ctx), unsafe_allow_html=True)
     last = thread[-1]
