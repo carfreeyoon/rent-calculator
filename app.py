@@ -5210,17 +5210,18 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
         _pdf_sig = repr(sorted((k, str(v)) for k, v in _cv.items() if k != "visible_sections"))
         if st.button("📄 PDF 비교서 만들기", key="ed-pdf", use_container_width=True):
             with st.spinner("PDF 만드는 중"):
-                # 이미 저장한 같은 견적의 고객 링크가 있으면 PDF 버튼에 건다(새로 저장하지 않음)
+                # PDF를 만들 때 지금 조건의 고객 링크를 함께 발급해 '직접 바꿔보기' 버튼에 건다
                 _link = ""
-                for _h in reversed(st.session_state.get("quote_history", []) or []):
-                    _q = _h.get("quick_edit") or {}
-                    if _q.get("rent_monthly_pay") == rent_monthly_pay and _q.get("months") == months and str(_h.get("share_url", "")).startswith("https://"):
-                        _link = _h["share_url"]
-                        break
+                _quiet = st.empty()
+                try:
+                    with _quiet.container():
+                        _link = make_share_url() or ""
+                except Exception:
+                    _link = ""
+                _quiet.empty()
                 st.session_state["ed_pdf"] = (_pdf_sig, build_sheet_pdf(
                     _cv, photos=_photos, link=_link,
                     staff_name=_cv.get("contact_name", ""), staff_phone=_cv.get("contact_phone", "")))
-        st.caption("저장한 링크가 있으면 PDF에 '직접 바꿔보기' 버튼이 같이 들어가요.")
         _saved_pdf = st.session_state.get("ed_pdf")
         if _saved_pdf and _saved_pdf[0] == _pdf_sig:
             if _saved_pdf[1]:
