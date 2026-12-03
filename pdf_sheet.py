@@ -154,8 +154,9 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <tr class="sum"><td>총비용</td><td class="{k_i}">{_w(t['inst_take'])}</td><td class="{k_f}">{_w(t['fin_take'])}</td></tr>"""
 
     common = [f"{months}개월"]
-    if v.get("mileage"):
-        common.append(f"연 {_e(v['mileage'])}")
+    _mil = str(v.get("mileage") or "").replace(" ", "").replace("KM", "km").replace("Km", "km")
+    if _mil:
+        common.append("주행 무제한" if "무제한" in _mil else f"연 {_e(_mil)}")
     inst = [f"금리 {float(v['installment_rate']):g}%", f"선납금 {_man(v['installment_prepaid'])}"]
     if v.get("insurance_annual"):
         inst.append(f"보험료 연 {_man(v['insurance_annual'])}")
