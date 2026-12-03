@@ -18,8 +18,13 @@
       }, 1900);
     }
   }
-  if (window.__noMotion || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.__noMotion || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('no-motion'); return; }
   document.documentElement.classList.add('motion-ready');
+  // 섹션 제목도 줄 단위 마스크 리빌(섹션이 화면에 들어올 때 한 번)
+  document.querySelectorAll('.section .head h2, .outro h2').forEach(h => {
+    const inner = document.createElement('span'), box = document.createElement('span'); box.className = 'ln';
+    while (h.firstChild) inner.appendChild(h.firstChild); box.appendChild(inner); h.appendChild(box);
+  });
   const sectionObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
