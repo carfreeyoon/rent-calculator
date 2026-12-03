@@ -17,17 +17,17 @@ body{font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic
 .top{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:2px solid #111}
 .top img{height:32px}
 .top .doc{text-align:right}.top .doc b{display:block;font-size:21px;font-weight:800}.top .doc span{font-size:10.5px;color:#9aa0a8;white-space:nowrap}
-.car{display:flex;justify-content:space-between;align-items:center;margin:14px 0 12px;min-height:30mm}
+.car{display:flex;justify-content:space-between;align-items:center;margin:12px 0 10px;min-height:26mm}
 .car small{font-size:12px;color:#6b7079}
 .car h1{font-size:27px;font-weight:800;margin:6px 0 6px;letter-spacing:-.045em}
 .car h1 em{font-style:normal;font-size:15px;font-weight:700;color:#6b7079;margin-left:6px}
 .car p{font-size:12px;color:#8a8f98;white-space:nowrap}
 .car > div{flex:1}
-.car img{width:58mm;height:30mm;object-fit:contain}
-.hero{background:#f4f4f2;border-radius:18px;padding:15px 20px;display:flex}
+.car img{width:52mm;height:26mm;object-fit:contain}
+.hero{background:#f4f4f2;border-radius:18px;padding:13px 20px;display:flex}
 .sc{flex:1}.sc+.sc{border-left:1px solid #deded9;padding-left:20px}.sc:first-child{padding-right:20px}
 .sc .q{font-size:12px;color:#6b7079;font-weight:700}
-.sc .ans{font-size:20px;font-weight:800;margin:6px 0 12px;letter-spacing:-.04em;line-height:1.3}
+.sc .ans{font-size:20px;font-weight:800;margin:4px 0 10px;letter-spacing:-.04em;line-height:1.3}
 .sc .ans b{font-size:30px}
 .c-fin{color:#1f4fd8}.c-inst{color:#0d8a6a}
 .bar{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-top:7px}
@@ -35,24 +35,33 @@ body{font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic
 .bar .track{flex:1}
 .bar i{display:block;height:8px;border-radius:8px;background:#cfd2d7}
 .bar i.fin{background:#1f4fd8}.bar i.inst{background:#0d8a6a}
-.why{font-size:10.5px;color:#8a8f98;margin-top:10px}
+.why{font-size:10.5px;color:#8a8f98;margin-top:8px}
 .lab{font-size:11px;color:#9aa0a8;font-weight:700;margin:12px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th{font-size:11px;font-weight:700;text-align:right;padding:0 0 6px;width:30%}th:first-child{text-align:left;width:40%}
-td{padding:5px 0;border-top:1px solid #ededed;text-align:right;font-weight:700}
+td{padding:4px 0;border-top:1px solid #ededed;text-align:right;font-weight:700}
 td:first-child{text-align:left;color:#4b5058;font-weight:500}
 td.dim{color:#a3a8b0;font-weight:600}
-tr.grp td{padding:12px 0 3px;border-top:0;font-size:11px;font-weight:800;color:#9aa0a8}
-tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111}
+tr.grp td{padding:9px 0 2px;border-top:0;font-size:11px;font-weight:800;color:#9aa0a8}
+tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111;font-size:14.5px;padding:8px 0}
 tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
-.cond{font-size:10.5px;color:#8a8f98;margin-top:8px}
-.gal{display:flex;gap:8px;margin-top:12px}
-.gal img{flex:1;width:0;height:25mm;object-fit:cover;border-radius:10px}
-.know{margin-top:8px}.know p{font-size:10.5px;color:#6b7079;line-height:1.8}
-.foot{position:absolute;left:16mm;right:16mm;bottom:11mm;border-top:1px solid #e6e6e3;padding-top:11px;display:flex;justify-content:space-between;align-items:center}
-.foot .who small{font-size:10px;color:#9aa0a8}.foot .who b{font-size:15px;font-weight:800;margin:0 8px 0 6px}.foot .who span{font-size:12px;color:#4b5058}
-.foot .who em{display:block;white-space:nowrap;font-style:normal;font-size:11px;color:#8a8f98;margin-top:4px}
-.go{display:inline-block;white-space:nowrap;background:#111;color:#fff;text-decoration:none;font-size:12px;font-weight:800;padding:9px 14px;border-radius:99px}
+.cond{display:flex;align-items:center;gap:10px;font-size:10px;color:#6b7079;margin-top:10px;background:#f6f6f4;border-radius:10px;padding:8px 12px}
+.cond span{white-space:nowrap}.cond span+i+span{white-space:normal}
+.cond b{font-weight:800;color:#111;margin-right:6px}
+.cond .sep{width:1px;height:12px;background:#cfd2d7}
+.note{font-size:10px;color:#9aa0a8;margin-top:6px}
+.gal{display:flex;gap:8px;margin-top:10px}
+.gal img{flex:1;width:0;height:22mm;object-fit:cover;border-radius:10px}
+.spacer{flex:1 1 auto}
+.next{margin-top:12px}
+.next h3{font-size:11px;color:#9aa0a8;font-weight:800;margin-bottom:7px}
+.next .row{display:flex;gap:10px}
+.next .card{flex:1;border:1px solid #e3e3df;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.next .card b{display:block;font-size:13px;font-weight:800}
+.next .card small{display:block;font-size:10.5px;color:#8a8f98;margin-top:3px;white-space:nowrap}
+.next .btn{white-space:nowrap;text-decoration:none;font-size:11.5px;font-weight:800;padding:8px 13px;border-radius:99px;background:#111;color:#fff}
+.next .btn.line{background:#fff;color:#111;border:1.5px solid #111}
+.next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
 """
 
 
@@ -144,24 +153,35 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <tr><td>인수금 + 인수할 때 세금</td><td class="dim">—</td><td>{_w(v['rent_takeover_price'] + v['rent_takeover_tax'])}</td></tr>
 <tr class="sum"><td>총비용</td><td class="{k_i}">{_w(t['inst_take'])}</td><td class="{k_f}">{_w(t['fin_take'])}</td></tr>"""
 
-    cond = [f"{months}개월"]
+    common = [f"{months}개월"]
     if v.get("mileage"):
-        cond.append(f"연 {_e(v['mileage'])}")
-    cond.append(f"할부 금리 {float(v['installment_rate']):g}%")
+        common.append(f"연 {_e(v['mileage'])}")
+    inst = [f"금리 {float(v['installment_rate']):g}%", f"선납금 {_man(v['installment_prepaid'])}"]
     if v.get("insurance_annual"):
-        cond.append(f"보험료 연 {_man(v['insurance_annual'])}")
+        inst.append(f"보험료 연 {_man(v['insurance_annual'])}")
+    if v.get("installment_resale_pct") is not None:
+        inst.append(f"잔존가치 {float(v['installment_resale_pct']):g}%")
     if v.get("is_corporate"):
-        cond.append("법인")
+        inst.append("법인")
+    cond_html = (f'<div class="cond"><span><b>공통</b>{" · ".join(common)}</span><i class="sep"></i>'
+                 f'<span><b>할부 조건</b>{" · ".join(inst)}</span></div>')
 
     car_text = (f'<div><small>{_e(v.get("customer_name") or "고객")}님을 위해 할부와 {fin_word}를 비교했어요.</small>'
                 f'<h1>{_e(title)}{f"<em>{_e(trim)}</em>" if trim else ""}</h1>'
                 f'<p>{_e(spec_line + " · " if spec_line else "")}차량가 {_w(price)}</p></div>')
     car_img = f'<img src="{_e(hero_img)}" alt="">' if hero_img else ""
     gal = ('<div class="gal">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
-    photo_note = "<br>사진은 참고용이라 실제 차와 다를 수 있어요." if (hero_img or gallery) else ""
-    who = (f'<div class="who"><small>담당</small><b>{_e(staff_name or "카프리오")}</b><span>{_e(staff_phone)}</span>'
-           f'<em>할부가 맞으면 할부가 맞다고 말씀드려요.</em></div>')
-    go = f'<a class="go" href="{_e(link)}">금리·보험료 직접 바꿔보기 →</a>' if link.startswith("https://") else ""
+    photo_note = " 사진은 참고용이라 실제 차와 다를 수 있어요." if (hero_img or gallery) else ""
+    phone = "".join(ch for ch in str(staff_phone or "") if ch.isdigit() or ch == "+")
+    cards = []
+    if link.startswith("https://"):
+        cards.append(f'<div class="card"><div><b>조건을 바꿔보고 싶다면</b><small>금리·보험료를 바꾸면 다시 계산돼요.</small></div>'
+                     f'<a class="btn" href="{_e(link)}">직접 바꿔보기 →</a></div>')
+    if phone:
+        cards.append(f'<div class="card"><div><b>궁금한 점은 편하게</b><small>{_e(staff_name or "담당자")} · {_e(staff_phone)}</small></div>'
+                     f'<a class="btn line" href="tel:{_e(phone)}">전화하기</a></div>')
+    next_html = ('<div class="next"><h3>다음에 할 수 있는 것</h3><div class="row">' + "".join(cards) + '</div>'
+                 '<p>할부가 맞으면 할부가 맞다고 말씀드려요.</p></div>') if cards else ""
     doc_no = now.strftime("C-%y%m%d-%H%M")
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>총비용 비교서</title><style>{CSS}</style></head>
 <body><div class="page">
@@ -170,10 +190,11 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <div class="hero">{hero}</div>
 <div class="lab">{months}개월 동안 드는 돈</div>
 <table>{rows}</table>
-<div class="cond">계산 조건 · {" · ".join(cond)}</div>
+{cond_html}
+<div class="note">심사 전 예상 금액이에요. 금리는 신용점수와 금융사에 따라 달라져요.{photo_note}</div>
 {gal}
-<div class="know"><p>심사 전 예상 금액이에요. 금리는 신용점수와 금융사에 따라 달라져요.{photo_note}</p></div>
-<div class="foot">{who}{go}</div>
+<div class="spacer"></div>
+{next_html}
 </div></body></html>"""
 
 

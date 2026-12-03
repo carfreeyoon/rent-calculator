@@ -14,7 +14,7 @@ import time
 
 import streamlit as st
 
-_SETTING_KEYS = ("section_order", "visible_sections")
+_SETTING_KEYS = ("section_order", "visible_sections", "contact_name", "contact_phone")
 
 
 def _b64decode(text):
@@ -81,6 +81,10 @@ def handle_login(secrets):
         st.session_state.section_order = saved["section_order"]
     if isinstance(saved.get("visible_sections"), dict):
         st.session_state.pending_visible_sections = saved["visible_sections"]
+    # 영업자가 직접 고친 담당자 표기(예: 관리자 → 팀장)·번호는 CRM 값보다 우선
+    for key in ("contact_name", "contact_phone"):
+        if isinstance(saved.get(key), str) and saved[key].strip():
+            st.session_state[key] = saved[key]
     st.session_state.crm_saved_settings = saved
     return True
 
@@ -130,11 +134,13 @@ def save_settings(secrets, staff_id, payload):
 
 
 def remember_layout(secrets, section_order, visible_sections):
-    """로그인한 영업자의 순서·켜고 끈 항목이 바뀌었을 때만 저장."""
+    """로그인한 영업자의 순서·켜고 끈 항목·담당자 표기가 바뀌었을 때만 저장."""
     staff = st.session_state.get("crm_staff")
     if not staff:
         return
-    payload = {"section_order": list(section_order or []), "visible_sections": dict(visible_sections or {})}
+    payload = {"section_order": list(section_order or []), "visible_sections": dict(visible_sections or {}),
+               "contact_name": str(st.session_state.get("contact_name") or ""),
+               "contact_phone": str(st.session_state.get("contact_phone") or "")}
     if st.session_state.get("crm_saved_settings") == payload:
         return
     if save_settings(secrets, staff["staffId"], payload):

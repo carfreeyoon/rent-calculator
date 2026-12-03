@@ -146,9 +146,9 @@ def build_customer_html(*, preview=False, **v):
     put('.eyebrow', f'{_months}개월 총비용 비교' if _months else '총비용 비교')
     title = soup.select_one('.intro h1')
     fragment(title, '')
-    title.append(f'{name},')
+    title.append(f'{name}을 위해')
     title.append(soup.new_tag('br'))
-    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}, 뭐가 덜 들까요?'
+    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}를 비교했어요.'
     title.append(em)
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
