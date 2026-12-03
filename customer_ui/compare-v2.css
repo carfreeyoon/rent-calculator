@@ -69,3 +69,9 @@ body.opening-active{overflow:hidden}
 .custom-flag button{border:0;background:#fff;border-radius:7px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:850;color:#1d4ed8;cursor:pointer}
 @keyframes numFlash{0%{background:#fde68a}100%{background:transparent}}
 .row b.flash,.bundle-values b.flash{animation:numFlash .8s ease}
+.hl-name span{display:inline-block;opacity:0;transform:translateY(.35em);animation:hlIn .45s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes hlIn{to{opacity:1;transform:none}}
+.hl-mark{background:linear-gradient(transparent 66%,#f5c518 66%,#f5c518 94%,transparent 94%) no-repeat;background-size:0% 100%;color:#fff;padding:0 2px;animation:hlSweep .7s 1.05s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes hlSweep{to{background-size:100% 100%}}
+.opening-active .hl-name span,.opening-active .hl-mark{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.hl-name span{opacity:1;transform:none;animation:none}.hl-mark{background-size:100% 100%;animation:none}}

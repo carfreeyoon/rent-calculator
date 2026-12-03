@@ -146,9 +146,17 @@ def build_customer_html(*, preview=False, **v):
     put('.eyebrow', f'{_months}개월 총비용 비교' if _months else '총비용 비교')
     title = soup.select_one('.intro h1')
     fragment(title, '')
-    title.append(f'{name}을 위해')
+    # 1줄: 이름이 한 글자씩 나타남(글자 순차 등장) · 2줄: 핵심 한 군데만 형광펜(하이라이트)
+    who = soup.new_tag('span', attrs={'class': 'hl-name'})
+    for i, ch in enumerate(f'{name}을 위해'):
+        piece = soup.new_tag('span', attrs={'style': f'animation-delay:{0.25 + i * 0.045:.3f}s'})
+        piece.string = ch if ch != ' ' else '\u00a0'
+        who.append(piece)
+    title.append(who)
     title.append(soup.new_tag('br'))
-    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}를 비교했어요.'
+    em = soup.new_tag('em')
+    mark = soup.new_tag('mark', attrs={'class': 'hl-mark'}); mark.string = f'할부와 {fin_word}'
+    em.append(mark); em.append('를 비교했어요.')
     title.append(em)
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
