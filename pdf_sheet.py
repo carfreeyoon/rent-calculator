@@ -62,32 +62,38 @@ tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
 .next .btn{white-space:nowrap;text-decoration:none;font-size:11.5px;font-weight:800;padding:8px 13px;border-radius:99px;background:#111;color:#fff}
 .next .btn.line{background:#fff;color:#111;border:1.5px solid #111}
 .next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
+.next .plain{display:flex;justify-content:space-between;gap:12px;text-align:left;margin-top:6px;font-size:9.5px;color:#8a8f98}
+.next .plain span{white-space:nowrap}
 /* 2장: 이해를 돕는 내용 */
+.p2h,.p2s,.sec{line-height:1.3}
 .page+.page{page-break-before:always}
 .top.mini{border-bottom-width:1px}.top.mini img{height:24px}.top.mini .doc span{font-size:10px}
-.p2h{font-size:22px;font-weight:800;letter-spacing:-.045em;margin:16px 0 4px}
-.p2s{font-size:11.5px;color:#8a8f98;margin-bottom:12px}
+.p2h{font-size:22px;font-weight:800;letter-spacing:-.045em;margin:14px 0 2px}
+.p2s{font-size:14px;color:#3d4249;font-weight:600;margin:0 0 11px;letter-spacing:-.03em}
 .fit{display:flex;gap:10px}
-.fit .box{flex:1;border-radius:16px;padding:14px 16px;background:#f4f4f2}
+.fit .box{flex:1;border-radius:16px;padding:11px 16px;background:#f4f4f2}
 .fit .box.inst{background:#eef7f3}.fit .box.fin{background:#eef2fc}
-.fit h4{font-size:14.5px;font-weight:800;margin-bottom:8px}
+.fit h4{font-size:14px;font-weight:800;margin-bottom:4px}
 .fit ul{list-style:none}
-.fit li{font-size:12px;font-weight:600;color:#33373d;padding:5px 0 5px 20px;position:relative}
+.fit li{font-size:12px;font-weight:600;color:#33373d;padding:3px 0 3px 20px;position:relative}
 .fit li:before{content:"✓";position:absolute;left:0;font-weight:800}
 .fit .inst li:before{color:#0d8a6a}.fit .fin li:before{color:#1f4fd8}
-.fit .m{font-size:10.5px;color:#6b7079;margin-top:8px;line-height:1.5}
-.sec{font-size:11px;color:#9aa0a8;font-weight:800;margin:18px 0 8px}
-.words{border-top:1px solid #ededed}
-.words div{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid #ededed;font-size:12px;line-height:1.5}
-.words b{flex:none;width:30mm;font-weight:800}
+.fit .m{font-size:10.5px;color:#6b7079;margin-top:5px;line-height:1.45}
+.sec{font-size:13.5px;color:#111;font-weight:800;margin:13px 0 5px;letter-spacing:-.03em}
+.faq div{padding:5px 0;border-bottom:1px solid #ededed}.faq div:first-child{border-top:1px solid #ededed}
+.faq b{display:block;font-size:12.5px;font-weight:800}.faq b i{font-style:normal;color:#1f4fd8;margin-right:5px}
+.faq span{display:block;font-size:11.5px;color:#4b5058;margin-top:2px;padding-left:17px}
+.words{display:flex;flex-wrap:wrap;justify-content:space-between}
+.words div{width:48.5%;padding:5px 0;border-bottom:1px solid #ededed;font-size:11.5px;line-height:1.45}
+.words b{display:block;font-size:12.5px;font-weight:800;margin-bottom:2px}
 .words span{color:#4b5058}
 .steps{display:flex;gap:8px}
-.steps div{flex:1;border:1px solid #e3e3df;border-radius:14px;padding:11px 13px}
+.steps div{flex:1;border:1px solid #e3e3df;border-radius:14px;padding:8px 12px}
 .steps i{font-style:normal;font-size:10.5px;font-weight:800;color:#9aa0a8}
-.steps b{display:block;font-size:13px;font-weight:800;margin:3px 0 3px}
+.steps b{display:block;font-size:12.5px;font-weight:800;margin:1px 0 2px}
 .steps span{font-size:10.5px;color:#6b7079;line-height:1.45}
 .gal2{display:flex;gap:8px}
-.gal2 img{flex:1;width:0;height:34mm;object-fit:cover;border-radius:12px}
+.gal2 img{flex:1;width:0;height:22mm;object-fit:cover;border-radius:12px}
 .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ededed;padding-top:10px;font-size:11px;color:#6b7079}
 .foot b{color:#111;font-weight:800}
 .foot a{color:#111;font-weight:800;text-decoration:none;white-space:nowrap}
@@ -103,12 +109,21 @@ FIT = {
               "일반 번호판을 원하고 개인 보험요율을 유지하고 싶다면 리스가 맞을 수 있어요."),
 }
 WORDS = [
-    ("선납금 · 보증금", "선납금은 먼저 내고 끝이에요(안 돌려받아요). 보증금은 맡겨두고 만기에 돌려받아요."),
-    ("인수금(잔존가치)", "만기 때 이 차가 얼마일지 미리 정해둔 값이에요. 인수하려면 이만큼 내요."),
-    ("인수할 때 세금", "렌트·리스 차는 금융사 명의라서, 만기에 사면 그때 처음 내 차가 되고 세금이 붙어요."),
+    ("선납금", "미리 내고, 매달 내는 돈을 줄여요."),
+    ("보증금", "맡겨 두는 대신 총비용 할인 효과가 커요. 만기에 돌려받아요."),
+    ("인수금(잔존가치)", "만기 때 이 차를 살 수 있는 값을 미리 정해둔 거예요."),
+    ("인수할 때 세금", "만기에 사면 그때 처음 내 차가 되면서 세금이 한 번 붙어요."),
 ]
+# 자주 묻는 질문: 영업 가이드에서 답이 확인된 것만 쓴다
+FAQ = {
+    "rent": [("렌트하면 대출 한도 줄어요?", "렌트는 빌려 타는 임대 상품이라 대출로 잡히지 않아요."),
+             ("렌트 쓰면 보험 경력 끊겨요?", "안 끊겨요. 장기렌트 기간도 보험 가입경력으로 인정돼요(최대 3년)."),
+             ("중간에 그만두면 위약금 있어요?", "상품마다 달라요. 위약금 없이 반납할 수 있는 자율반납 상품도 있어요.")],
+    "lease": [("중간에 그만두면 위약금 있어요?", "상품마다 달라요. 위약금 없이 반납할 수 있는 자율반납 상품도 있어요."),
+              ("만기에 사면 세금 또 내요?", "네, 인수금 기준으로 취득세가 한 번 나와요. 처음 살 때보다는 적어요.")],
+}
 STEPS = [("조건 정하기", "담당자와 차량·기간·선납금을 정해요."),
-         ("금융사 심사", "심사 결과에 따라 금리와 월 납입이 확정돼요."),
+         ("33개 금융사 비교·심사", "맞는 조건을 찾고, 심사 결과로 금리·월 납입이 확정돼요."),
          ("계약 · 출고", "계약서를 쓰고 차를 받아요.")]
 
 
@@ -227,8 +242,15 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     if phone:
         cards.append(f'<div class="card"><div><b>궁금한 점은 편하게</b><small>{_e(staff_name or "담당자")} · {_e(staff_phone)}</small></div>'
                      f'<a class="btn line" href="tel:{_e(phone)}">전화하기</a></div>')
+    # 카톡 안 PDF 뷰어는 버튼이 안 눌릴 수 있어 주소·번호를 글자로도 남긴다
+    plain = []
+    if link.startswith("https://"):
+        plain.append(f"<span>링크 {_e(link.replace('https://', ''))}</span>")
+    if phone:
+        plain.append(f"<span>전화 {_e(staff_phone)}</span>")
     next_html = ('<div class="next"><h3>다음에 할 수 있는 것</h3><div class="row">' + "".join(cards) + '</div>'
-                 '<p>할부가 맞으면 할부가 맞다고 말씀드려요.</p></div>') if cards else ""
+                 + (f'<div class="plain">{"".join(plain)}</div>' if plain else "")
+                 + '<p>할부가 맞으면 할부가 맞다고 말씀드려요.</p></div>') if cards else ""
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
@@ -236,22 +258,23 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
         + f'</ul><div class="m">{_e(FIT[key][1])}</div></div>'
         for key, cls, label in [("inst", "inst", "할부"), (fin_key, "fin", fin_word)])
     words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in WORDS)
+    faq = "".join(f"<div><b><i>Q</i>{_e(q)}</b><span>{_e(a)}</span></div>" for q, a in FAQ[fin_key])
     steps = "".join(f"<div><i>{i}</i><b>{_e(a)}</b><span>{_e(b)}</span></div>" for i, (a, b) in enumerate(STEPS, 1))
-    gal2 = ('<div class="sec">차량 사진</div><div class="gal2">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
-    foot = (f'<div class="foot"><span>{_e(staff_name or "담당자")} <b>{_e(staff_phone)}</b></span>'
-            f'<a href="tel:{_e(phone)}">궁금한 점은 편하게 전화 주세요 →</a></div>') if phone else ""
+    gal2 = ('<div class="gal2" style="margin-top:12px">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
     page2 = f"""<div class="page">
 <div class="top mini"><img src="{logo}" alt="CARFREEOH"><div class="doc"><span>{doc_no} · 2/2</span></div></div>
 <div class="p2h">어떤 방식이 맞을까요?</div>
 <div class="p2s">금액만큼 중요한 건 타는 방식이에요. 해당되는 쪽이 더 많은 곳을 보세요.</div>
 <div class="fit">{fit}</div>
-<div class="sec">이 단어만 알면 돼요</div>
+<div class="sec">고객님들이 가장 많이 묻는 질문</div>
+<div class="faq">{faq}</div>
+<div class="sec">알아두면 좋은 단어</div>
 <div class="words">{words}</div>
 <div class="sec">진행은 이렇게 돼요</div>
 <div class="steps">{steps}</div>
 {gal2}
 <div class="spacer"></div>
-{foot}
+{next_html}
 </div>"""
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>총비용 비교서</title><style>{CSS}</style></head>
 <body><div class="page">

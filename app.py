@@ -5270,8 +5270,10 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
             if _saved_pdf[1]:
                 from datetime import datetime as _dt
                 _cust = str(_cv.get("customer_name") or "고객").strip() or "고객"
+                _cust = _cust if _cust.endswith("님") else _cust + "님"
+                _finw = "리스" if _cv.get("finance_mode") == "lease" else "렌트"
                 st.download_button("⬇️ PDF 받기", _saved_pdf[1], key="ed-pdf-dl", use_container_width=True, mime="application/pdf",
-                                   file_name=f"총비용비교서_{_cust}_{_dt.now().strftime('%y%m%d-%H%M')}.pdf")
+                                   file_name=f"{_cust}_할부{_finw}_총비용비교_카프리오.pdf")
             else:
                 st.caption("PDF 기능이 서버에 아직 준비되지 않았어요.")
 
