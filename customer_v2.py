@@ -490,11 +490,28 @@ def normalize_order(order):
             result.append(key)
     return result + [key for key in SECTION_LABELS if key not in result]
 
+def format_phone(value):
+    """CRM 번호(01012345678)를 010-1234-5678처럼 읽기 쉽게. 모르는 형식은 그대로 둔다."""
+    raw = str(value or '').strip()
+    d = re.sub(r'[^0-9]', '', raw)
+    if not d or raw.startswith('+'):
+        return raw
+    if d.startswith('02') and len(d) in (9, 10):
+        return f'02-{d[2:-4]}-{d[-4:]}'
+    if len(d) == 11:
+        return f'{d[:3]}-{d[3:7]}-{d[7:]}'
+    if len(d) == 10:
+        return f'{d[:3]}-{d[3:6]}-{d[6:]}'
+    if len(d) == 8 and d[:2] in ('15', '16', '18'):
+        return f'{d[:4]}-{d[4:]}'
+    return raw
+
+
 def presentation_settings(data):
     return {
         'section_order': normalize_order(data.get('section_order')),
         'contact_name': str(data.get('contact_name', '윤정근 팀장') or ''),
-        'contact_phone': str(data.get('contact_phone', '010-6625-5828') or ''),
+        'contact_phone': format_phone(data.get('contact_phone', '010-6625-5828')),
         'catalog_url': clean_catalog_url(data.get('catalog_url', '')),
     }
 

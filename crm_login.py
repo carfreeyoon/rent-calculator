@@ -75,7 +75,8 @@ def handle_login(secrets):
     st.session_state.crm_staff = staff
     st.session_state.contact_name = " ".join(x for x in (staff["name"], staff["position"]) if x)
     if staff["phone"]:
-        st.session_state.contact_phone = staff["phone"]
+        from customer_v2 import format_phone
+        st.session_state.contact_phone = format_phone(staff["phone"])
     saved = load_settings(secrets, staff["staffId"])
     if saved.get("section_order"):
         st.session_state.section_order = saved["section_order"]
@@ -85,6 +86,9 @@ def handle_login(secrets):
     for key in ("contact_name", "contact_phone"):
         if isinstance(saved.get(key), str) and saved[key].strip():
             st.session_state[key] = saved[key]
+    if st.session_state.get("contact_phone"):
+        from customer_v2 import format_phone
+        st.session_state.contact_phone = format_phone(st.session_state.contact_phone)
     st.session_state.crm_saved_settings = saved
     return True
 
