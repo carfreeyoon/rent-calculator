@@ -19,23 +19,28 @@ def _secret(name, default=""):
         return default
 
 
-@st.cache_data(ttl=6 * 3600, show_spinner=False)
+class _Miss(Exception):
+    pass
+
+
+# 찾은 사진만 기억한다(못 찾은 결과는 기억하지 않아 사진이 새로 생기면 바로 반영)
+@st.cache_data(ttl=3600, show_spinner=False)
 def _fetch(base, key, model, trim):
     url = f"{base.rstrip('/')}/api/rent-photos?" + urllib.parse.urlencode({"model": model, "trim": trim})
     req = urllib.request.Request(url, headers={"x-rent-key": key, "accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=6) as res:
             if res.status != 200:
-                return None
+                raise _Miss()
             data = json.loads(res.read().decode("utf-8"))
     except Exception:
-        return None
+        raise _Miss()
     hero = data.get("hero")
     if not (isinstance(hero, str) and hero.startswith("data:image/")):
         hero = None
     gallery = [g for g in (data.get("gallery") or []) if isinstance(g, str) and g.startswith("data:image/")][:3]
     if not hero and not gallery:
-        return None
+        raise _Miss()
     return {"hero": hero, "gallery": gallery, "model": data.get("model") or {}}
 
 
@@ -45,4 +50,7 @@ def vehicle_photos(car_name, trim=""):
     name = str(car_name or "").strip()
     if len(key) < 32 or not name:
         return None
-    return _fetch(_secret("PROPOSAL_BASE_URL", DEFAULT_BASE), key, name, str(trim or ""))
+    try:
+        return _fetch(_secret("PROPOSAL_BASE_URL", DEFAULT_BASE), key, name, str(trim or ""))
+    except _Miss:
+        return None
