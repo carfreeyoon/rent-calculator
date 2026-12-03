@@ -1,4 +1,4 @@
-"""총비용 비교서(A4 한 장) — 고객 화면 섹션 켜고 끄기와 상관없이 항상 같은 구성으로 만든다."""
+"""총비용 비교서(A4 두 장: 1장 결론, 2장 이해를 돕는 내용) — 고객 화면 섹션 켜고 끄기와 상관없이 항상 같은 구성으로 만든다."""
 import base64
 import html
 from datetime import datetime, timedelta, timezone
@@ -62,7 +62,54 @@ tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
 .next .btn{white-space:nowrap;text-decoration:none;font-size:11.5px;font-weight:800;padding:8px 13px;border-radius:99px;background:#111;color:#fff}
 .next .btn.line{background:#fff;color:#111;border:1.5px solid #111}
 .next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
+/* 2장: 이해를 돕는 내용 */
+.page+.page{page-break-before:always}
+.top.mini{border-bottom-width:1px}.top.mini img{height:24px}.top.mini .doc span{font-size:10px}
+.p2h{font-size:22px;font-weight:800;letter-spacing:-.045em;margin:16px 0 4px}
+.p2s{font-size:11.5px;color:#8a8f98;margin-bottom:12px}
+.fit{display:flex;gap:10px}
+.fit .box{flex:1;border-radius:16px;padding:14px 16px;background:#f4f4f2}
+.fit .box.inst{background:#eef7f3}.fit .box.fin{background:#eef2fc}
+.fit h4{font-size:14.5px;font-weight:800;margin-bottom:8px}
+.fit ul{list-style:none}
+.fit li{font-size:12px;font-weight:600;color:#33373d;padding:5px 0 5px 20px;position:relative}
+.fit li:before{content:"✓";position:absolute;left:0;font-weight:800}
+.fit .inst li:before{color:#0d8a6a}.fit .fin li:before{color:#1f4fd8}
+.fit .m{font-size:10.5px;color:#6b7079;margin-top:8px;line-height:1.5}
+.sec{font-size:11px;color:#9aa0a8;font-weight:800;margin:18px 0 8px}
+.words{border-top:1px solid #ededed}
+.words div{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid #ededed;font-size:12px;line-height:1.5}
+.words b{flex:none;width:30mm;font-weight:800}
+.words span{color:#4b5058}
+.steps{display:flex;gap:8px}
+.steps div{flex:1;border:1px solid #e3e3df;border-radius:14px;padding:11px 13px}
+.steps i{font-style:normal;font-size:10.5px;font-weight:800;color:#9aa0a8}
+.steps b{display:block;font-size:13px;font-weight:800;margin:3px 0 3px}
+.steps span{font-size:10.5px;color:#6b7079;line-height:1.45}
+.gal2{display:flex;gap:8px}
+.gal2 img{flex:1;width:0;height:34mm;object-fit:cover;border-radius:12px}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ededed;padding-top:10px;font-size:11px;color:#6b7079}
+.foot b{color:#111;font-weight:800}
+.foot a{color:#111;font-weight:800;text-decoration:none;white-space:nowrap}
 """
+
+# 2장에 쓰는 글: 고객 화면 '선택 가이드'와 영업 가이드의 쉬운 설명을 그대로 가져온다
+FIT = {
+    "inst": (["5~10년 이상 오래 탈 계획", "취등록세 등 초기비용 부담 가능", "내 명의 자산을 원함"],
+             "5년 이상 보유하고 초기비용·대출 영향을 감당할 수 있다면 할부가 맞을 수 있어요."),
+    "rent": (["주택 마련 등 대출 한도를 고려함", "3~5년마다 차를 바꾸고 싶음", "세금·보험·사고처리를 간편하게"],
+             "5년 이하로 이용하고 보험·세금·관리 부담을 줄이고 싶다면 렌트가 맞을 수 있어요."),
+    "lease": (["취등록세 초기 목돈 지출이 부담스러움", "하·허·호 대신 일반 번호판을 원함", "렌트보다 자차와 유사한 만족감을 원함"],
+              "일반 번호판을 원하고 개인 보험요율을 유지하고 싶다면 리스가 맞을 수 있어요."),
+}
+WORDS = [
+    ("선납금 · 보증금", "선납금은 먼저 내고 끝이에요(안 돌려받아요). 보증금은 맡겨두고 만기에 돌려받아요."),
+    ("인수금(잔존가치)", "만기 때 이 차가 얼마일지 미리 정해둔 값이에요. 인수하려면 이만큼 내요."),
+    ("인수할 때 세금", "렌트·리스 차는 금융사 명의라서, 만기에 사면 그때 처음 내 차가 되고 세금이 붙어요."),
+]
+STEPS = [("조건 정하기", "담당자와 차량·기간·선납금을 정해요."),
+         ("금융사 심사", "심사 결과에 따라 금리와 월 납입이 확정돼요."),
+         ("계약 · 출고", "계약서를 쓰고 차를 받아요.")]
 
 
 def _w(v):
@@ -171,7 +218,6 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
                 f'<h1>{_e(title)}{f"<em>{_e(trim)}</em>" if trim else ""}</h1>'
                 f'<p>{_e(spec_line + " · " if spec_line else "")}차량가 {_w(price)}</p></div>')
     car_img = f'<img src="{_e(hero_img)}" alt="">' if hero_img else ""
-    gal = ('<div class="gal">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
     photo_note = " 사진은 참고용이라 실제 차와 다를 수 있어요." if (hero_img or gallery) else ""
     phone = "".join(ch for ch in str(staff_phone or "") if ch.isdigit() or ch == "+")
     cards = []
@@ -184,6 +230,29 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     next_html = ('<div class="next"><h3>다음에 할 수 있는 것</h3><div class="row">' + "".join(cards) + '</div>'
                  '<p>할부가 맞으면 할부가 맞다고 말씀드려요.</p></div>') if cards else ""
     doc_no = now.strftime("C-%y%m%d-%H%M")
+    fin_key = "lease" if lease else "rent"
+    fit = "".join(
+        f'<div class="box {cls}"><h4 class="c-{cls}">{label}가 맞는 분</h4><ul>' + "".join(f"<li>{_e(x)}</li>" for x in FIT[key][0])
+        + f'</ul><div class="m">{_e(FIT[key][1])}</div></div>'
+        for key, cls, label in [("inst", "inst", "할부"), (fin_key, "fin", fin_word)])
+    words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in WORDS)
+    steps = "".join(f"<div><i>{i}</i><b>{_e(a)}</b><span>{_e(b)}</span></div>" for i, (a, b) in enumerate(STEPS, 1))
+    gal2 = ('<div class="sec">차량 사진</div><div class="gal2">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
+    foot = (f'<div class="foot"><span>{_e(staff_name or "담당자")} <b>{_e(staff_phone)}</b></span>'
+            f'<a href="tel:{_e(phone)}">궁금한 점은 편하게 전화 주세요 →</a></div>') if phone else ""
+    page2 = f"""<div class="page">
+<div class="top mini"><img src="{logo}" alt="CARFREEOH"><div class="doc"><span>{doc_no} · 2/2</span></div></div>
+<div class="p2h">어떤 방식이 맞을까요?</div>
+<div class="p2s">금액만큼 중요한 건 타는 방식이에요. 해당되는 쪽이 더 많은 곳을 보세요.</div>
+<div class="fit">{fit}</div>
+<div class="sec">이 단어만 알면 돼요</div>
+<div class="words">{words}</div>
+<div class="sec">진행은 이렇게 돼요</div>
+<div class="steps">{steps}</div>
+{gal2}
+<div class="spacer"></div>
+{foot}
+</div>"""
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>총비용 비교서</title><style>{CSS}</style></head>
 <body><div class="page">
 <div class="top"><img src="{logo}" alt="CARFREEOH"><div class="doc"><b>총비용 비교서</b><span>{doc_no} · {now.year}년 {now.month}월 {now.day}일</span></div></div>
@@ -193,10 +262,11 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <table>{rows}</table>
 {cond_html}
 <div class="note">심사 전 예상 금액이에요. 금리는 신용점수와 금융사에 따라 달라져요.{photo_note}</div>
-{gal}
 <div class="spacer"></div>
 {next_html}
-</div></body></html>"""
+</div>
+{page2}
+</body></html>"""
 
 
 def build_sheet_pdf(v, **kw):

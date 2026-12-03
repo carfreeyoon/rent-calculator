@@ -111,8 +111,19 @@ FAB_CSS = """
 .fab-contact.hide{opacity:0;pointer-events:none}
 @keyframes fabUp{from{opacity:0;transform:translateY(20px)}}
 .fab-contact.fixed{animation:none}
+.fab-dot{animation-iteration-count:3}
+.fab-contact.fixed{transition:transform .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),opacity .35s,box-shadow .42s,translate .5s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1)}
+.fab-contact.pre{opacity:0;translate:0 28px;pointer-events:none}
+.fab-contact.slim{scale:.92;opacity:.92}
+.fab-contact.peak:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:fabRing 1.3s ease-out 2}
+@keyframes fabRing{0%{box-shadow:0 0 0 0 rgba(96,140,255,.6)}100%{box-shadow:0 0 0 16px rgba(96,140,255,0)}}
+@media (prefers-reduced-motion:reduce){.fab-contact.peak:after{animation:none}.fab-contact.pre{translate:none}}
 @keyframes fabPing{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 """
+
+def esc_name(t):
+    return str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
 
 def build_customer_html(*, preview=False, **v):
     soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
@@ -149,12 +160,11 @@ def build_customer_html(*, preview=False, **v):
     title = soup.select_one('.intro h1')
     fragment(title, '')
     # 이름만 칩으로 강조(개인화 신호), 문장은 그대로 읽히게. 움직임은 제목 전체가 한 번 떠오르는 것뿐
-    chip = soup.new_tag('span', attrs={'class': 'name-chip'}); chip.string = name
-    title.append(chip); title.append('을 위해')
-    title.append(soup.new_tag('br'))
-    em = soup.new_tag('em'); em.string = f'할부와 {fin_word}를 비교했어요.'
-    title.append(em)
-    title['class'] = title.get('class', []) + ['title-rise']
+    # 줄 단위 마스크 리빌: 줄마다 보이지 않는 틀 안에서 아래→위로 올라온다(글자 단위는 읽기 어려워 쓰지 않음)
+    line1 = BeautifulSoup(f'<span class="ln"><span><span class="name-chip">{esc_name(name)}</span>을 위해</span></span>', 'html.parser')
+    line2 = BeautifulSoup(f'<span class="ln"><span><em>할부와 {fin_word}를 비교했어요.</em></span></span>', 'html.parser')
+    title.append(line1); title.append(line2)
+    title['class'] = title.get('class', []) + ['title-lines']
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
         intro_p.decompose()
@@ -265,10 +275,20 @@ def build_customer_html(*, preview=False, **v):
     labels={'installment':'할부','rent':'렌트','lease':'리스'}
     put('#methods h2', '와 '.join(labels[m] for m in methods)+', 무엇이 달라요?')
     mapping={'intro':'intro','common':'common','installment':'installment_condition','rates':'rate_table','methods':'compare','guide':'guide'}
+    def hide(section_id):
+        node = soup.select_one('#'+section_id)
+        if node is None:
+            return
+        if preview and section_id in SECTION_LABELS:
+            # 미리보기에서는 끈 섹션을 한 줄짜리 접힌 띠로 남겨 바로 다시 켤 수 있게. 고객 링크·PDF에서는 완전히 빠진다
+            band = BeautifulSoup(f'<section class="section pv-off" id="{section_id}"><b>{SECTION_LABELS[section_id]}</b><small>고객에게 안 보여요</small></section>', 'html.parser')
+            node.replace_with(band)
+        else:
+            node.decompose()
     for section_id,key in mapping.items():
-        if not visible.get(key,True): soup.select_one('#'+section_id).decompose()
+        if not visible.get(key,True): hide(section_id)
     for section_id in ['return','takeover']:
-        if not visible.get('summary',True) or not visible.get('summary_'+section_id,True): soup.select_one('#'+section_id).decompose()
+        if not visible.get('summary',True) or not visible.get('summary_'+section_id,True): hide(section_id)
     if not visible.get('outro',True): soup.select_one('.outro').decompose()
     settings = presentation_settings(v)
     outro = soup.select_one('.outro')
@@ -304,14 +324,15 @@ def build_customer_html(*, preview=False, **v):
         soup.select_one('#comparisonOpening').decompose()
         # 미리보기: 조건을 바꿔 다시 그려져도 보던 위치 그대로. 다시 그릴 때마다 움직임은 끈다.
         keep = soup.new_tag('script')
-        keep.string = '''window.__noMotion = true; (() => { let P; try { P = window.parent; P.__cfPrevScroll = P.__cfPrevScroll || 0; } catch (_) { return; }
+        keep.string = '''window.__noMotion = true; try { if (!window.parent.__cfMotionSeen) { window.parent.__cfMotionSeen = 1; window.__noMotion = false; } } catch (_) {}
+          if (window.__noMotion) document.documentElement.classList.add('no-motion'); (() => { let P; try { P = window.parent; P.__cfPrevScroll = P.__cfPrevScroll || 0; } catch (_) { return; }
           const restore = () => window.scrollTo(0, P.__cfPrevScroll || 0);
           document.addEventListener('DOMContentLoaded', restore); window.addEventListener('load', () => { restore(); setTimeout(restore, 60);
             let t; window.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { P.__cfPrevScroll = window.scrollY; }, 80); }, { passive: true }); }); })();'''
         soup.head.insert(0, keep)
         # 미리보기에서 섹션을 잡고 끌어 순서 바꾸기 → 왼쪽 '고객 화면 구성' 목록에 그대로 반영
         dnd_css = soup.new_tag('style')
-        dnd_css.string = '.pv-grip{position:absolute;top:10px;right:10px;z-index:5;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef3fc;color:#5a6c93;font-size:15px;letter-spacing:-3px;cursor:grab;opacity:.55;transition:opacity .15s}.pv-drag .section{position:relative}.pv-drag .section[id]:not(#intro):hover .pv-grip{opacity:1}.pv-drag .section.pv-moving{opacity:.45}.pv-drag .section.pv-over{box-shadow:0 -3px 0 #2563eb}'
+        dnd_css.string = '.pv-grip{position:absolute;top:10px;right:10px;z-index:5;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef3fc;color:#5a6c93;font-size:15px;letter-spacing:-3px;cursor:grab;opacity:.55;transition:opacity .15s}.pv-drag .section{position:relative}.pv-drag .section[id]:not(#intro):hover .pv-grip{opacity:1}.pv-drag .section.pv-moving{opacity:.45}.pv-drag .section.pv-over{box-shadow:0 -3px 0 #2563eb}.pv-sw{position:absolute;top:12px;right:46px;z-index:5;width:36px;height:22px;border-radius:99px;border:0;padding:0;background:#2563eb;cursor:pointer;opacity:.55;transition:opacity .15s,background .2s}.pv-sw:after{content:"";position:absolute;top:3px;left:17px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s cubic-bezier(.2,.8,.2,1)}.pv-sw.off{background:#c3ccdb}.pv-sw.off:after{left:3px}.pv-drag .section[id]:not(#intro):hover .pv-sw{opacity:1}.section.pv-off{display:flex;align-items:center;gap:8px;min-height:46px;padding:12px 90px 12px 17px;background:transparent;border:1.5px dashed #c9d3e4;box-shadow:none}.section.pv-off b{font-size:14px;color:#8a97b2;text-decoration:line-through}.section.pv-off small{font-size:11px;color:#a3aec4}.section.pv-off .pv-sw,.section.pv-off .pv-grip{opacity:1;top:12px}.pv-replay{position:absolute;top:12px;right:12px;z-index:6;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#dbe5fb;font:inherit;font-size:11px;font-weight:800;border-radius:99px;padding:5px 10px;cursor:pointer}.intro{position:relative}'
         soup.head.append(dnd_css)
         dnd = soup.new_tag('script')
         dnd.string = '''window.addEventListener('load', () => { try {
@@ -320,6 +341,12 @@ def build_customer_html(*, preview=False, **v):
           let dragEl = null;
           secs().forEach(sec => {
             const g = document.createElement('div'); g.className = 'pv-grip'; g.textContent = '⠿'; g.title = '잡고 끌어서 순서 바꾸기'; sec.appendChild(g);
+            // 켜고 끄기: 왼쪽 '고객 화면 구성' 목록의 같은 스위치를 대신 눌러 준다(저장·기억 방식이 같아짐)
+            if (sec.id !== 'outro') { const sw = document.createElement('button'); const off = sec.classList.contains('pv-off');
+              sw.className = 'pv-sw' + (off ? ' off' : ''); sw.title = off ? '고객에게 보이기' : '고객에게 숨기기';
+              sw.addEventListener('click', e => { e.stopPropagation(); const f = sorter(); if (!f) return;
+                const btn = f.contentWindow.document.querySelector('li[data-key="' + sec.id + '"] .sw'); if (btn) { sw.classList.toggle('off'); btn.click(); } });
+              sec.appendChild(sw); }
             g.addEventListener('mousedown', () => { sec.draggable = true; });
             sec.addEventListener('dragstart', e => { dragEl = sec; sec.classList.add('pv-moving'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', sec.id); });
             sec.addEventListener('dragend', () => { sec.draggable = false; sec.classList.remove('pv-moving'); secs().forEach(x => x.classList.remove('pv-over')); });
@@ -328,9 +355,13 @@ def build_customer_html(*, preview=False, **v):
               const list = secs(); const from = list.indexOf(dragEl), to = list.indexOf(sec);
               main.insertBefore(dragEl, from < to ? sec.nextSibling : sec); sync(); });
           });
+          function sorter() { return [...parent.document.querySelectorAll('iframe')].find(f => { try { return f.contentDocument.getElementById('list'); } catch (_) { return false; } }); }
+          const intro = document.getElementById('intro');
+          if (intro) { const r = document.createElement('button'); r.className = 'pv-replay'; r.textContent = '▶ 모션 다시 보기';
+            r.addEventListener('click', () => { try { parent.__cfMotionSeen = 0; parent.__cfPrevScroll = 0; } catch (_) {} location.reload(); }); intro.appendChild(r); }
           function sync() {
             const order = secs().map(x => x.id);
-            const frame = [...parent.document.querySelectorAll('iframe')].find(f => { try { return f.contentDocument.getElementById('list'); } catch (_) { return false; } });
+            const frame = sorter();
             if (!frame) return; const w = frame.contentWindow, ul = w.document.getElementById('list');
             const lis = [...ul.children]; const movable = lis.filter(li => order.includes(li.dataset.key));
             const sorted = order.map(k => movable.find(li => li.dataset.key === k)).filter(Boolean);
@@ -349,17 +380,34 @@ def build_customer_html(*, preview=False, **v):
           style.textContent = document.getElementById('fab-style').textContent.replaceAll('.fab-contact', '.caprio-fab');
           const clone = fab.cloneNode(true); clone.className = 'caprio-fab caprio-fab-contact';
           pdoc.head.appendChild(style); pdoc.body.appendChild(clone); fab.remove();
-          clone.classList.add('fixed');
+          clone.classList.add('fixed', 'pre');
+          const pw = window.parent; let docked = false;
+          // ① 지연 등장: 첫 화면(제목)을 지나 비교 내용을 읽기 시작하면 아래에서 올라온다
+          const hero = document.getElementById('intro');
+          if (hero) new IntersectionObserver(es => { if (!es[0].isIntersecting) clone.classList.remove('pre'); }, { threshold: 0 }).observe(hero);
+          else clone.classList.remove('pre');
+          // ② 스크롤 반응: 내리는 동안은 살짝 작게(표를 덜 가리게), 올리면 원래대로
+          if (pw.__cfFabScroll) pdoc.removeEventListener('scroll', pw.__cfFabScroll, true);
+          let last = 0;
+          pw.__cfFabScroll = e => { const t = e.target, y = t === pdoc ? pw.scrollY : t.scrollTop;
+            if (Math.abs(y - last) < 6) return;
+            clone.classList.toggle('slim', y > last && !docked); last = y; };
+          pdoc.addEventListener('scroll', pw.__cfFabScroll, { capture: true, passive: true });
+          // ③ 결론 구간 1회 강조: '얼마 덜 드는지' 숫자가 다 올라간 순간 빛 테두리가 한 번 퍼진다(피크엔드)
+          const peakAt = document.querySelector('.reveal-result');
+          if (peakAt) new IntersectionObserver((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect();
+            setTimeout(() => { if (docked) return; clone.classList.remove('pre', 'slim'); clone.classList.add('peak'); setTimeout(() => clone.classList.remove('peak'), 2800); }, 900);
+          }, { threshold: .6 }).observe(peakAt);
           const inline = document.querySelector('.outro .contact-link');
           // 끝까지 내리면 떠 있던 버튼이 마지막 칸의 버튼 자리로 내려앉듯 합쳐진다(도킹)
-          if (inline) { let docked = false;
+          if (inline) {
             new IntersectionObserver(es => { const on = es[0].isIntersecting;
               if (on === docked) return; docked = on;
               if (on) {
                 const f = window.frameElement.getBoundingClientRect(), t = inline.getBoundingClientRect(), c = clone.getBoundingClientRect();
                 const dy = (f.top + t.top) - c.top, dx = (f.left + t.left + t.width / 2) - (c.left + c.width / 2);
                 clone.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`; clone.style.width = t.width + 'px';
-                clone.classList.add('docking');
+                clone.classList.add('docking'); clone.classList.remove('slim', 'pre');
                 setTimeout(() => { if (docked) { clone.classList.add('hide'); inline.classList.add('docked'); } }, 380);
               } else {
                 clone.classList.remove('hide', 'docking'); clone.style.transform = ''; clone.style.width = ''; inline.classList.remove('docked');
