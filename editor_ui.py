@@ -233,20 +233,32 @@ def pdf_preview_dialog(pdf_bytes, file_name):
         st.caption("미리보기를 만들지 못했어요. 받기로 열어 확인해 주세요.")
         pages = []
     cols = st.columns(max(1, len(pages)), gap="medium")
-    stem = file_name.rsplit(".", 1)[0]
     for index, (col, png) in enumerate(zip(cols, pages), start=1):
         with col:
             st.caption(f"{index} / {len(pages)}장")
             st.image(png, use_container_width=True)
-            # 카톡으로 보내도 글씨가 깨지지 않게 크게 뽑은 사진
-            try:
-                big = _pdf_pages(pdf_bytes, scale=2.4)[index - 1]
-            except Exception:
-                big = png
-            st.download_button(f"🖼️ {index}장 사진 받기", big, key=f"ed-pdf-png-{index}", use_container_width=True,
-                               mime="image/png", file_name=f"{stem}_{index}장.png")
     st.download_button("⬇️ PDF 받기", pdf_bytes, key="ed-pdf-dl-dialog", use_container_width=True,
                        mime="application/pdf", file_name=file_name)
+
+
+@st.dialog("사진으로 받기", width="large")
+def image_download_dialog(image_pdf_bytes, file_name):
+    """사진용(버튼 대신 안내 두 줄) 앞장·뒷장을 보고, 필요한 장만 골라 받는다."""
+    try:
+        pages = _pdf_pages(image_pdf_bytes)
+        big = _pdf_pages(image_pdf_bytes, scale=2.4)  # 카톡으로 보내도 글씨가 깨지지 않게
+    except Exception:
+        st.caption("사진을 만들지 못했어요. PDF로 받아 주세요.")
+        return
+    stem = file_name.rsplit(".", 1)[0]
+    names = ["앞장", "뒷장"]
+    cols = st.columns(max(1, len(pages)), gap="medium")
+    for index, (col, png) in enumerate(zip(cols, pages)):
+        name = names[index] if index < len(names) else f"{index + 1}장"
+        with col:
+            st.image(png, use_container_width=True)
+            st.download_button(f"🖼️ {name} 받기", big[index], key=f"ed-pdf-png-{index + 1}", use_container_width=True,
+                               mime="image/png", file_name=f"{stem}_{name}.png")
 
 
 def pdf_link_hint(link):

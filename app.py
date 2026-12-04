@@ -5285,7 +5285,16 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
                 # PDF가 불편한 고객에게는 사진(PNG)으로. 장마다 따로 받아 카톡에 그대로 보낼 수 있게
                 if st.button("🖼️ 사진으로 받기", key="ed-pdf-img", use_container_width=True):
                     import editor_ui as _eu
-                    _eu.pdf_preview_dialog(_saved_pdf[1], _fname)
+                    # 사진용은 하단 버튼 대신 안내 두 줄이라 따로 만든다(같은 조건이면 한 번만)
+                    _img = st.session_state.get("ed_pdf_img")
+                    if not _img or _img[0] != _pdf_sig:
+                        with st.spinner("사진 만드는 중"):
+                            _img = (_pdf_sig, build_sheet_pdf(
+                                _cv, photos=_photos, staff_name=_cv.get("contact_name", ""),
+                                staff_phone=_format_phone(_cv.get("contact_phone", "")), for_image=True))
+                        st.session_state["ed_pdf_img"] = _img
+                    if _img[1]:
+                        _eu.image_download_dialog(_img[1], _fname)
                 _pdf_link = _saved_pdf[2] if len(_saved_pdf) > 2 else ""
                 if _pdf_link:
                     import editor_ui as _eu

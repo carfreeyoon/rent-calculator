@@ -67,6 +67,9 @@ tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
 .next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
 .next .plain{display:flex;justify-content:space-between;gap:12px;text-align:left;margin-top:6px;font-size:9.5px;color:#8a8f98}
 .next .plain span{white-space:nowrap}
+.imgfoot{border-top:1px solid #e3e3df;padding-top:12px;line-height:1.6}
+.imgfoot b{display:block;font-size:13.5px;font-weight:800;color:#111;letter-spacing:-.03em}
+.imgfoot span{font-size:12px;color:#6b7079;font-weight:600}
 /* 2장: 이해를 돕는 내용 */
 .p2h,.p2s,.sec{line-height:1.3}
 .page+.page{page-break-before:always}
@@ -185,7 +188,7 @@ def scenarios_shown(visible):
     return (ret, take) if (ret or take) else (True, True)
 
 
-def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", now=None):
+def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", now=None, for_image=False):
     now = now or datetime.now(KST)
     show_ret, show_take = scenarios_shown(v.get("visible_sections"))
     t = totals(v)
@@ -260,6 +263,11 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
         cards.append(f'<div class="card"><div><b>궁금한 점은 편하게</b><small>{_e(staff_name or "담당자")} · {_e(staff_phone)}</small></div>'
                      f'<a class="btn line" href="tel:{_e(phone)}">전화하기</a></div>')
     next_html = ('<div class="next"><div class="row">' + "".join(cards) + '</div></div>') if cards else ""
+    if for_image:
+        # 사진은 누를 수 없으니 버튼 대신 안내 두 줄(눌러야 할 것처럼 보이는 모양은 쓰지 않음)
+        who = " · ".join(x for x in [f"담당 {_e(staff_name)}" if staff_name else "", _e(staff_phone)] if x)
+        next_html = ('<div class="imgfoot"><b>숫자를 직접 바꿔 보고 싶으시면 링크를 요청해 주세요.</b>'
+                     + (f'<span>{who}</span>' if who else "") + '</div>')
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
