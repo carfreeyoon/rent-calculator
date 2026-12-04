@@ -172,11 +172,10 @@ def build_share_copy_message(share_url, finance_mode=None):
     return f"""🚗{display_name},
 요청하신 [{compare_text}] 비교 계산이 완료되었습니다. ✨
 
-어떤 방식이 더 유리한지
-지금 바로 확인해 보세요. 👇
+어떤 방식이 유리한지 확인해 보세요.
+할부 조건도 링크에서 바로 바꿔 볼 수 있어요. 👇
 
-국내최다 33개 금융사 비교!
-카 라이프에 자유를 더하다, 카프리오!
+카라이프에 자유를 더하다, 카프리오!
 
 {share_url}"""
 
