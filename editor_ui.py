@@ -241,6 +241,26 @@ def pdf_preview_dialog(pdf_bytes, file_name):
                        mime="application/pdf", file_name=file_name)
 
 
+@st.dialog("사진으로 받기", width="large")
+def image_download_dialog(image_pdf_bytes, file_name):
+    """사진용(버튼 대신 안내 두 줄) 앞장·뒷장을 보고, 필요한 장만 골라 받는다."""
+    try:
+        pages = _pdf_pages(image_pdf_bytes)
+        big = _pdf_pages(image_pdf_bytes, scale=2.4)  # 카톡으로 보내도 글씨가 깨지지 않게
+    except Exception:
+        st.caption("사진을 만들지 못했어요. PDF로 받아 주세요.")
+        return
+    stem = file_name.rsplit(".", 1)[0]
+    names = ["앞장", "뒷장"]
+    cols = st.columns(max(1, len(pages)), gap="medium")
+    for index, (col, png) in enumerate(zip(cols, pages)):
+        name = names[index] if index < len(names) else f"{index + 1}장"
+        with col:
+            st.image(png, use_container_width=True)
+            st.download_button(f"🖼️ {name} 받기", big[index], key=f"ed-pdf-png-{index + 1}", use_container_width=True,
+                               mime="image/png", file_name=f"{stem}_{name}.png")
+
+
 def pdf_link_hint(link):
     """PDF 아래 은은한 한 줄: 버튼이 안 눌리는 뷰어도 있어서 필요하면 링크를 같이 보내도록 권한다(판단은 영업자)."""
     components.html(

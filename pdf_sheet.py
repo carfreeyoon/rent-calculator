@@ -67,6 +67,9 @@ tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
 .next p{font-size:10px;color:#9aa0a8;margin-top:8px;text-align:right}
 .next .plain{display:flex;justify-content:space-between;gap:12px;text-align:left;margin-top:6px;font-size:9.5px;color:#8a8f98}
 .next .plain span{white-space:nowrap}
+.imgfoot{border-top:1px solid #e3e3df;padding-top:12px;line-height:1.6}
+.imgfoot b{display:block;font-size:13.5px;font-weight:800;color:#111;letter-spacing:-.03em}
+.imgfoot span{display:block;font-size:12px;color:#6b7079;font-weight:600}
 /* 2장: 이해를 돕는 내용 */
 .p2h,.p2s,.sec{line-height:1.3}
 .page+.page{page-break-before:always}
@@ -176,8 +179,18 @@ def _scenario(title, inst, fin, fin_word, why_inst, why_fin):
             + "</div>")
 
 
-def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", now=None):
+def scenarios_shown(visible):
+    """고객 화면에서 '만기 때 돌려주면'·'만기 때 차를 사면'을 켜고 끈 대로. 둘 다 꺼져 있으면 둘 다 보여준다."""
+    visible = visible or {}
+    on = lambda k: visible.get(k, True) is not False
+    ret = on("summary") and on("summary_return")
+    take = on("summary") and on("summary_takeover")
+    return (ret, take) if (ret or take) else (True, True)
+
+
+def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", now=None, for_image=False):
     now = now or datetime.now(KST)
+    show_ret, show_take = scenarios_shown(v.get("visible_sections"))
     t = totals(v)
     lease = v["finance_mode"] == "lease"
     fin_word = "리스" if lease else "렌트"
@@ -191,12 +204,12 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     hero_img = photos.get("hero")
     gallery = [g for g in (photos.get("gallery") or []) if g][:3]
 
-    hero = (_scenario("만기 때 돌려주면", t["inst_ret"], t["fin_ret"], fin_word,
-                      "할부는 끝날 때 차를 팔아 돌려받는 돈이 있어요.",
-                      f"{fin_word}는 보험료·자동차세가 월 납입에 들어 있어요." if not lease else "")
-            + _scenario("만기 때 차를 사면", t["inst_take"], t["fin_take"], fin_word,
-                        f"{fin_word}는 인수금에 인수할 때 세금이 더해져요.",
-                        "할부는 이자와 세금·보험료가 따로 들어요."))
+    hero = ((_scenario("만기 때 돌려주면", t["inst_ret"], t["fin_ret"], fin_word,
+                       "할부는 끝날 때 차를 팔아 돌려받는 돈이 있어요.",
+                       f"{fin_word}는 보험료·자동차세가 월 납입에 들어 있어요." if not lease else "") if show_ret else "")
+            + (_scenario("만기 때 차를 사면", t["inst_take"], t["fin_take"], fin_word,
+                         f"{fin_word}는 인수금에 인수할 때 세금이 더해져요.",
+                         "할부는 이자와 세금·보험료가 따로 들어요.") if show_take else ""))
 
     def win(a, b):
         return ("c-inst", "") if a + 10000 <= b else ("", "c-fin") if b + 10000 <= a else ("", "")
@@ -211,8 +224,13 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <tr><td>매달 내는 돈</td><td>{_w(v['inst_monthly_pay'])}</td><td>{_w(v['rent_monthly_pay'])}</td></tr>
 <tr><td>할부 이자</td><td>{_w(v['installment_interest'])}</td><td class="dim">없음</td></tr>
 <tr><td>세금 · 보험료</td><td>{_w(tax_ins)}</td>{fin_tax_cell}</tr>
+"""
+    if show_ret:
+        rows += f"""
 <tr><td>차를 팔아 돌려받는 돈</td><td>−{_w(v['car_sell_value'])}</td><td class="dim">—</td></tr>
-<tr class="sum"><td>총비용<small>돌려주면</small></td><td class="{r_i}">{_w(t['inst_ret'])}</td><td class="{r_f}">{_w(t['fin_ret'])}</td></tr>
+<tr class="sum"><td>총비용<small>돌려주면</small></td><td class="{r_i}">{_w(t['inst_ret'])}</td><td class="{r_f}">{_w(t['fin_ret'])}</td></tr>"""
+    if show_take:
+        rows += f"""
 <tr><td>인수금 + 인수할 때 세금</td><td class="dim">—</td><td>{_w(v['rent_takeover_price'] + v['rent_takeover_tax'])}</td></tr>
 <tr class="sum"><td>총비용<small>사면</small></td><td class="{k_i}">{_w(t['inst_take'])}</td><td class="{k_f}">{_w(t['fin_take'])}</td></tr>"""
 
@@ -245,14 +263,23 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
         cards.append(f'<div class="card"><div><b>궁금한 점은 편하게</b><small>{_e(staff_name or "담당자")} · {_e(staff_phone)}</small></div>'
                      f'<a class="btn line" href="tel:{_e(phone)}">전화하기</a></div>')
     next_html = ('<div class="next"><div class="row">' + "".join(cards) + '</div></div>') if cards else ""
+    if for_image:
+        # 사진은 누를 수 없으니 버튼 대신 안내 두 줄(눌러야 할 것처럼 보이는 모양은 쓰지 않음)
+        who = " · ".join(x for x in [f"담당 {_e(staff_name)}" if staff_name else "", _e(staff_phone)] if x)
+        next_html = ('<div class="imgfoot"><b>직접 바꿔 보고 싶으시면 "링크"라고만 남겨 주세요.</b>'
+                     '<span>금리·선납금을 내 조건으로 넣어 바로 계산해 볼 수 있어요.</span>'
+                     '<span>궁금한 점도 언제든 편하게 물어보세요.' + (f' {who}' if who else "") + '</span></div>')
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
         f'<div class="box {cls}"><h4 class="c-{cls}">{label}가 맞는 분</h4><ul>' + "".join(f"<li>{_e(x)}</li>" for x in FIT[key][0])
         + f'</ul><div class="m">{_e(FIT[key][1]).replace("다면 ", "다면<br>")}</div></div>'
         for key, cls, label in [("inst", "inst", "할부"), (fin_key, "fin", fin_word)])
-    words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in WORDS)
-    faq = "".join(f"<div><b><i>Q</i>{_e(q)}</b><span>{_e(a)}</span></div>" for q, a in FAQ[fin_key])
+    # 인수를 끈 견적이면 인수 관련 단어·질문도 뺀다
+    _words = [w for w in WORDS if show_take or "인수" not in w[0]]
+    _faq = [f for f in FAQ[fin_key] if show_take or "사면" not in f[0]]
+    words = "".join(f"<div><b>{_e(a)}</b><span>{_e(b)}</span></div>" for a, b in _words)
+    faq = "".join(f"<div><b><i>Q</i>{_e(q)}</b><span>{_e(a)}</span></div>" for q, a in _faq)
     steps = "".join(f"<div><i>{i}</i><b>{_e(a)}</b><span>{_e(b)}</span></div>" for i, (a, b) in enumerate(STEPS, 1))
     # 사진 3장은 1장에(숫자만 있으면 시각적 피로가 커서)
     gal = ('<div class="gal">' + "".join(f'<img src="{_e(g)}" alt="">' for g in gallery) + "</div>") if gallery else ""
@@ -261,7 +288,7 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
 <div class="p2h">어떤 방식이 맞을까요?</div>
 <div class="p2s">금액만큼 중요한 건 타는 방식이에요.<br>할부가 맞으면, 할부가 맞다고 말씀드려요.</div>
 <div class="fit">{fit}</div>
-<div class="sec">가장 많이 묻는 질문 TOP {len(FAQ[fin_key])}</div>
+<div class="sec">가장 많이 묻는 질문 TOP {len(_faq)}</div>
 <div class="faq">{faq}</div>
 <div class="sec">알아두면 좋은 단어</div>
 <div class="words">{words}</div>

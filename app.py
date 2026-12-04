@@ -5247,11 +5247,12 @@ with preview_column:
 
 
 if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None and "ed_pdf_slot" in globals() and "_cv" in globals():
-    # 총비용 비교서 PDF — 고객 화면 섹션 켜고 끄기와 상관없이 항상 같은 구성
+    # 총비용 비교서 PDF — 구성은 고정. 단 '만기 때 돌려주면/사면'은 고객 화면에서 켜고 끈 대로
     with ed_pdf_slot:
         from pdf_sheet import build_sheet_pdf
         from customer_v2 import format_phone as _format_phone
-        _pdf_sig = repr(sorted((k, str(v)) for k, v in _cv.items() if k != "visible_sections"))
+        from pdf_sheet import scenarios_shown as _scn
+        _pdf_sig = repr((sorted((k, str(v)) for k, v in _cv.items() if k != "visible_sections"), _scn(_cv.get("visible_sections"))))
         if st.button("📄 PDF 비교서 만들기", key="ed-pdf", use_container_width=True):
             with st.spinner("PDF 만드는 중"):
                 # PDF를 만들 때 지금 조건의 고객 링크를 함께 발급해 '직접 바꿔보기' 버튼에 건다
@@ -5281,6 +5282,19 @@ if not IS_CLIENT_VIEW and st.session_state.get("active_quote_data") is not None 
                 with _pc2:
                     st.download_button("⬇️ PDF 받기", _saved_pdf[1], key="ed-pdf-dl", use_container_width=True, mime="application/pdf",
                                        file_name=_fname)
+                # PDF가 불편한 고객에게는 사진(PNG)으로. 장마다 따로 받아 카톡에 그대로 보낼 수 있게
+                if st.button("🖼️ 사진으로 받기", key="ed-pdf-img", use_container_width=True):
+                    import editor_ui as _eu
+                    # 사진용은 하단 버튼 대신 안내 두 줄이라 따로 만든다(같은 조건이면 한 번만)
+                    _img = st.session_state.get("ed_pdf_img")
+                    if not _img or _img[0] != _pdf_sig:
+                        with st.spinner("사진 만드는 중"):
+                            _img = (_pdf_sig, build_sheet_pdf(
+                                _cv, photos=_photos, staff_name=_cv.get("contact_name", ""),
+                                staff_phone=_format_phone(_cv.get("contact_phone", "")), for_image=True))
+                        st.session_state["ed_pdf_img"] = _img
+                    if _img[1]:
+                        _eu.image_download_dialog(_img[1], _fname)
                 _pdf_link = _saved_pdf[2] if len(_saved_pdf) > 2 else ""
                 if _pdf_link:
                     import editor_ui as _eu
