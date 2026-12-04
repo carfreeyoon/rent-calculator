@@ -69,7 +69,7 @@ tr.sum td.c-fin{color:#1f4fd8}tr.sum td.c-inst{color:#0d8a6a}
 .next .plain span{white-space:nowrap}
 .imgfoot{border-top:1px solid #e3e3df;padding-top:12px;line-height:1.6}
 .imgfoot b{display:block;font-size:13.5px;font-weight:800;color:#111;letter-spacing:-.03em}
-.imgfoot span{font-size:12px;color:#6b7079;font-weight:600}
+.imgfoot span{display:block;font-size:12px;color:#6b7079;font-weight:600}
 /* 2장: 이해를 돕는 내용 */
 .p2h,.p2s,.sec{line-height:1.3}
 .page+.page{page-break-before:always}
@@ -266,8 +266,9 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     if for_image:
         # 사진은 누를 수 없으니 버튼 대신 안내 두 줄(눌러야 할 것처럼 보이는 모양은 쓰지 않음)
         who = " · ".join(x for x in [f"담당 {_e(staff_name)}" if staff_name else "", _e(staff_phone)] if x)
-        next_html = ('<div class="imgfoot"><b>숫자를 직접 바꿔 보고 싶으시면 링크를 요청해 주세요.</b>'
-                     + (f'<span>{who}</span>' if who else "") + '</div>')
+        next_html = ('<div class="imgfoot"><b>직접 바꿔 보고 싶으시면 "링크"라고만 남겨 주세요.</b>'
+                     '<span>금리·선납금을 내 조건으로 넣어 바로 계산해 볼 수 있어요.</span>'
+                     '<span>궁금한 점도 언제든 편하게 물어보세요.' + (f' {who}' if who else "") + '</span></div>')
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
