@@ -233,10 +233,18 @@ def pdf_preview_dialog(pdf_bytes, file_name):
         st.caption("미리보기를 만들지 못했어요. 받기로 열어 확인해 주세요.")
         pages = []
     cols = st.columns(max(1, len(pages)), gap="medium")
+    stem = file_name.rsplit(".", 1)[0]
     for index, (col, png) in enumerate(zip(cols, pages), start=1):
         with col:
             st.caption(f"{index} / {len(pages)}장")
             st.image(png, use_container_width=True)
+            # 카톡으로 보내도 글씨가 깨지지 않게 크게 뽑은 사진
+            try:
+                big = _pdf_pages(pdf_bytes, scale=2.4)[index - 1]
+            except Exception:
+                big = png
+            st.download_button(f"🖼️ {index}장 사진 받기", big, key=f"ed-pdf-png-{index}", use_container_width=True,
+                               mime="image/png", file_name=f"{stem}_{index}장.png")
     st.download_button("⬇️ PDF 받기", pdf_bytes, key="ed-pdf-dl-dialog", use_container_width=True,
                        mime="application/pdf", file_name=file_name)
 
