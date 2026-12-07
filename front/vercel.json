@@ -1,1 +1,4 @@
-{"functions":{"api/index.js":{"includeFiles":"api/page.html"}},"rewrites":[{"source":"/","destination":"/api/index"}]}
+{"functions":{"api/index.js":{"includeFiles":"api/page.html"}},
+ "redirects":[{"source":"/test","destination":"https://test-carfreeoh.streamlit.app/","permanent":false},
+              {"source":"/test/","destination":"https://test-carfreeoh.streamlit.app/","permanent":false}],
+ "rewrites":[{"source":"/","destination":"/api/index"}]}
