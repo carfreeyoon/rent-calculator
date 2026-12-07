@@ -1,0 +1,1 @@
+{"functions":{"api/index.js":{"includeFiles":"api/page.html"}},"rewrites":[{"source":"/","destination":"/api/index"}]}
