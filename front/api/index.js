@@ -1,0 +1,51 @@
+// 고객 링크 앞문: 카톡 미리보기(제목·썸네일) + 진입 화면 → 뒤에서 미리 불러온 비교표(Streamlit)로 이어짐
+const fs = require('fs');
+const path = require('path');
+const TEMPLATE = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8');
+const APP = (process.env.STREAMLIT_BASE || 'https://carfreeoh-rentcalculator.streamlit.app').replace(/\/$/, '');
+
+async function financeMode(q) {
+  // 긴 값은 링크 안에 견적이 들어 있는 형식(base64 JSON), 짧은 값은 DB 코드
+  try {
+    if (q.length > 24) {
+      const json = JSON.parse(Buffer.from(q.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+      return json.finance_mode === 'lease' ? 'lease' : 'rent';
+    }
+    if (!process.env.NEON_DATABASE_URL || !/^[A-Z0-9]{4,12}$/.test(q)) return 'rent';
+    const { neon } = require('@neondatabase/serverless');
+    const sql = neon(process.env.NEON_DATABASE_URL);
+    const rows = await sql`SELECT payload->>'finance_mode' AS m FROM public.share_links WHERE code = ${q} LIMIT 1`;
+    return rows[0] && rows[0].m === 'lease' ? 'lease' : 'rent';
+  } catch (e) {
+    return 'rent';
+  }
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+module.exports = async (req, res) => {
+  const url = new URL(req.url, `https://${req.headers.host}`);
+  const q = url.searchParams.get('q') || '';
+  const isClient = url.searchParams.get('view') === 'client' && q;
+  if (!isClient) {
+    // 고객 링크가 아니면(영업자 화면 등) 지금처럼 Streamlit으로 보낸다
+    res.statusCode = 302;
+    res.setHeader('Location', APP + url.search);
+    return res.end();
+  }
+  const mode = await financeMode(q);
+  const fin = mode === 'lease' ? '리스' : '렌트';
+  const origin = `https://${req.headers.host}`;
+  const appSrc = `${APP}/?view=client&q=${encodeURIComponent(q)}&embed=true`;
+  const html = TEMPLATE
+    .split('@@TITLE@@').join(esc(`할부·${fin} 총비용 비교 | 카프리오`))
+    .split('@@DESC@@').join(esc(`할부일까, ${fin}일까? 총비용으로 나란히 비교했어요.`))
+    .split('@@IMG@@').join(`${origin}/og-${mode}.jpg`)
+    .split('@@URL@@').join(esc(origin + url.pathname + url.search))
+    .split('@@APPORIGIN@@').join(APP)
+    .split('@@APPSRC@@').join(esc(appSrc))
+    .split('@@FIN@@').join(`${fin}일까?`);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
+  res.end(html);
+};
