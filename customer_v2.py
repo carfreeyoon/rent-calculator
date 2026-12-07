@@ -125,6 +125,98 @@ def esc_name(t):
     return str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
+def _num(text):
+    m = re.search(r'\d+(?:\.\d+)?', str(text or '').replace(',', ''))
+    return float(m.group()) if m else None
+
+
+def _mileage_km(text):
+    t = str(text or '').replace(',', '').replace(' ', '')
+    n = _num(t)
+    if n is None:
+        return None
+    return n * 10000 if '만' in t else n
+
+
+def _mark_rate_tables(soup, v):
+    """계산 기준 표에서 이 견적에 해당하는 줄을 초록으로, 잔존가치는 해당 칸을 더 진하게."""
+    for tr in soup.select('#rates tr.selected'):
+        tr['class'] = [c for c in tr.get('class', []) if c != 'selected']
+    blocks = soup.select('#rates details')
+    if len(blocks) < 3:
+        return
+    def pick(tr):
+        tr['class'] = tr.get('class', []) + ['selected']
+    # 1) 잔존가치: 주행거리 줄 + 기간 칸
+    km = _mileage_km(v.get('mileage'))
+    table = blocks[0].select_one('table')
+    if table is not None and km:
+        rows = table.select('tr')
+        head = [_num(th.get_text()) for th in rows[0].select('th')]
+        best = min(rows[1:], key=lambda r: abs((_mileage_km(r.select_one('td').get_text()) or 0) - km))
+        if abs((_mileage_km(best.select_one('td').get_text()) or 0) - km) <= 2500:
+            pick(best)
+            months = _num(v.get('months'))
+            if months in head:
+                cell = best.select('td')[head.index(months)]
+                cell['class'] = cell.get('class', []) + ['pick']
+    # 2) 신용별 할부이자: 입력한 금리가 들어가는 구간
+    rate = _num(v.get('installment_rate'))
+    table = blocks[1].select_one('table')
+    if table is not None and rate is not None:
+        bands = []
+        for tr in table.select('tr')[1:]:
+            nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', tr.select('td')[-1].get_text())]
+            if len(nums) >= 2:
+                bands.append((nums[0], nums[1], tr))
+        if bands:
+            hit = next((b for b in bands if b[0] <= rate <= b[1]), None)
+            if hit is None:
+                hit = min(bands, key=lambda b: min(abs(rate - b[0]), abs(rate - b[1])))
+            pick(hit[2])
+            note = soup.new_tag('p', attrs={'class': 'note'})
+            note.string = f'입력한 할부 금리 {rate:g}% 기준 구간이에요.'
+            table.parent.insert_after(note)
+    # 3) 자동차세(배기량) · 취등록세(차종)
+    tables = blocks[2].select('table')
+    fuel = str(v.get('fuel_text') or '')
+    cc = _num(v.get('cc_raw_text'))
+    ev = ('전기' in fuel) or ('수소' in fuel)
+    if tables:
+        rows = tables[0].select('tr')[1:]
+        target = None
+        if ev:
+            target = next((r for r in rows if '전기' in r.get_text()), None)
+        elif cc:
+            for r in rows:
+                label = r.select_one('td').get_text()
+                limit = _num(label)
+                if limit is None:
+                    continue
+                if '이하' in label and cc <= limit:
+                    target = r; break
+                if '초과' in label and cc > limit:
+                    target = r; break
+        if target is not None:
+            pick(target)
+    if len(tables) > 1:
+        rows = tables[1].select('tr')[1:]
+        seats = _num(v.get('passenger_count')) or 0
+        if ev:
+            key = '전기'
+        elif '하이브리드' in fuel:
+            key = '하이브리드'
+        elif seats >= 9 and '승합' in str(v.get('car_shape') or '') + str(v.get('car_name') or ''):
+            key = '승합'
+        elif cc and cc <= 1000:
+            key = '경차'
+        else:
+            key = '일반'
+        target = next((r for r in rows if key in r.select_one('td').get_text()), None)
+        if target is not None:
+            pick(target)
+
+
 def build_customer_html(*, preview=False, **v):
     soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
     def put(selector, value, scope=None):
@@ -200,6 +292,7 @@ def build_customer_html(*, preview=False, **v):
         node.string = str(value)
     for node, value in zip(soup.select('#installment .facts b'), ['예' if v.get('is_corporate') else '아니요', _won(v['installment_prepaid']), f"{v['installment_rate']:g}%", _won(v.get('insurance_annual', v['total_ins']*12/v['months'])), f"{v['installment_resale_pct']:g}%", f"{v['rent_resale_pct']:g}%"]):
         node.string = str(value)
+    _mark_rate_tables(soup, v)
     lease = v['finance_mode'] == 'lease'
     finance_name = '리스' if lease else '장기렌트'
     months = v['months']
