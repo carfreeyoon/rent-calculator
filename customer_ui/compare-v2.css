@@ -94,3 +94,4 @@ body.opening-active{overflow:hidden}
 @keyframes chipFade{from{background:transparent;border-color:transparent}}
 .no-motion .intro .eyebrow,.no-motion .title-lines .ln>span,.no-motion .title-lines .name-chip{animation:none}
 @media (prefers-reduced-motion:reduce){.intro .eyebrow,.title-lines .ln>span,.title-lines .name-chip{animation:none}}
+tr.selected td.pick{background:#a7dbb5;color:#0f4d24;font-weight:900}
