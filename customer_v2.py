@@ -588,6 +588,32 @@ QUICK_CSS = """
 .why>summary:after{content:'⌄';color:#5f79b3;margin-left:8px}
 .why[open]>summary:after{transform:rotate(180deg)}
 .why>.section{margin:0 10px 10px;box-shadow:none}
+.q-flip{perspective:1600px;margin:14px 0;position:relative}
+.q-flip .q-inner{position:relative;transition:transform .75s cubic-bezier(.3,.1,.15,1),height .5s cubic-bezier(.3,.1,.15,1);transform-style:preserve-3d}
+.q-flip.flipped .q-inner{transform:rotateY(180deg)}
+.q-flip .q-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;margin:0;position:relative}
+.q-flip .q-back{position:absolute;left:0;right:0;top:0}
+.q-flip .q-back{transform:rotateY(180deg);background:#fff;border:1px solid #d9e3f7;border-radius:22px;padding:20px 16px 16px;box-shadow:0 10px 28px #1543a714}
+.q-flip .quick{margin:0}
+
+.q-deck{position:relative}
+.q-deck:after{content:"";position:absolute;left:14px;right:14px;bottom:-7px;height:20px;border-radius:0 0 20px 20px;background:#e9effb;border:1px solid #d9e3f7;border-top:0;z-index:-1}
+.q-cta{margin-top:18px;width:100%;border:0;border-radius:14px;height:50px;background:#0a245d;color:#fff;font:850 14.5px/1 inherit;font-family:inherit;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 8px 18px #0a245d33;transition:transform .15s}
+.q-cta:active{transform:scale(.98)}
+.q-cta i{font-style:normal;display:inline-block;transition:transform .4s}
+.q-cta:hover i{transform:rotate(180deg)}
+.q-cta small{font-size:11.5px;font-weight:700;opacity:.7}
+.q-corner{position:absolute;right:0;bottom:0;width:34px;height:34px;border-radius:0 0 22px 0;background:linear-gradient(315deg,#dfe8fb 50%,transparent 50%);pointer-events:none}
+.q-back-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 12px}
+.q-back-head b{font-size:16px;font-weight:850;color:#0a245d;letter-spacing:-.04em}
+.q-back-head span{font-size:11.5px;color:#5a6c93;font-weight:700}
+.q-back .compare-rows{margin:0}
+.q-back .calc-explain{font-size:11.5px;color:#5a6c93;margin:10px 2px 0;line-height:1.55}
+.q-back .q-cta{background:#eef3fc;color:#0a245d;box-shadow:none}
+.q-flip.peek .q-inner{animation:qPeek 1.1s cubic-bezier(.3,.1,.2,1) .2s 1}
+@keyframes qPeek{0%,100%{transform:none}45%{transform:rotateY(-16deg)}}
+.q-src{display:none}
+@media (prefers-reduced-motion:reduce){.q-flip .q-inner{transition:none}.q-flip.peek .q-inner{animation:none}}
 """
 
 QUICK_JS = r"""(() => {
@@ -617,7 +643,30 @@ QUICK_JS = r"""(() => {
     });
     const m = box.querySelector('.q-month');
     m.innerHTML = '<span>한 달로 치면</span>' + d.m.map((x, i) => `<span>${names[i]} <b>${manDec(x)}</b></span>`).join('');
+    // 뒷면: 기존 비교표 그대로
+    const sec = document.getElementById(mode); const back = document.getElementById('quick-back-body');
+    if (sec && back) {
+      const h = sec.querySelector('.head h2'); document.getElementById('quick-back-title').textContent = h ? h.textContent : '';
+      back.innerHTML = '';
+      for (const sel of ['.compare-rows', '.calc-explain']) { const el = sec.querySelector(sel); if (el) back.appendChild(el.cloneNode(true)); }
+    }
+    if (typeof fit === 'function') fit();
   };
+  const flip = document.getElementById('quick-flip');
+  // 카드 높이를 보이는 면에 맞춘다(뒤집으면 표 길이만큼 늘어난다)
+  const fit = () => { if (!flip) return; const inner = flip.querySelector('.q-inner');
+    const face = flip.querySelector(flip.classList.contains('flipped') ? '.q-back' : '.q-front');
+    inner.style.height = face.offsetHeight + 'px'; };
+  if (flip) {
+    window.addEventListener('resize', fit); setTimeout(fit, 0);
+    flip.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => {
+      const on = b.dataset.flip === 'back'; flip.classList.toggle('flipped', on); flip.classList.remove('peek'); fit();
+      if (on) { const r = flip.getBoundingClientRect(); if (r.top < 0) flip.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }));
+    // 처음 보일 때 한 번 살짝 들려서 '뒤집을 수 있는 카드'라는 걸 알려 준다
+    new IntersectionObserver((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect();
+      setTimeout(() => { if (!flip.classList.contains('flipped')) flip.classList.add('peek'); }, 1200); }, { threshold: .7 }).observe(flip);
+  }
   box.querySelectorAll('.q-tabs button').forEach(b => b.addEventListener('click', () => {
     mode = b.dataset.mode; box.querySelectorAll('.q-tabs button').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
   for (const id of ['return', 'takeover']) { const sec = document.getElementById(id);
@@ -645,21 +694,34 @@ def _apply_quick_view(soup, name, fin_word, months, main):
     tabs = ''.join(f'<button data-mode="{sid}" class="{"on" if i == 0 else ""}">{"반납할 때" if sid == "return" else "인수할 때"}</button>'
                    for i, sid in enumerate(has)) if len(has) > 1 else ''
     card = BeautifulSoup(
-        f'<section class="quick" id="quick" data-mode="{has[0]}" data-months="{months}">'
+        '<div class="q-flip q-deck" id="quick-flip"><div class="q-inner">'
+        f'<section class="quick q-face q-front" id="quick" data-mode="{has[0]}" data-months="{months}">'
         + (f'<div class="q-tabs">{tabs}</div>' if tabs else '')
         + '<p class="q-head"></p><p class="q-sub"></p>'
         + '<div class="q-bar"><div><span></span><b></b></div><div class="q-track"><i class="q-fill"></i></div></div>' * 2
-        + '<div class="q-month"></div></section>', 'html.parser')
+        + '<div class="q-month"></div>'
+        + '<button type="button" class="q-cta" data-flip="back"><i>↻</i>뒤집어서 숫자로 확인하기</button>'
+        + '<span class="q-corner"></span></section>'
+        + '<div class="q-face q-back" aria-label="계산표">'
+        + '<div class="q-back-head"><b id="quick-back-title"></b><span>계산표</span></div>'
+        + '<div id="quick-back-body"></div>'
+        + '<button type="button" class="q-cta" data-flip="front"><i>↺</i>결과로 돌아가기</button>'
+        + '</div></div></div>', 'html.parser')
     intro = main.select_one('#intro')
     if intro is not None:
         intro.insert_after(card)
     else:
         main.insert(0, card)
-    why_ids = [sid for sid in ('installment', 'return', 'takeover', 'rates') if main.select_one('#' + sid)]
+    # 반납·인수 비교는 카드 뒷면에 나온다. 원본은 계산(조건 바꾸기)이 계속 고칠 수 있게 숨겨 둔다
+    src = BeautifulSoup('<div class="q-src" aria-hidden="true"></div>', 'html.parser').div
+    main.append(src)
+    for sid in has:
+        src.append(main.select_one('#' + sid).extract())
+    why_ids = [sid for sid in ('installment', 'rates') if main.select_one('#' + sid)]
     if why_ids:
         why = BeautifulSoup('<details class="why"><summary>왜 이렇게 나왔나요? <span>계산 과정 보기</span></summary></details>', 'html.parser').details
         common = main.select_one('#common')
-        anchor = common if common is not None else main.select_one('#quick')
+        anchor = common if common is not None else main.select_one('#quick-flip')
         anchor.insert_after(why)
         for sid in why_ids:
             why.append(main.select_one('#' + sid).extract())
