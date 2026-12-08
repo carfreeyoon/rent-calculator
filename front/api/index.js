@@ -48,13 +48,14 @@ module.exports = async (req, res) => {
   const mode = await financeMode(q);
   const fin = mode === 'lease' ? '리스' : '렌트';
   const origin = `https://${req.headers.host}`;
-  const appSrc = `${APP}/?view=client&q=${encodeURIComponent(q)}&embed=true`;
+  // 비교표는 버셀이 바로 그린다(스트림릿을 거치지 않음). 버셀이 못 그리면 그 주소가 스트림릿으로 넘긴다
+  const appSrc = `/api/editor?op=client&q=${encodeURIComponent(q)}`;
   const html = TEMPLATE
     .split('@@TITLE@@').join(esc(`할부·${fin} 총비용 비교 | 카프리오`))
     .split('@@DESC@@').join(esc(`할부일까, ${fin}일까? 총비용으로 나란히 비교했어요.`))
     .split('@@IMG@@').join(`${origin}/og-${mode}.jpg`)
     .split('@@URL@@').join(esc(origin + url.pathname + url.search))
-    .split('@@APPORIGIN@@').join(APP)
+    .split('@@APPORIGIN@@').join(origin)
     .split('@@APPSRC@@').join(esc(appSrc))
     .split('@@FIN@@').join(`${fin}일까?`);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
