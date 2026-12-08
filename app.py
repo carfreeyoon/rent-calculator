@@ -86,8 +86,7 @@ def normalize_visible_sections(data=None):
         sections["guide_rent"] = False
         sections["guide_lease"] = False
 
-    # 인삿말/마무리말은 체크 UI에는 노출하지 않지만 내부 섹션값은 항상 노출(True)로 유지
-    sections["intro"] = True
+    # 마무리말은 항상 노출. 인사말은 새 영업자 화면(Vercel)에서 끈 경우에만 숨긴다
     sections["outro"] = True
 
     return sections

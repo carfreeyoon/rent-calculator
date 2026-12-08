@@ -8,8 +8,6 @@ import base64
 import re
 from copy import deepcopy
 from bs4 import BeautifulSoup
-import streamlit as st
-import streamlit.components.v1 as components
 
 ROOT = Path(__file__).parent / 'customer_ui'
 
@@ -409,6 +407,8 @@ def build_customer_html(*, preview=False, **v):
             if step:
                 step_number += 1
                 step.string = f'{step_number:02d}'
+    if str(v.get('view_mode') or '') == 'quick':
+        _apply_quick_view(soup, name, fin_word, _months, main)
     if preview:
         frame_style = soup.new_tag('style')
         frame_style.string = '.app{border:8px solid #243541;border-radius:38px;overflow:hidden;box-shadow:0 18px 45px #142c4930;margin:16px auto;max-width:430px}.brand{padding-top:28px;position:relative}.brand:before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:66px;height:5px;border-radius:10px;background:#243541}body{background:transparent!important}'
@@ -563,7 +563,114 @@ def build_customer_html(*, preview=False, **v):
         foot.decompose()
     return str(soup)
 
+QUICK_CSS = """
+.quick{background:linear-gradient(160deg,#eef4ff 0%,#fff 62%);border:1px solid #d9e3f7;border-radius:22px;padding:20px 18px 18px;margin:14px 0;box-shadow:0 10px 28px #1543a714}
+.quick .q-tabs{display:inline-flex;background:#e3eafa;border-radius:99px;padding:3px;margin-bottom:16px}
+.quick .q-tabs button{border:0;background:transparent;border-radius:99px;padding:7px 14px;font:800 12px/1 inherit;color:#4b5f8f;cursor:pointer;font-family:inherit}
+.quick .q-tabs button.on{background:#fff;color:#0a245d;box-shadow:0 1px 4px #0a245d22}
+.quick .q-head{font-size:23px;line-height:1.35;letter-spacing:-.05em;font-weight:850;color:#0a245d;margin:0 0 4px}
+.quick .q-head em{font-style:normal;color:#0043d3}
+.quick .q-sub{font-size:12.5px;color:#5a6c93;margin:0 0 18px}
+.quick .q-bar{margin:0 0 12px}
+.quick .q-bar div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;color:#26407a;margin-bottom:6px}
+.quick .q-bar div b{font-size:16px;color:#0a245d;letter-spacing:-.03em}
+.quick .q-track{height:12px;border-radius:99px;background:#e6ecf7;overflow:hidden}
+.quick .q-fill{height:100%;width:0;border-radius:99px;background:#9db6ec;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.quick .q-bar.win .q-fill{background:linear-gradient(90deg,#1543a7,#3d7bff)}
+.quick .q-bar.win div b{color:#0043d3}
+.quick .q-month{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px dashed #cdd8ee;font-size:12px;color:#4b5f8f;font-weight:700}
+.quick .q-month span{background:#fff;border:1px solid #dbe4f5;border-radius:99px;padding:6px 10px}
+.quick .q-month span b{color:#0a245d}
+.why{margin:14px 0;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.why>summary{list-style:none;cursor:pointer;padding:17px 18px;font-size:14px;font-weight:850;color:#0a245d;display:flex;justify-content:space-between;align-items:center}
+.why>summary::-webkit-details-marker{display:none}
+.why>summary span{font-size:11.5px;font-weight:700;color:#5a6c93;margin-left:auto}
+.why>summary:after{content:'⌄';color:#5f79b3;margin-left:8px}
+.why[open]>summary:after{transform:rotate(180deg)}
+.why>.section{margin:0 10px 10px;box-shadow:none}
+"""
+
+QUICK_JS = r"""(() => {
+  const box = document.getElementById('quick'); if (!box) return;
+  const read = (id) => { const sec = document.getElementById(id); if (!sec) return null;
+    const amounts = [...sec.querySelectorAll('.amounts b')].map(b => parseInt(b.textContent.replace(/[^0-9]/g, ''), 10) || 0);
+    const names = [...sec.querySelectorAll('.amounts span')].map(s => s.textContent.trim());
+    let month = [0, 0];
+    for (const row of sec.querySelectorAll('.row')) { const t = row.querySelector('span'); if (t && t.textContent.includes('월 평균')) month = [...row.querySelectorAll('b')].map(b => parseInt(b.textContent.replace(/[^0-9]/g, ''), 10) || 0); }
+    return amounts.length === 2 ? { a: amounts, n: names, m: month } : null; };
+  const man = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만 원';
+  const manDec = (n) => { const x = Math.round(n / 1000) / 10; return (Number.isInteger(x) ? x : x.toFixed(1)) + '만 원'; };
+  const short = (s) => s.replace('일반 ', '').replace('장기', '');
+  let mode = box.dataset.mode;
+  const draw = () => {
+    const d = read(mode); if (!d) return;
+    const [inst, fin] = d.a; const win = inst <= fin ? 0 : 1; const diff = Math.abs(inst - fin);
+    const names = d.n.map(short);
+    box.querySelector('.q-head').innerHTML = diff < 10000 ? '두 방식이 <em>거의 같아요</em>'
+      : `<em>${names[win]}</em>가 약 ${man(diff)} 덜 들어요`;
+    box.querySelector('.q-sub').textContent = `${box.dataset.months}개월 타고 ${mode === 'return' ? '반납할' : '인수할'} 때 총비용 기준이에요.`;
+    const max = Math.max(inst, fin) || 1;
+    box.querySelectorAll('.q-bar').forEach((bar, i) => {
+      bar.classList.toggle('win', i === win && diff >= 10000);
+      bar.querySelector('span').textContent = names[i]; bar.querySelector('b').textContent = man(d.a[i]);
+      requestAnimationFrame(() => { bar.querySelector('.q-fill').style.width = Math.max(8, d.a[i] / max * 100) + '%'; });
+    });
+    const m = box.querySelector('.q-month');
+    m.innerHTML = '<span>한 달로 치면</span>' + d.m.map((x, i) => `<span>${names[i]} <b>${manDec(x)}</b></span>`).join('');
+  };
+  box.querySelectorAll('.q-tabs button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; box.querySelectorAll('.q-tabs button').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+  for (const id of ['return', 'takeover']) { const sec = document.getElementById(id);
+    if (sec) new MutationObserver(draw).observe(sec, { subtree: true, childList: true, characterData: true }); }
+  draw();
+})();"""
+
+
+def _apply_quick_view(soup, name, fin_word, months, main):
+    """바쁜 고객용: 결과부터. 결과 카드 → 차량 → (접힌) 계산 과정 → 비용 외 차이·가이드·담당자."""
+    title = soup.select_one('.intro h1')
+    if title is not None:
+        title.clear()
+        title.append(BeautifulSoup(f'<span class="ln"><span><span class="name-chip">{esc_name(name)}</span>,</span></span>'
+                                   f'<span class="ln"><span><em>결과부터 보여드릴게요</em></span></span>', 'html.parser'))
+    intro_p = soup.select_one('.intro p')
+    if intro_p is not None:
+        intro_p.string = f'할부와 {fin_word}, 같은 조건으로 총비용을 비교했어요.'
+    has = [sid for sid in ('return', 'takeover') if main.select_one('#' + sid)]
+    if not has:
+        return
+    style = soup.new_tag('style', attrs={'id': 'quick-style'})
+    style.string = QUICK_CSS
+    soup.head.append(style)
+    tabs = ''.join(f'<button data-mode="{sid}" class="{"on" if i == 0 else ""}">{"반납할 때" if sid == "return" else "인수할 때"}</button>'
+                   for i, sid in enumerate(has)) if len(has) > 1 else ''
+    card = BeautifulSoup(
+        f'<section class="quick" id="quick" data-mode="{has[0]}" data-months="{months}">'
+        + (f'<div class="q-tabs">{tabs}</div>' if tabs else '')
+        + '<p class="q-head"></p><p class="q-sub"></p>'
+        + '<div class="q-bar"><div><span></span><b></b></div><div class="q-track"><i class="q-fill"></i></div></div>' * 2
+        + '<div class="q-month"></div></section>', 'html.parser')
+    intro = main.select_one('#intro')
+    if intro is not None:
+        intro.insert_after(card)
+    else:
+        main.insert(0, card)
+    why_ids = [sid for sid in ('installment', 'return', 'takeover', 'rates') if main.select_one('#' + sid)]
+    if why_ids:
+        why = BeautifulSoup('<details class="why"><summary>왜 이렇게 나왔나요? <span>계산 과정 보기</span></summary></details>', 'html.parser').details
+        common = main.select_one('#common')
+        anchor = common if common is not None else main.select_one('#quick')
+        anchor.insert_after(why)
+        for sid in why_ids:
+            why.append(main.select_one('#' + sid).extract())
+    script = soup.new_tag('script')
+    script.string = QUICK_JS
+    soup.body.append(script)
+
+
 def render_customer_v2(*, preview=False, **values):
+    import streamlit as st
+    import streamlit.components.v1 as components
     if not preview:
         st.markdown('<style>#caprio-brand-header{display:none!important}.block-container{max-width:470px!important;padding:0!important}iframe{border:0}''html body [data-testid=stMainBlockContainer]{padding-top:0!important;padding-bottom:0!important}''html body [data-testid=stMainBlockContainer] [data-testid=stVerticalBlock]{gap:0!important}''html body [data-testid=stHeader]{display:none!important}''html body,html body [data-testid=stApp],html body [data-testid=stAppViewContainer],html body [data-testid=stMain]{background:#f4f6fa!important}</style>', unsafe_allow_html=True)
     components.html(build_customer_html(preview=preview, **values), height=850 if preview else 1100, scrolling=True)
@@ -606,6 +713,7 @@ def presentation_settings(data):
         'contact_name': str(data.get('contact_name', '윤정근 팀장') or ''),
         'contact_phone': format_phone(data.get('contact_phone', '010-6625-5828')),
         'catalog_url': clean_catalog_url(data.get('catalog_url', '')),
+        'view_mode': 'quick' if data.get('view_mode') == 'quick' else 'detail',
     }
 
 
@@ -614,6 +722,7 @@ def clean_catalog_url(value):
     return value if re.match(r'^https://[^\s"<>]{4,500}$', value) else ''
 
 def render_contact_settings():
+    import streamlit as st
     name_col, phone_col = st.columns(2, gap="small")
     name_col.text_input('담당자 이름·직급', key='contact_name')
     phone_col.text_input('담당자 연락처', key='contact_phone', placeholder='010-1234-5678')
@@ -624,6 +733,7 @@ def render_contact_settings():
 
 
 def render_presentation_settings():
+    import streamlit as st
     with st.expander('화면 순서 · 담당자 설정'):
         st.text_input('담당자 이름·직급', key='contact_name')
         st.text_input('담당자 연락처', key='contact_phone', placeholder='010-1234-5678')
