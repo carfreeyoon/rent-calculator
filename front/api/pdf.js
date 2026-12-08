@@ -28,8 +28,9 @@ let browserPromise = null;
 async function browser() {
   if (!browserPromise) {
     browserPromise = (async () => {
-      const chromium = require('@sparticuz/chromium').default;
-      const puppeteer = require('puppeteer-core');
+      // 둘 다 ES 모듈이라 import()로 불러온다
+      const chromium = (await import('@sparticuz/chromium')).default;
+      const puppeteer = (await import('puppeteer-core')).default;
       const executablePath = await chromium.executablePath();
       // 한글 글꼴(Pretendard)을 크롬 글꼴 폴더에 넣는다
       const fs = require('fs');
