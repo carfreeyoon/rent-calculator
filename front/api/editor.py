@@ -34,6 +34,29 @@ def kakao_message(url, customer_name, finance_mode):
 
 
 def render_preview(payload):
+    """스트림릿 영업자 화면과 같은 폰 모양 미리보기(preview=True)."""
+    import customer_v2
+    from photos import vehicle_photo
+    values = quote_core.compute(payload)
+    values.update(customer_v2.presentation_settings(payload))
+    hero = vehicle_photo(values["car_name"])
+    return customer_v2.build_customer_html(preview=True, car_image=hero, **values)
+
+
+def guide_data(ctx):
+    """개념·고객 질문: 카드 목록과 이 견적 기준 답변."""
+    import sales_guide as sg
+    ctx = {"rate": float(ctx.get("rate") or 5.8), "prepaid": int(ctx.get("prepaid") or 0), "ins": int(ctx.get("ins") or 0),
+           "resale": float(ctx.get("resale") or 50), "corp": bool(ctx.get("corp"))}
+    cards = []
+    for c in sg.CARDS:
+        hay = sg._norm(" ".join(str(c.get(k) or "") for k in ("title", "alias", "keys", "one", "easy", "say", "cat")))
+        cards.append({"id": c["id"], "tab": c["tab"], "cat": c["cat"], "title": c["title"], "rel": c.get("rel", []), "hay": hay})
+    return {"concept_cats": sg.CONCEPT_CATS, "question_cats": sg.QUESTION_CATS, "cards": cards,
+            "answers": {c["id"]: sg._answer_html(c, ctx) for c in sg.CARDS}}
+
+
+def render_customer(payload):
     import customer_v2
     from photos import vehicle_photo
     values = quote_core.compute(payload)
@@ -47,6 +70,43 @@ def render_preview(payload):
     return (html.replace("const pdoc = window.parent.document;", "const pdoc = document;", 1)
                 .replace("const pw = window.parent;", "const pw = window;", 1)
                 .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1))
+
+
+def render_pdf(payload, for_image, link, staff):
+    """총비용 비교서 PDF (스트림릿과 같은 pdf_sheet). 장마다 PNG도 같이 준다."""
+    import base64
+    try:
+        from pdf_sheet import build_sheet_html
+        from customer_v2 import format_phone
+        values = quote_core.compute(payload)
+        import customer_v2
+        values.update(customer_v2.presentation_settings(payload))
+        from photos import vehicle_photos_all
+        photos = vehicle_photos_all(values["car_name"])
+        html = build_sheet_html(values, photos=photos or {}, link="" if for_image else (link or ""), for_image=for_image,
+                                staff_name=values.get("contact_name", ""), staff_phone=format_phone(values.get("contact_phone", "")))
+        try:
+            from weasyprint import HTML
+            from pdf_sheet import ROOT
+            pdf = HTML(string=html, base_url=str(ROOT)).write_pdf()
+        except (ImportError, OSError):
+            # 버셀에는 WeasyPrint가 쓰는 글꼴 엔진이 없다 → 같은 HTML을 /api/pdf(크롬)로 찍는다
+            return 200, {"html": html}
+    except Exception as exc:  # 서버에 PDF 엔진이 없을 때
+        return 503, {"error": "PDF를 만들지 못했어요. 잠시 후 다시 눌러 주세요.", "detail": type(exc).__name__ + ": " + str(exc)[:200]}
+    if not pdf:
+        return 503, {"error": "PDF를 만들지 못했어요."}
+    pages = []
+    try:
+        import io
+        import pypdfium2 as pdfium
+        for page in pdfium.PdfDocument(pdf):
+            buf = io.BytesIO()
+            page.render(scale=2.4 if for_image else 1.6).to_pil().save(buf, format="PNG")
+            pages.append(base64.b64encode(buf.getvalue()).decode())
+    except Exception:
+        pages = []
+    return 200, {"pdf": base64.b64encode(pdf).decode(), "pages": pages}
 
 
 class handler(BaseHTTPRequestHandler):
@@ -75,6 +135,14 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         op = parse_qs(urlparse(self.path).query).get("op", [""])[0]
+        if op == "health":
+            info = {}
+            try:
+                import weasyprint  # noqa: F401
+                info["pdf"] = "ok"
+            except Exception as exc:
+                info["pdf"] = type(exc).__name__ + ": " + str(exc)[:160]
+            return self._send(200, info)
         if op == "me":
             staff = self._staff()
             if not staff:
@@ -108,6 +176,12 @@ class handler(BaseHTTPRequestHandler):
             started = time.time()
             html = render_preview(data.get("payload") or {})
             return self._send(200, {"html": html, "ms": int((time.time() - started) * 1000)})
+
+        if op == "guide":
+            return self._send(200, guide_data(data.get("ctx") or {}))
+
+        if op == "pdf":
+            return self._send(*render_pdf(data.get("payload") or {}, bool(data.get("image")), str(data.get("link") or ""), staff))
 
         if op == "save":
             payload = quote_core.share_payload(data.get("payload") or {})

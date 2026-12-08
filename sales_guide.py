@@ -2,7 +2,10 @@
 import html
 import re
 
-import streamlit as st
+try:
+    import streamlit as st
+except ImportError:  # 버셀 영업자 화면(API)은 화면 부품 없이 카드 내용만 쓴다
+    st = None
 
 # ---------------------------------------------------------------------------
 # 사이드바: 입력칸마다 효과 칩 + 한 줄 설명
