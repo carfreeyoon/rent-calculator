@@ -128,6 +128,14 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         op = parse_qs(urlparse(self.path).query).get("op", [""])[0]
+        if op == "health":
+            info = {}
+            try:
+                import weasyprint  # noqa: F401
+                info["pdf"] = "ok"
+            except Exception as exc:
+                info["pdf"] = type(exc).__name__ + ": " + str(exc)[:160]
+            return self._send(200, info)
         if op == "me":
             staff = self._staff()
             if not staff:
