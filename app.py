@@ -3109,6 +3109,47 @@ st.markdown("""
         outline-color: #46566d !important;
     }
 
+    /* 입력칸 테두리 한 겹만: 바깥 틀에만 선·배경, 안쪽 요소는 투명·선 없음 */
+    html [data-testid="stTextInputRootElement"] input,
+    html [data-testid="stTextAreaRootElement"] textarea,
+    html [data-testid="stNumberInputContainer"] input,
+    html [data-testid="stNumberInputContainer"] > div,
+    html div[data-baseweb="input"] > div,
+    html div[data-baseweb="input"] input,
+    html div[data-baseweb="textarea"] > div,
+    html div[data-baseweb="textarea"] textarea {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background-color: transparent !important;
+    }
+    html [data-testid="stTextInputRootElement"],
+    html [data-testid="stTextAreaRootElement"],
+    html [data-testid="stNumberInputContainer"],
+    html div[data-baseweb="input"],
+    html div[data-baseweb="textarea"] {
+        border: 1px solid #94a3b8 !important;
+        border-radius: 8px !important;
+        box-shadow: none !important;
+        background-color: #ffffff !important;
+        overflow: hidden;
+    }
+    html.caprio-dark [data-testid="stTextInputRootElement"],
+    html.caprio-dark [data-testid="stTextAreaRootElement"],
+    html.caprio-dark [data-testid="stNumberInputContainer"],
+    html.caprio-dark div[data-baseweb="input"],
+    html.caprio-dark div[data-baseweb="textarea"] {
+        border-color: #46566d !important;
+        background-color: #232631 !important;
+    }
+    html [data-testid="stTextInputRootElement"]:focus-within,
+    html [data-testid="stTextAreaRootElement"]:focus-within,
+    html [data-testid="stNumberInputContainer"]:focus-within,
+    html div[data-baseweb="input"]:focus-within,
+    html div[data-baseweb="textarea"]:focus-within {
+        border-color: #3b5bdb !important;
+    }
+
     html.caprio-dark div[data-testid="stCheckbox"],
     html.caprio-dark div[data-testid="stCheckbox"] *,
     html.caprio-dark div[data-testid="stCheckbox"] label,
