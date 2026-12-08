@@ -588,14 +588,16 @@ QUICK_CSS = """
 .why>summary:after{content:'⌄';color:#5f79b3;margin-left:8px}
 .why[open]>summary:after{transform:rotate(180deg)}
 .why>.section{margin:0 10px 10px;box-shadow:none}
-.q-flip{perspective:1600px;margin:14px 0;position:relative}
-.q-flip .q-inner{position:relative;transition:transform .75s cubic-bezier(.3,.1,.15,1),height .5s cubic-bezier(.3,.1,.15,1);transform-style:preserve-3d}
-.q-flip.flipped .q-inner{transform:rotateY(180deg)}
-.q-flip .q-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;margin:0;position:relative}
-.q-flip .q-back{position:absolute;left:0;right:0;top:0}
-.q-flip .q-back{transform:rotateY(180deg);background:#fff;border:1px solid #d9e3f7;border-radius:22px;padding:20px 16px 16px;box-shadow:0 10px 28px #1543a714}
+.q-flip{margin:14px 0;position:relative}
+.q-flip .q-inner{position:relative}
+.q-flip .q-face{margin:0;position:relative}
+.q-flip .q-back{display:none;background:#fff;border:1px solid #d9e3f7;border-radius:22px;padding:20px 16px 16px;box-shadow:0 10px 28px #1543a714}
+.q-flip.flipped .q-front{display:none}
+.q-flip.flipped .q-back{display:block}
+.q-flip .q-inner.turn-out{transform:perspective(1600px) rotateY(90deg);transition:transform .28s cubic-bezier(.5,0,.9,.5)}
+.q-flip .q-inner.turn-in{transform:perspective(1600px) rotateY(-90deg)}
+.q-flip .q-inner.turn-in.go{transform:perspective(1600px) rotateY(0deg);transition:transform .34s cubic-bezier(.1,.5,.3,1)}
 .q-flip .quick{margin:0}
-
 .q-deck{position:relative}
 .q-deck:after{content:"";position:absolute;left:14px;right:14px;bottom:-7px;height:20px;border-radius:0 0 20px 20px;background:#e9effb;border:1px solid #d9e3f7;border-top:0;z-index:-1}
 .q-cta{margin-top:18px;width:100%;border:0;border-radius:14px;height:50px;background:#0a245d;color:#fff;font:850 14.5px/1 inherit;font-family:inherit;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 8px 18px #0a245d33;transition:transform .15s}
@@ -611,9 +613,9 @@ QUICK_CSS = """
 .q-back .calc-explain{font-size:11.5px;color:#5a6c93;margin:10px 2px 0;line-height:1.55}
 .q-back .q-cta{background:#eef3fc;color:#0a245d;box-shadow:none}
 .q-flip.peek .q-inner{animation:qPeek 1.1s cubic-bezier(.3,.1,.2,1) .2s 1}
-@keyframes qPeek{0%,100%{transform:none}45%{transform:rotateY(-16deg)}}
+@keyframes qPeek{0%,100%{transform:none}45%{transform:perspective(1600px) rotateY(-16deg)}}
 .q-src{display:none}
-@media (prefers-reduced-motion:reduce){.q-flip .q-inner{transition:none}.q-flip.peek .q-inner{animation:none}}
+@media (prefers-reduced-motion:reduce){.q-flip .q-inner{transition:none!important;transform:none!important}.q-flip.peek .q-inner{animation:none}}
 """
 
 QUICK_JS = r"""(() => {
@@ -650,19 +652,25 @@ QUICK_JS = r"""(() => {
       back.innerHTML = '';
       for (const sel of ['.compare-rows', '.calc-explain']) { const el = sec.querySelector(sel); if (el) back.appendChild(el.cloneNode(true)); }
     }
-    if (typeof fit === 'function') fit();
   };
   const flip = document.getElementById('quick-flip');
-  // 카드 높이를 보이는 면에 맞춘다(뒤집으면 표 길이만큼 늘어난다)
-  const fit = () => { if (!flip) return; const inner = flip.querySelector('.q-inner');
-    const face = flip.querySelector(flip.classList.contains('flipped') ? '.q-back' : '.q-front');
-    inner.style.height = face.offsetHeight + 'px'; };
   if (flip) {
-    window.addEventListener('resize', fit); setTimeout(fit, 0);
-    flip.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => {
-      const on = b.dataset.flip === 'back'; flip.classList.toggle('flipped', on); flip.classList.remove('peek'); fit();
-      if (on) { const r = flip.getBoundingClientRect(); if (r.top < 0) flip.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    }));
+    const inner = flip.querySelector('.q-inner');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 반쯤 돌려 숨기고 → 면을 바꾸고 → 나머지 반을 돌린다. 끝나면 3D 상태가 남지 않는다
+    const turn = (toBack) => {
+      flip.classList.remove('peek');
+      if (reduced) { flip.classList.toggle('flipped', toBack); return; }
+      inner.classList.add('turn-out');
+      setTimeout(() => {
+        inner.classList.remove('turn-out'); flip.classList.toggle('flipped', toBack); inner.classList.add('turn-in');
+        void inner.offsetWidth; inner.classList.add('go');
+        setTimeout(() => { inner.classList.remove('turn-in', 'go'); }, 360);
+        const r = flip.getBoundingClientRect(); if (r.top < 0) flip.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 280);
+    };
+    flip.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => turn(b.dataset.flip === 'back')));
+    inner.addEventListener('animationend', () => flip.classList.remove('peek'));
     // 처음 보일 때 한 번 살짝 들려서 '뒤집을 수 있는 카드'라는 걸 알려 준다
     new IntersectionObserver((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect();
       setTimeout(() => { if (!flip.classList.contains('flipped')) flip.classList.add('peek'); }, 1200); }, { threshold: .7 }).observe(flip);
@@ -685,7 +693,9 @@ def _apply_quick_view(soup, name, fin_word, months, main):
     intro_p = soup.select_one('.intro p')
     if intro_p is not None:
         intro_p.string = f'할부와 {fin_word}, 같은 조건으로 총비용을 비교했어요.'
-    has = [sid for sid in ('return', 'takeover') if main.select_one('#' + sid)]
+    # 미리보기의 '고객에게 안 보여요' 줄(pv-off)은 꺼진 칸이라 뺀다
+    has = [sid for sid in ('return', 'takeover')
+           if main.select_one('#' + sid) is not None and 'pv-off' not in (main.select_one('#' + sid).get('class') or [])]
     if not has:
         return
     style = soup.new_tag('style', attrs={'id': 'quick-style'})
