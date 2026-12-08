@@ -1,27 +1,48 @@
+/* 카프리오 영업자 화면 (버셀). 화면은 스트림릿 영업자 화면을 그대로 뜬 것(index.html)이고,
+   여기서는 값과 동작만 붙인다. 계산·고객 화면은 서버(/api/editor)가 스트림릿과 같은 코드로 만든다. */
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id);
   const API = '/api/editor?op=';
-  const ORDER_DEFAULT = ['common', 'installment', 'return', 'takeover', 'rates', 'methods', 'guide', 'outro'];
-  const VIS_KEY = { intro: 'intro', common: 'common', installment: 'installment_condition', return: 'summary_return',
-    takeover: 'summary_takeover', rates: 'rate_table', methods: 'compare', guide: 'guide' };
-  const LABEL = { intro: '인사말', common: '차량 공통 조건', installment: '할부 조건', return: '만기 반납 비교',
-    takeover: '만기 인수 비교', rates: '계산 기준', methods: '이용 방식 비교', guide: '이용 방식 가이드', outro: '담당자 안내' };
-  const MONEY = ['rent_monthly_pay', 'rent_deposit', 'car_price', 'installment_prepaid', 'insurance_annual'];
-  const NUM = ['installment_rate', 'rent_resale_pct', 'installment_resale_pct'];
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const K = (k) => $('.st-key-' + k);
+  const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
+  const toInt = (v) => parseInt(String(v ?? '').replace(/[^0-9-]/g, ''), 10) || 0;
+  const toNum = (v, d = 0) => { const n = parseFloat(String(v ?? '').replace(/[%,\s]/g, '')); return Number.isFinite(n) ? n : d; };
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  const tpl = (id) => { const t = document.getElementById(id); const d = document.createElement('div'); d.innerHTML = t ? t.innerHTML : ''; return d.firstElementChild; };
+  const normMileage = (v) => String(v || '').replace(/\s/g, '').replace(/km$/i, 'km');
 
-  const state = {
-    quote: null, customer_name: '', contact_name: '', contact_phone: '', catalog_url: '',
-    finance_mode: 'rent', lease_tax_included: false, is_corporate: false,
-    installment_prepaid: 0, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
-    insuranceTouched: false, section_order: ORDER_DEFAULT.slice(), visible: {}, view_mode: 'detail',
+  const ORDER = ['common', 'installment', 'return', 'takeover', 'rates', 'methods', 'guide', 'outro'];
+  const LABELS = { common: '차량 공통 조건', installment: '할부 조건', return: '만기 반납 비교', takeover: '만기 인수 비교',
+    rates: '계산 기준', methods: '이용 방식 비교', guide: '이용 방식 가이드', outro: '담당자 안내' };
+  const ROW_KEYS = { intro: 'intro', common: 'common', installment: 'installment_condition', return: 'summary_return',
+    takeover: 'summary_takeover', rates: 'rate_table', methods: 'compare', guide: 'guide' };
+  const GROUPS = { conditions: ['common', 'installment_condition'], summary: ['summary_return', 'summary_takeover'],
+    compare: ['compare_installment', 'compare_rent', 'compare_lease'], guide: ['guide_installment', 'guide_rent', 'guide_lease'] };
+  const DEFAULT_VISIBLE = { intro: true, conditions: true, common: true, installment_condition: true, summary: true,
+    summary_return: true, summary_takeover: true, rate_table: true, compare: true, compare_installment: true,
+    compare_rent: true, compare_lease: false, guide: true, guide_installment: true, guide_rent: true, guide_lease: false, outro: true };
+  const STEPS = [['name', '고객 이름'], ['contact', '담당자'], ['quote', '견적 넣기'], ['send', '저장하고 보내기']];
+  const MONTHS = [24, 36, 48, 60];
+  const MILEAGES = ['1만km', '1.5만km', '2만km', '2.5만km', '3만km', '4만km', '무제한'];
+  const HELP = {
+    catalog_url: "넣으면 고객 화면 차량 카드에 '카탈로그 보기' 버튼이 생겨요. https:// 주소만 돼요.",
+    quick_mileage: '목록에 없으면 칸에 직접 쳐서 넣어요. 예: 2.2만km',
+    'quick-prep-toggle': '선납금을 % 또는 원으로 바꿔 입력해요',
   };
 
-  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
-  const won = (n) => (Number(n) || 0).toLocaleString('ko-KR');
-  const toInt = (v) => parseInt(String(v || '').replace(/[^0-9-]/g, ''), 10) || 0;
-  const toNum = (v) => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; };
-  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  const S = {
+    staff: null, quote: null, raw: '',
+    customer_name: '', contact_name: '', contact_phone: '', catalog_url: '',
+    finance_mode: 'rent', lease_tax_included: false,
+    is_corporate: false, installment_prepaid: 0, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
+    insAuto: null, insTouched: false,
+    quick: { monthly: '', resale: '', months: 60, mileage: '2만km', prepMode: '%', prepValue: '', instPrice: '', finPrice: '' },
+    section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'detail',
+    history: [], savedSig: null, savedCount: 0, pdf: null, pdfImg: null,
+  };
 
   async function call(op, body, method = 'POST') {
     const res = await fetch(API + op, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -32,40 +53,256 @@
     return data;
   }
 
-  /* ---------- 로그인 ---------- */
-  async function boot() {
-    const params = new URLSearchParams(location.search);
-    const ticket = params.get('ticket');
-    try {
-      let data;
-      if (ticket) {
-        history.replaceState(null, '', location.pathname);
-        data = await call('login', { ticket });
-      } else {
-        data = await call('me', null, 'GET');
-      }
-      start(data);
-    } catch (e) {
-      $('gate').hidden = false;
-      if (ticket && e.message) $('gateMsg').textContent = e.message;
-      $('who').querySelector('span').textContent = '로그인 필요';
+  /* ---------- 알림 (스트림릿 토스트 모양) ---------- */
+  function toast(msg, kind) {
+    let box = $('#cf-toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'cf-toasts'; document.body.appendChild(box); }
+    const t = document.createElement('div'); t.className = 'cf-toast' + (kind ? ' ' + kind : ''); t.textContent = msg;
+    box.appendChild(t); setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3600);
+  }
+
+  /* ---------- 테마 ---------- */
+  function applyTheme() {
+    let dark = false; try { dark = localStorage.getItem('caprioTheme') === 'dark'; } catch (_) {}
+    for (const el of [document.documentElement, document.body]) { el.classList.toggle('caprio-dark', dark); el.classList.toggle('caprio-light', !dark); }
+    const b = $('#caprio-theme-toggle'); if (b) b.textContent = dark ? '☀️ 라이트' : '🌙 다크';
+  }
+  function bindTheme() {
+    const b = $('#caprio-theme-toggle');
+    b && b.addEventListener('click', (e) => { e.preventDefault();
+      try { localStorage.setItem('caprioTheme', document.documentElement.classList.contains('caprio-dark') ? 'light' : 'dark'); } catch (_) {}
+      applyTheme(); });
+    applyTheme();
+  }
+
+  /* ---------- 진행 카드·단계 머리 ---------- */
+  const sig = () => [S.quote && S.quote.car_name, S.quote && S.quote.rent_monthly_pay, S.quote && S.quote.months, S.quote && S.quote.mileage,
+    S.finance_mode, S.customer_name, S.contact_name, S.contact_phone].map((x) => String(x ?? '')).join('|');
+  function progress() {
+    const done = { quote: !!S.quote, name: !!S.customer_name.trim(), contact: !!S.contact_phone.trim() && !!S.contact_name.trim(),
+      send: !!S.quote && S.savedSig !== null && S.savedSig === sig() };
+    return { done, changed: S.savedSig !== null && S.savedSig !== sig() };
+  }
+  function heroMessage(done, changed) {
+    const n = Object.values(done).filter(Boolean).length;
+    if (n === 4) return ['완성! 이제 카톡으로 보내면 끝이에요 🎉', "왼쪽 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."];
+    if (changed) return ['수정한 내용이 있어요', '다시 저장하면 바뀐 내용으로 새 링크가 만들어져요.'];
+    if (!done.name) return ['누구에게 보낼 견적인가요?', '고객 이름부터 넣으면 고객 화면이 그 이름으로 인사해요.'];
+    if (!done.contact) return ['좋아요! 담당자만 확인해요', '담당자 번호로 고객 화면의 전화 버튼이 연결돼요.'];
+    if (!done.quote) return ['이제 견적만 붙여넣으면 돼요', '카트너 견적을 붙여넣으면 할부·렌트 비교 계산은 알아서 끝나요.'];
+    return ['거의 다 했어요! 저장만 누르면 돼요', '저장하면 고객에게 보낼 링크와 카톡 문구가 바로 나와요.'];
+  }
+  function renderHero() {
+    const { done, changed } = progress();
+    const n = Object.values(done).filter(Boolean).length; const pct = Math.floor(n / 4 * 100);
+    const [title, hint] = heroMessage(done, changed);
+    const next = (STEPS.find(([k]) => !done[k]) || [])[0];
+    const chips = STEPS.map(([k, label], i) => `<span class="ed-step ${done[k] ? 'done' : (k === next ? 'now' : '')}"><b>${done[k] ? '✓' : i + 1}</b>${label}</span>`).join('');
+    const count = S.savedCount ? `<span class="ed-count">이번에 만든 견적 ${S.savedCount}건</span>` : '';
+    const hero = $('.st-key-ed-hero .ed-hero');
+    if (hero) hero.outerHTML = `<div class="ed-hero"><div class="ed-hero-top"><div><div class="ed-hero-msg">${esc(title)}</div><div class="ed-hero-hint">${esc(hint)}</div></div><div class="ed-hero-pct">${pct}<small>%</small></div></div><div class="ed-bar"><i style="width:${Math.max(pct, 3)}%"></i></div><div class="ed-steps">${chips}${count}</div></div>`;
+    const target = { quote: 'quote', name: 'who', contact: 'who', send: 'send' }[next];
+    const sel = target === 'send' ? '.st-key-ed-send-side' : `.st-key-ed-step-${target}`;
+    let glow = $('#ed-glow'); if (!glow) { glow = document.createElement('style'); glow.id = 'ed-glow'; document.head.appendChild(glow); }
+    glow.textContent = target === 'send'
+      ? 'html body .st-key-ed-save button{animation:edPulse 1.8s infinite!important;border-color:var(--ed-blue)!important}html body .st-key-ed-save button:hover{animation:none!important}'
+      : target ? `${sel}{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}${sel}:hover,${sel}:focus-within{animation-play-state:paused!important}` : '';
+    // 단계 머리
+    head('who', 1, '누구에게 보낼까요', '고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요. 담당자 번호로 전화 버튼이 연결돼요.', done.name && done.contact, done.name && done.contact ? '완료' : '여기부터');
+    head('quote', 2, '견적 넣기', '카트너 렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.', done.quote, done.quote ? '완료' : null);
+    head('cond', 3, '조건 확인', '렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.', done.quote, done.quote ? '계산 반영됨' : null);
+    head('compose', 4, '고객 화면 구성', '⠿를 잡고 끌어 순서를 바꾸고, 스위치로 켜고 꺼요. 오른쪽 미리보기에 바로 보여요.', done.quote, null);
+    const ready = done.name && done.contact && done.quote;
+    const sideHead = $('.st-key-ed-send-side .ed-head');
+    if (sideHead) {
+      const badge = done.send ? '보낼 준비 완료' : (ready ? '저장만 남았어요' : '');
+      sideHead.parentElement.innerHTML = `<div class="ed-head"><span class="ed-num${done.send ? ' done' : ''}">${done.send ? '✓' : '↗'}</span><span class="ed-title" style="font-size:16px">보내기</span>${badge ? `<span class="ed-badge${done.send ? ' done' : ''}">${badge}</span>` : ''}</div><div class="ed-sub" style="margin-left:0">저장하면 고객 링크가 생기고, 노란 버튼으로 카톡 문구를 복사해요.</div>`;
+    }
+  }
+  function head(card, num, title, sub, done, badge) {
+    const h = $(`.st-key-ed-step-${card} .ed-head`); if (!h) return;
+    h.parentElement.innerHTML = `<div class="ed-head"><span class="ed-num${done ? ' done' : ''}">${done ? '✓' : num}</span><span class="ed-title">${esc(title)}</span>${badge ? `<span class="ed-badge${done ? ' done' : ''}">${esc(badge)}</span>` : ''}</div><div class="ed-sub">${esc(sub)}</div>`;
+  }
+
+  /* ---------- 위젯 도우미 ---------- */
+  const inputOf = (k) => { const c = K(k); return c && $('input:not([type=radio]):not([type=checkbox]),textarea', c); };
+  function setVal(k, v) { const el = inputOf(k); if (el) el.value = v ?? ''; }
+
+  // 체크박스: 켜짐 모양은 떠 둔 '법인 고객 여부 켜짐'에서 가져온다
+  let CHECK_ON = null;
+  function setCheck(container, on) {
+    if (!container) return;
+    const box = $('[data-testid=stCheckbox]', container); const label = $('label', box); const mark = label && label.children[1];
+    if (!CHECK_ON) { const t = tpl('t-corp-on'); const m = t && $('label', t).children[1]; CHECK_ON = m ? { cls: m.className, svg: m.innerHTML } : null; }
+    if (!mark) return;
+    if (!mark.dataset.offCls) mark.dataset.offCls = mark.className;
+    box.toggleAttribute('data-selected', on); label.toggleAttribute('data-selected', on);
+    if (on && CHECK_ON) { mark.className = CHECK_ON.cls; mark.innerHTML = CHECK_ON.svg; } else { mark.className = mark.dataset.offCls; mark.innerHTML = ''; }
+    const inp = $('input[type=checkbox]', container); if (inp) inp.checked = on;
+  }
+  function bindCheck(container, onChange) {
+    if (!container) return;
+    $('label', container).addEventListener('click', (e) => { e.preventDefault(); const on = !$('[data-testid=stCheckbox]', container).hasAttribute('data-selected'); setCheck(container, on); onChange(on); });
+  }
+
+  // 숫자칸 −/+
+  function bindNumber(k, step, digits, min, max, onChange) {
+    const c = K(k); if (!c) return; const el = $('input', c);
+    const fmt = (v) => digits ? Number(v).toFixed(digits) : String(Math.round(v));
+    const set = (v) => { if (min != null) v = Math.max(min, v); if (max != null) v = Math.min(max, v); el.value = fmt(v); onChange(Number(fmt(v))); };
+    $('button[aria-label=Decrement]', c).addEventListener('click', (e) => { e.preventDefault(); set(toNum(el.value) - step); });
+    $('button[aria-label=Increment]', c).addEventListener('click', (e) => { e.preventDefault(); set(toNum(el.value) + step); });
+    el.addEventListener('change', () => set(toNum(el.value)));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') set(toNum(el.value)); });
+    el.addEventListener('blur', () => set(toNum(el.value)));
+  }
+
+  // 펼침 칸
+  function bindExpander() {
+    const box = $('[data-testid=stExpander]'); if (!box) return;
+    const det = $('details', box); const sum = $('summary', det); const body = $('[data-testid=stExpanderDetails]', det);
+    const t = tpl('t-expander-open'); const openSum = t && $('summary', t);
+    const closedCls = sum.className; const openCls = openSum ? openSum.className : closedCls;
+    const icon = $('[data-testid=stIconMaterial]', sum);
+    const right = icon ? icon.innerHTML : '';
+    const down = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
+    sum.addEventListener('click', (e) => { e.preventDefault(); const open = !det.open; det.open = open;
+      sum.className = open ? openCls : closedCls; if (icon) icon.innerHTML = open ? down : right; body.toggleAttribute('inert', !open); });
+  }
+
+  // 도움말 말풍선
+  function bindTooltips() {
+    const make = () => tpl('t-tooltip');
+    for (const [k, text] of Object.entries(HELP)) {
+      const c = K(k); if (!c) continue;
+      const target = $('[data-testid=stTooltipHoverTarget], button[aria-label^=Help]', c); if (!target) continue;
+      let tip = null;
+      target.addEventListener('mouseenter', () => { tip = make(); if (!tip) return; $('p', tip).textContent = text;
+        document.body.appendChild(tip); const r = target.getBoundingClientRect(); const w = tip.offsetWidth;
+        tip.style.transform = `translate(${Math.max(8, r.left + r.width / 2 - w / 2)}px, ${r.bottom + 6}px)`; });
+      target.addEventListener('mouseleave', () => { if (tip) tip.remove(); tip = null; });
     }
   }
 
-  function start({ staff, settings }) {
-    $('app').hidden = false;
-    $('who').classList.add('on');
-    $('who').querySelector('span').textContent = `${[staff.name, staff.position].filter(Boolean).join(' ')} · CRM 로그인`;
-    settings = settings || {};
-    state.contact_name = settings.contact_name || [staff.name, staff.position].filter(Boolean).join(' ');
-    state.contact_phone = settings.contact_phone || formatPhone(staff.phone);
-    if (Array.isArray(settings.section_order)) state.section_order = normalizeOrder(settings.section_order);
-    if (settings.visible_sections && typeof settings.visible_sections === 'object') state.visible = { ...settings.visible_sections };
-    if (settings.view_mode === 'quick') state.view_mode = 'quick';
-    $('contact_name').value = state.contact_name;
-    $('contact_phone').value = state.contact_phone;
-    syncViewbar();
-    bind();
+  // 고르기 칸(개월수·약정거리): 스트림릿 펼침 목록 모양
+  let openPop = null;
+  function closePop() { if (openPop) { openPop.remove(); openPop = null; } }
+  function bindSelect(k, options, { free = false, onPick }) {
+    const c = K(k); if (!c) return; const group = $('[role=group]', c); const el = $('input', c);
+    const show = (filter) => {
+      closePop();
+      const pop = tpl('t-select-pop'); if (!pop) return;
+      const box = $('[data-testid=stSelectboxVirtualDropdown]', pop); const list = $('[role=listbox]', box); const proto = $('[role=option]', list);
+      list.innerHTML = '';
+      const opts = options().filter((o) => !filter || String(o).includes(filter));
+      if (free && filter && !opts.map(String).includes(filter)) opts.push(filter);
+      for (const o of opts) {
+        const it = proto.cloneNode(true); for (const a of ['data-selected', 'data-focused', 'data-focus-visible']) it.removeAttribute(a);
+        it.setAttribute('aria-selected', String(String(o) === el.value)); if (String(o) === el.value) it.setAttribute('data-selected', 'true');
+        $('[data-item-hl]', it).textContent = (free && filter === o && !options().map(String).includes(o)) ? `"${o}" 추가` : o;
+        it.addEventListener('mouseenter', () => { $$('[role=option]', list).forEach((x) => x.removeAttribute('data-focused')); it.setAttribute('data-focused', 'true'); });
+        it.addEventListener('mousedown', (e) => { e.preventDefault(); el.value = o; closePop(); onPick(o); el.blur(); });
+        list.appendChild(it);
+      }
+      const r = group.getBoundingClientRect();
+      box.style.transform = `translate(${r.left}px, ${r.bottom + 4}px)`; box.style.left = '0'; box.style.top = '0'; box.style.width = r.width + 'px';
+      box.style.setProperty('--trigger-width', r.width + 'px');
+      document.body.appendChild(pop); openPop = pop;
+    };
+    el.readOnly = !free;
+    let typed = false;
+    el.addEventListener('focus', () => { typed = false; show(''); });
+    el.addEventListener('click', () => { if (!openPop) show(''); });
+    $('button[aria-label=Open]', c).addEventListener('click', (e) => { e.preventDefault(); if (openPop) closePop(); else el.focus(); });
+    if (free) {
+      el.addEventListener('input', () => { typed = true; show(el.value.trim()); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = normMileage(el.value.trim()); if (v) { el.value = v; onPick(v); } closePop(); el.blur(); } });
+    }
+    el.addEventListener('blur', () => { setTimeout(closePop, 120); if (free && typed) { const v = normMileage(el.value.trim()); if (v) onPick(v); } });
+    window.addEventListener('scroll', closePop, true);
+  }
+
+  // 렌트·리스 고르기
+  let RADIO = null;
+  function setFinanceRadio(mode) {
+    const opts = $$('.st-key-finance_mode_choice [data-testid=stRadioOption]');
+    if (opts.length < 2) return;
+    if (!RADIO) {
+      const sel = opts.find((o) => o.hasAttribute('data-selected')) || opts[0]; const other = opts.find((o) => o !== sel);
+      const pick = (o) => { const d = $('.ex50key4', o); return { outer: d.className, inner: d.firstElementChild ? d.firstElementChild.className : '' }; };
+      RADIO = { on: pick(sel), off: pick(other) };
+    }
+    opts.forEach((o, i) => { const on = (i === 1) === (mode === 'lease'); const d = $('.ex50key4', o); const v = on ? RADIO.on : RADIO.off;
+      d.className = v.outer; if (d.firstElementChild) d.firstElementChild.className = v.inner;
+      o.toggleAttribute('data-selected', on); o.parentElement.toggleAttribute('data-selected', on); $('input', o).checked = on; });
+    // 리스일 때만 '자동차세 포함' 칸
+    const anchor = $('.finance-lease-tax-empty, .finance-tax-checkbox-anchor');
+    const col = anchor && anchor.closest('[data-testid=stColumn]');
+    if (col) {
+      if (!col.dataset.rentHtml) col.dataset.rentHtml = col.innerHTML;
+      if (mode === 'lease' && !$('.st-key-lease_tax_included', col)) {
+        const block = tpl('t-lease-tax'); const vb = $('[data-testid=stVerticalBlock]', col);
+        const a = $('.finance-lease-tax-empty', col); if (a) a.className = 'finance-tax-checkbox-anchor';
+        if (block && vb) { vb.appendChild(block); setCheck(block, S.lease_tax_included); bindCheck(block, (on) => { S.lease_tax_included = on; changed(); }); }
+      } else if (mode !== 'lease' && $('.st-key-lease_tax_included', col)) {
+        col.innerHTML = col.dataset.rentHtml;
+      }
+    }
+  }
+
+  /* ---------- 입력 묶기 ---------- */
+  function bindInputs() {
+    for (const k of ['customer_name', 'contact_name', 'contact_phone', 'catalog_url']) {
+      const el = inputOf(k); if (!el) continue;
+      el.addEventListener('input', () => { S[k] = el.value; changed(k !== 'catalog_url' && k !== 'customer_name' ? 'contact' : null); });
+    }
+    const phone = inputOf('contact_phone'); phone && phone.addEventListener('blur', () => { phone.value = S.contact_phone = formatPhone(phone.value); changed('contact'); });
+
+    // 견적 붙여넣기: 붙여넣거나 Ctrl+Enter / 칸을 벗어나면 바로 계산
+    const raw = inputOf('raw_quote_input');
+    raw.addEventListener('input', debounce(() => parseRaw(raw.value), 350));
+    raw.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); parseRaw(raw.value); } });
+
+    // 링크로 다시 불러오기 (Ctrl+Enter)
+    const share = inputOf('share_url_input');
+    share && share.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); loadLink(share.value); } });
+    const loadBtn = $('.st-key-FormSubmitter-share_url_load_form----- button'); loadBtn && loadBtn.addEventListener('click', (e) => { e.preventDefault(); loadLink(share.value); });
+
+    // 사이드바 할부 조건
+    bindCheck(K('is_corporate_checkbox'), (on) => { S.is_corporate = on; changed(); });
+    const prepaid = inputOf('installment_prepaid_input');
+    prepaid.addEventListener('change', () => { S.installment_prepaid = toInt(prepaid.value); prepaid.value = won(S.installment_prepaid); changed(); });
+    const ins = inputOf('insurance_annual_input');
+    ins.addEventListener('change', () => { S.insurance_annual = toInt(ins.value) || 1000000; ins.value = won(S.insurance_annual); S.insTouched = true; changed(); });
+    for (const el of [prepaid, ins]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
+    bindNumber('installment_rate_input', 0.1, 2, null, null, (v) => { S.installment_rate = v; changed(); });
+    bindNumber('installment_resale_pct_input', 1, 0, 0, 100, (v) => { S.installment_resale_pct = v; changed(); });
+
+    // 조건 확인
+    $$('.st-key-finance_mode_choice [data-testid=stRadioOption]').forEach((o, i) => o.addEventListener('click', (e) => { e.preventDefault(); setFinanceMode(i === 1 ? 'lease' : 'rent'); }));
+    bindSelect('quick_months', () => { const l = MONTHS.slice(); if (!l.includes(+S.quick.months)) l.push(+S.quick.months); return l.sort((a, b) => a - b); },
+      { onPick: (v) => { S.quick.months = +v; } });
+    bindSelect('quick_mileage', () => { const l = MILEAGES.slice(); if (S.quick.mileage && !l.includes(S.quick.mileage)) l.push(S.quick.mileage); return l; },
+      { free: true, onPick: (v) => { S.quick.mileage = normMileage(v); } });
+    for (const [k, f] of [['quick_rent_monthly_pay', 'monthly'], ['quick_rent_resale_pct', 'resale'], ['quick_prepayment_value', 'prepValue'],
+      ['quick_installment_car_price', 'instPrice'], ['quick_finance_car_price', 'finPrice']]) {
+      const el = inputOf(k); if (!el) continue;
+      el.addEventListener('input', () => { S.quick[f] = el.value; if (f === 'prepValue') prepHelper(); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyQuick(); } });
+    }
+    $('.st-key-quick-prep-toggle button').addEventListener('click', (e) => { e.preventDefault(); togglePrep(); });
+    $('.st-key-quick-apply button').addEventListener('click', (e) => { e.preventDefault(); applyQuick(); });
+
+    // 보내기
+    $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); save(); });
+    $('.st-key-ed-clear button').addEventListener('click', (e) => { e.preventDefault(); clearHistory(); });
+    const pdfBtn = $('.st-key-ed-pdf button'); pdfBtn && pdfBtn.addEventListener('click', (e) => { e.preventDefault(); makePdf(); });
+    $('.st-key-ed-guide-btn button').addEventListener('click', (e) => { e.preventDefault(); openGuide(); });
+    bindExpander(); bindTooltips();
+    // 사이드바 접기
+    const collapse = $('[data-testid=stSidebarCollapseButton] button');
+    collapse && collapse.addEventListener('click', () => { const sb = $('[data-testid=stSidebar]'); const open = sb.getAttribute('aria-expanded') !== 'false';
+      sb.setAttribute('aria-expanded', String(!open)); document.body.classList.toggle('cf-side-closed', open); });
   }
 
   function formatPhone(v) {
@@ -74,298 +311,548 @@
     if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
     return String(v || '');
   }
-  function normalizeOrder(order) {
-    const out = order.filter((k, i) => ORDER_DEFAULT.includes(k) && order.indexOf(k) === i);
-    return out.concat(ORDER_DEFAULT.filter((k) => !out.includes(k)));
-  }
-  const isOn = (sectionId) => state.visible[VIS_KEY[sectionId]] !== false;
 
-  /* ---------- 입력 ---------- */
-  function bind() {
-    for (const id of ['customer_name', 'contact_name', 'contact_phone', 'catalog_url']) {
-      $(id).addEventListener('input', () => { state[id] = $(id).value; refresh(); if (id.startsWith('contact')) saveSettings(); });
+  /* ---------- 견적 ---------- */
+  let parseSeq = 0;
+  async function parseRaw(text) {
+    const raw = String(text || '').trim();
+    if (raw === S.raw) return;
+    S.raw = raw;
+    if (!raw) return;
+    const seq = ++parseSeq;
+    try {
+      const d = await call('parse', { raw });
+      if (seq !== parseSeq) return;
+      setQuote(d.fields);
+      if (!S.insTouched && d.insurance_default) { S.insurance_annual = d.insurance_default; S.insAuto = d.insurance_default; setVal('insurance_annual_input', won(S.insurance_annual)); }
+      changed();
+    } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
+  }
+  function setQuote(fields) {
+    S.quote = { ...fields };
+    const q = S.quote;
+    q.installment_car_price = q.installment_car_price || q.car_price; q.finance_car_price = q.finance_car_price || q.car_price;
+    S.quick = { monthly: won(q.rent_monthly_pay), resale: String(+q.rent_resale_pct || 58).replace(/\.0+$/, ''), months: +q.months || 60,
+      mileage: normMileage(q.mileage), prepMode: q.rent_deposit ? '원' : '%', prepValue: q.rent_deposit ? won(q.rent_deposit) : '',
+      instPrice: won(q.installment_car_price), finPrice: won(q.finance_car_price) };
+    fillQuick();
+  }
+  function fillQuick() {
+    const q = S.quick;
+    setVal('quick_rent_monthly_pay', q.monthly); setVal('quick_rent_resale_pct', q.resale); setVal('quick_months', q.months);
+    setVal('quick_mileage', q.mileage); setVal('quick_prepayment_value', q.prepValue);
+    setVal('quick_installment_car_price', q.instPrice); setVal('quick_finance_car_price', q.finPrice);
+    prepLabels();
+    const fixed = $('.rent-fixed-resale-value'); if (fixed) fixed.textContent = S.quote ? String(+S.quote.rent_resale_pct || 58).replace(/\.0+$/, '') : '58';
+  }
+  function prepLabels() {
+    const m = S.quick.prepMode;
+    $$('.st-key-quick-prep-toggle p').forEach((p) => { p.textContent = `${m} ⇄`; });
+    const lab = $('.quick-prepayment-label span'); if (lab) lab.textContent = `선납금(${m})`;
+    const el = inputOf('quick_prepayment_value'); if (el) el.placeholder = m === '%' ? '퍼센트 기준으로 입력' : '원 기준으로 입력';
+    prepHelper();
+  }
+  function prepHelper() {
+    const h = $('.quick-prepayment-helper'); if (!h) return;
+    const price = S.quote ? +S.quote.car_price : 0; const v = S.quick.prepValue; let out = '';
+    if (toInt(v) && price) {
+      if (S.quick.prepMode === '%') { const a = Math.floor(price * toNum(v) / 100); out = a ? won(a) + '원' : ''; }
+      else { const p = toInt(v) / price * 100; out = p ? p.toFixed(1) + '%' : ''; }
     }
-    $('contact_phone').addEventListener('blur', () => { $('contact_phone').value = state.contact_phone = formatPhone($('contact_phone').value); refresh(); saveSettings(); });
-    $('raw').addEventListener('input', debounce(parseRaw, 250));
-    for (const id of MONEY) {
-      const el = $(id);
-      el.addEventListener('input', () => { setField(id, toInt(el.value)); if (id === 'insurance_annual') state.insuranceTouched = true; });
-      el.addEventListener('blur', () => { el.value = won(toInt(el.value)); });
-    }
-    for (const id of NUM) $(id).addEventListener('input', () => setField(id, toNum($(id).value)));
-    for (const id of ['months', 'mileage']) $(id).addEventListener('change', () => setField(id, id === 'months' ? toInt($(id).value) : $(id).value));
-    $('is_corporate').addEventListener('change', () => { state.is_corporate = $('is_corporate').checked; refresh(); });
-    $('lease_tax_included').addEventListener('change', () => { state.lease_tax_included = $('lease_tax_included').checked; refresh(); });
-    segment('finSeg', (v) => { state.finance_mode = v; document.querySelector('.lease-only').hidden = v !== 'lease'; refresh(); });
-    segment('modeSeg', (v) => { state.view_mode = v; refresh(); saveSettings(); });
-    $('showReturn').addEventListener('change', () => toggleSection('return', $('showReturn').checked));
-    $('showTakeover').addEventListener('change', () => toggleSection('takeover', $('showTakeover').checked));
-    $('saveBtn').addEventListener('click', save);
-    $('copyBtn').addEventListener('click', copyMessage);
-    $('loadBtn').addEventListener('click', loadLink);
-    fillConditions();
+    h.textContent = out;
+  }
+  function togglePrep() {
+    const price = S.quote ? +S.quote.car_price : 0; const v = S.quick.prepValue;
+    if (price) {
+      if (S.quick.prepMode === '%') { const a = Math.floor(price * toNum(v) / 100); S.quick.prepValue = a ? won(a) : ''; }
+      else { const p = toInt(v) / price * 100; S.quick.prepValue = p ? p.toFixed(1) : ''; }
+    } else S.quick.prepValue = '';
+    S.quick.prepMode = S.quick.prepMode === '%' ? '원' : '%';
+    setVal('quick_prepayment_value', S.quick.prepValue); prepLabels();
+  }
+  function applyQuick() {
+    if (!S.quote) return;
+    const q = S.quote; const k = S.quick;
+    q.rent_monthly_pay = toInt(k.monthly); q.rent_resale_pct = toNum(k.resale, q.rent_resale_pct);
+    q.installment_car_price = toInt(k.instPrice) || q.car_price; q.finance_car_price = toInt(k.finPrice) || q.car_price;
+    q.months = +k.months || q.months; q.mileage = normMileage(k.mileage) || q.mileage;
+    q.rent_deposit = k.prepMode === '%' ? Math.floor(q.finance_car_price * toNum(k.prepValue) / 100) : toInt(k.prepValue);
+    fillQuick(); changed();
+  }
+  function setFinanceMode(mode) {
+    S.finance_mode = mode;
+    const v = S.visible; v.compare = true; v.compare_installment = true; v.guide = true; v.guide_installment = true;
+    v.compare_rent = v.guide_rent = mode !== 'lease'; v.compare_lease = v.guide_lease = mode === 'lease';
+    setFinanceRadio(mode); renderSorter(); changed(); saveSettings();
   }
 
-  function segment(id, onChange) {
-    const box = $(id);
-    box.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      onChange(b.dataset.v);
+  /* ---------- 고객 화면 구성 (스트림릿 부품 그대로) ---------- */
+  const sorter = () => $('#sorter');
+  function sorterItems() {
+    const lease = S.finance_mode === 'lease';
+    return normalizeOrder(S.section_order).map((key) => {
+      const share = ROW_KEYS[key] || null;
+      const it = { key, label: LABELS[key], share_key: share, visible: share ? S.visible[share] !== false : true };
+      if (key === 'methods' || key === 'guide') {
+        const parent = key === 'methods' ? 'compare' : 'guide';
+        it.chips = GROUPS[parent].map((child, i) => ({ share_key: child, label: ['할부', '렌트', '리스'][i], checked: !!S.visible[child], def: i !== 2 || lease }));
+      }
+      return it;
     });
   }
-  function setSegment(id, v) { $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); }
-
-  function setField(id, value) {
-    if (['installment_prepaid', 'installment_rate', 'insurance_annual', 'installment_resale_pct'].includes(id)) state[id] = value;
-    else if (state.quote) state.quote[id] = value;
-    if (id === 'car_price' && state.quote) { state.quote.installment_car_price = value; state.quote.finance_car_price = value; }
-    refresh();
+  function normalizeOrder(order) {
+    const out = (Array.isArray(order) ? order : []).filter((k, i, a) => k in LABELS && a.indexOf(k) === i);
+    return out.concat(ORDER.filter((k) => !out.includes(k)));
   }
-
-  function fillConditions() {
-    const q = state.quote || {};
-    $('rent_monthly_pay').value = q.rent_monthly_pay ? won(q.rent_monthly_pay) : '';
-    $('rent_deposit').value = won(q.rent_deposit || 0);
-    $('car_price').value = q.car_price ? won(q.car_price) : '';
-    $('rent_resale_pct').value = q.rent_resale_pct ?? '';
-    if (q.months) $('months').value = String(q.months);
-    if (q.mileage) {
-      const m = $('mileage'); const val = String(q.mileage);
-      if (![...m.options].some((o) => o.value === val)) m.add(new Option(val, val));
-      m.value = val;
+  function renderSorter() { const f = sorter(); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'streamlit:render', args: { items: sorterItems() } }, '*'); }
+  function compareWarning() {
+    const n = ['compare_installment', 'compare_rent', 'compare_lease'].filter((k) => S.visible[k]).length;
+    let w = $('#cf-compare-warn');
+    const need = S.visible.compare !== false && n < 2;
+    if (need && !w) {
+      w = document.createElement('div'); w.id = 'cf-compare-warn'; w.className = 'cf-alert';
+      w.textContent = '이용 방식 비교는 2개 이상 골라 주세요. 저장할 때 할부·렌트로 맞춰져요.';
+      const box = K('ed-section-sorter'); box && box.after(w);
+    } else if (!need && w) w.remove();
+  }
+  window.addEventListener('message', (e) => {
+    const d = e.data || {}; const f = sorter();
+    if (!d.isStreamlitMessage || !f || e.source !== f.contentWindow) return;
+    if (d.type === 'streamlit:componentReady') renderSorter();
+    else if (d.type === 'streamlit:setFrameHeight') { f.style.height = d.height + 'px'; f.setAttribute('height', d.height); }
+    else if (d.type === 'streamlit:setComponentValue') {
+      const v = d.value || {};
+      S.section_order = normalizeOrder(v.order);
+      for (const [k, on] of Object.entries(v.visible || {})) if (k in DEFAULT_VISIBLE) S.visible[k] = !!on;
+      for (const [parent, kids] of Object.entries(GROUPS)) if (parent === 'conditions' || parent === 'summary') S.visible[parent] = kids.some((c) => S.visible[c]);
+      syncViewBar(); compareWarning(); changed(); saveSettings();
     }
-    $('installment_rate').value = state.installment_rate;
-    $('installment_prepaid').value = won(state.installment_prepaid);
-    $('insurance_annual').value = won(state.insurance_annual);
-    $('installment_resale_pct').value = state.installment_resale_pct;
-    $('is_corporate').checked = !!state.is_corporate;
-    $('lease_tax_included').checked = !!state.lease_tax_included;
-    setSegment('finSeg', state.finance_mode);
-    document.querySelector('.lease-only').hidden = state.finance_mode !== 'lease';
-  }
-
-  async function parseRaw() {
-    const raw = $('raw').value.trim();
-    $('parseErr').hidden = true;
-    if (!raw) return;
-    try {
-      const data = await call('parse', { raw });
-      state.quote = data.fields;
-      if (!state.insuranceTouched && data.insurance_default) state.insurance_annual = data.insurance_default;
-      fillConditions();
-      showParsed();
-      refresh();
-    } catch (e) {
-      $('parseErr').textContent = e.message; $('parseErr').hidden = false;
-    }
-  }
-
-  function showParsed() {
-    const q = state.quote; const box = $('parsed');
-    if (!q) { box.hidden = true; return; }
-    box.innerHTML = '';
-    const b = document.createElement('b'); b.textContent = q.car_name || '차량명 없음';
-    const s = document.createElement('span');
-    s.textContent = `${won(q.car_price)}원 · ${q.months}개월 · ${q.mileage} · 월 ${won(q.rent_monthly_pay)}원`;
-    box.append(b, s); box.hidden = false;
-  }
+  });
 
   /* ---------- 미리보기 ---------- */
-  function payload(forPreview) {
-    const visible = { ...state.visible };
-    if (forPreview) Object.keys(VIS_KEY).forEach((k) => { visible[VIS_KEY[k]] = true; });
+  function payload() {
+    const vis = { ...S.visible };
     return {
-      ...(state.quote || {}),
-      customer_name: state.customer_name, contact_name: state.contact_name, contact_phone: state.contact_phone,
-      catalog_url: state.catalog_url, finance_mode: state.finance_mode, lease_tax_included: state.lease_tax_included,
-      is_corporate: state.is_corporate, installment_prepaid: state.installment_prepaid, installment_rate: state.installment_rate,
-      insurance_annual: state.insurance_annual, installment_resale_pct: state.installment_resale_pct,
-      section_order: state.section_order, visible_sections: visible, view_mode: state.view_mode,
+      ...(S.quote || {}), customer_name: S.customer_name, contact_name: S.contact_name, contact_phone: S.contact_phone,
+      catalog_url: S.catalog_url, finance_mode: S.finance_mode, lease_tax_included: S.lease_tax_included,
+      is_corporate: S.is_corporate, installment_prepaid: S.installment_prepaid, installment_rate: S.installment_rate,
+      insurance_annual: S.insurance_annual, installment_resale_pct: S.installment_resale_pct,
+      section_order: normalizeOrder(S.section_order), visible_sections: vis, view_mode: S.view_mode,
     };
   }
-
-  let previewSeq = 0;
+  const DEMO = { car_name: '기아 카니발 가솔린 1.6 터보 하이브리드 2WD 7인승 노블레스', car_option: '-', car_price: 47810000, months: 60,
+    mileage: '2만Km', rent_monthly_pay: 600930, rent_deposit: 0, cc_text: '1598', cc_raw_text: '1598cc', fuel_text: '하이브리드',
+    passenger_count: 7, car_shape: '일반', rent_resale_pct: 58 };
+  let pvSeq = 0;
   const renderPreview = debounce(async () => {
-    if (!state.quote) return;
-    const seq = ++previewSeq;
+    const seq = ++pvSeq;
+    const p = payload(); if (!S.quote) Object.assign(p, DEMO, { ...p, ...DEMO });
     try {
-      const data = await call('preview', { payload: payload(true) });
-      if (seq !== previewSeq) return;
-      const frame = $('pv');
-      const keep = frame.contentWindow ? frame.contentWindow.scrollY : 0;
-      frame.onload = () => { decorate(frame); frame.contentWindow.scrollTo(0, keep); };
-      frame.srcdoc = data.html;
-      $('empty').hidden = true;
-    } catch (e) { if (e.status === 401) location.reload(); }
-  }, 300);
+      const d = await call('preview', { payload: p });
+      if (seq !== pvSeq) return;
+      const f = $('#pv');
+      f.onload = () => decorate(f);
+      f.srcdoc = d.html;
+    } catch (e) { if (e.status === 401) relogin(); }
+  }, 250);
 
-  function refresh() {
-    $('saveBtn').disabled = !state.quote;
-    $('sent').hidden = true;
-    renderPreview();
+  function changed() {
+    renderHero(); updateSendSide(); renderPreview();
   }
 
-  /* ---------- 미리보기 위 편집: 손잡이·스위치 ---------- */
+  /* 미리보기 위 편집: 손잡이를 잡으면 모든 칸이 제목 줄로 줄어들고, 인사말도 숨길 수 있다 */
   const EDIT_CSS = `
-  .motion-ready .section,.motion-ready .reveal-result{opacity:1!important;transform:none!important}
-  .motion-ready .head h2 .ln>span{transform:none!important}
-  section.section{position:relative}
-  .cf-tools{position:absolute;top:12px;right:10px;display:flex;align-items:center;gap:6px;z-index:6}
-  .intro .cf-tools{top:12px;right:12px}
-  .cf-handle{width:30px;height:30px;border-radius:9px;border:1px solid #d7deeb;background:#fff;color:#6b7a99;display:grid;place-items:center;cursor:grab;touch-action:none;font-size:15px;line-height:1;user-select:none}
-  .cf-handle:hover{background:#eef3ff;color:#2453d6;border-color:#b9c8ee}
-  .cf-sw{width:38px;height:22px;border-radius:99px;background:#2453d6;position:relative;cursor:pointer;border:0;padding:0;flex:none;transition:background .15s}
-  .cf-sw:after{content:"";position:absolute;top:3px;left:19px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-  .cf-off .cf-sw{background:#c2cad9}.cf-off .cf-sw:after{left:3px}
-  .cf-off{opacity:.62;background:repeating-linear-gradient(-45deg,#fff,#fff 8px,#f3f5f9 8px,#f3f5f9 16px)!important}
-  .cf-off>*:not(.head):not(.cf-tools):not(.cf-off-badge){display:none!important}
-  .cf-off .head{margin-bottom:0}
-  .intro.cf-off{padding:16px 20px!important;background:#e9edf5!important;opacity:1;color:#5b6b8c;border-radius:0 0 18px 18px}
-  .intro.cf-off>*:not(.cf-tools):not(.cf-off-badge){display:none!important}
-  .intro.cf-off .cf-off-badge{margin:0;font-size:12.5px}
-  .cf-off-badge{display:none;font-size:11px;font-weight:800;color:#7a879f;margin-top:6px}
-  .cf-off .cf-off-badge{display:block}
-  .cf-collapse main>section.section{padding-top:14px!important;padding-bottom:14px!important;margin:8px 0!important}
-  .cf-collapse main>section.section>*:not(.head):not(.cf-tools){display:none!important}
-  .cf-collapse main>section.section .head{margin-bottom:0!important}
-  .cf-collapse main>section.intro{display:none!important}
-  .cf-drag{box-shadow:0 14px 30px #1543a740!important;outline:2px solid #2453d6;transform:scale(1.02);z-index:20;background:#fff!important;opacity:1!important}
-  .cf-collapse .cf-drag .cf-handle{cursor:grabbing}
-  `;
-
+  body.cf-collapse main>section.section{padding-top:14px!important;padding-bottom:14px!important;margin:8px 0!important}
+  body.cf-collapse main>section.section>*:not(.head):not(.pv-grip):not(.pv-sw){display:none!important}
+  body.cf-collapse main>section.section .head{margin-bottom:0!important}
+  body.cf-collapse main>section.intro{display:none!important}
+  .cf-drag{box-shadow:0 14px 30px #1543a740!important;outline:2px solid #2563eb;z-index:20;background:#fff!important;opacity:1!important}
+  .pv-grip{touch-action:none}
+  .intro .pv-sw.cf-intro-sw{top:12px;right:132px;opacity:1}
+  .intro.cf-intro-off{padding:14px 18px!important;min-height:0!important;background:#e9edf5!important}
+  .intro.cf-intro-off>*:not(.pv-sw):not(.cf-intro-badge):not(.pv-replay){display:none!important}
+  .intro .cf-intro-badge{display:none}
+  .intro.cf-intro-off .cf-intro-badge{display:block;font-size:13px;font-weight:800;color:#8a97b2;text-decoration:line-through}
+  .intro.cf-intro-off .pv-replay{display:none}`;
   function decorate(frame) {
-    const doc = frame.contentDocument; if (!doc) return;
-    const opening = doc.getElementById('comparisonOpening'); if (opening) opening.remove();
-    const style = doc.createElement('style'); style.textContent = EDIT_CSS; doc.head.appendChild(style);
-    const main = doc.querySelector('main');
-    if (!main) return;
-    for (const sec of main.querySelectorAll(':scope > section.section')) {
-      const id = sec.id; if (!id || !(id in LABEL)) continue;
-      const tools = doc.createElement('div'); tools.className = 'cf-tools';
-      if (id !== 'intro') {
-        const h = doc.createElement('span'); h.className = 'cf-handle'; h.textContent = '⠿'; h.title = '잡고 끌어서 순서 바꾸기';
-        h.addEventListener('pointerdown', (e) => startDrag(e, sec, frame));
-        tools.appendChild(h);
+    const doc = frame.contentDocument; const win = frame.contentWindow; if (!doc) return;
+    const st = doc.createElement('style'); st.textContent = EDIT_CSS; doc.head.appendChild(st);
+    const ready = () => {
+      // 인사말 켜고 끄기
+      const intro = doc.getElementById('intro');
+      if (intro && !$('.cf-intro-sw', intro)) {
+        const sw = doc.createElement('button'); sw.className = 'pv-sw cf-intro-sw' + (S.visible.intro === false ? ' off' : ''); sw.title = '인사말 보이기/숨기기';
+        const badge = doc.createElement('b'); badge.className = 'cf-intro-badge'; badge.textContent = '인사말 · 고객에게 안 보여요';
+        intro.classList.toggle('cf-intro-off', S.visible.intro === false);
+        sw.addEventListener('click', (e) => { e.stopPropagation(); S.visible.intro = S.visible.intro === false; sw.classList.toggle('off', S.visible.intro === false);
+          intro.classList.toggle('cf-intro-off', S.visible.intro === false); saveSettings(); renderHero(); updateSendSide(); });
+        intro.append(badge, sw);
       }
-      if (VIS_KEY[id]) {
-        const sw = doc.createElement('button'); sw.className = 'cf-sw'; sw.title = '고객에게 보이기/숨기기';
-        sw.addEventListener('click', () => toggleSection(id, !isOn(id)));
-        tools.appendChild(sw);
-        const badge = doc.createElement('div'); badge.className = 'cf-off-badge';
-        badge.textContent = id === 'intro' ? '인사말 · 고객에게 안 보여요' : '고객에게 안 보여요';
-        (id === 'intro' ? sec : (sec.querySelector('.head > div') || sec.querySelector('.head') || sec)).appendChild(badge);
-      }
-      sec.appendChild(tools);
-    }
-    applyLayout(frame);
+      // 손잡이: 잡으면 줄어들고, 놓으면 펼쳐진다
+      $$('.pv-grip', doc).forEach((g) => {
+        if (g.dataset.cf) return; g.dataset.cf = '1';
+        const sec = g.closest('.section');
+        g.addEventListener('mousedown', (e) => { e.stopImmediatePropagation(); }, true);
+        g.addEventListener('pointerdown', (e) => startDrag(e, sec, frame));
+      });
+    };
+    if (doc.readyState === 'complete') setTimeout(ready, 0); else win.addEventListener('load', () => setTimeout(ready, 0));
   }
-
-  function applyLayout(frame) {
-    const doc = frame.contentDocument; const main = doc && doc.querySelector('main'); if (!main) return;
-    for (const id of Object.keys(VIS_KEY)) { const s = doc.getElementById(id); if (s) s.classList.toggle('cf-off', !isOn(id)); }
-    let n = 0;
-    for (const sec of main.querySelectorAll(':scope > section.section')) {
-      const step = sec.querySelector('.head .step');
-      if (step && !sec.classList.contains('cf-off')) step.textContent = String(++n).padStart(2, '0');
-    }
-  }
-
-  function toggleSection(id, on) {
-    state.visible[VIS_KEY[id]] = on;
-    if (id === 'return' && !on && state.visible.summary_takeover === false) { state.visible.summary_takeover = true; toast('반납·인수 비교 중 하나는 켜 둬야 해요'); }
-    if (id === 'takeover' && !on && state.visible.summary_return === false) { state.visible.summary_return = true; toast('반납·인수 비교 중 하나는 켜 둬야 해요'); }
-    syncViewbar();
-    applyLayout($('pv'));
-    $('sent').hidden = true;
-    saveSettings();
-  }
-
-  function syncViewbar() {
-    $('showReturn').checked = state.visible.summary_return !== false;
-    $('showTakeover').checked = state.visible.summary_takeover !== false;
-    setSegment('modeSeg', state.view_mode);
-  }
-
-  /* 잡으면 모든 섹션이 제목 줄로 줄어들고, 놓으면 다시 펼쳐진다 (미리보기 화면 안에서 스크롤) */
   function startDrag(e, sec, frame) {
-    e.preventDefault();
-    const doc = frame.contentDocument; const win = frame.contentWindow; const main = doc.querySelector('main');
+    e.preventDefault(); sec.draggable = false;
+    const doc = frame.contentDocument; const win = frame.contentWindow; const main = sec.parentElement;
     const before = sec.getBoundingClientRect().top;
     doc.body.classList.add('cf-collapse'); sec.classList.add('cf-drag');
     win.scrollBy(0, sec.getBoundingClientRect().top - before);
     let lastY = e.clientY; let raf = 0;
+    const movable = () => $$(':scope > .section[id]:not(#intro)', main);
     const reorder = (y) => {
-      const others = [...main.querySelectorAll(':scope > section.section')].filter((s) => s !== sec && s.id && s.id !== 'intro' && s.id in LABEL);
+      const others = movable().filter((s) => s !== sec);
       const target = others.find((s) => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
       if (target) { if (sec.nextElementSibling !== target) main.insertBefore(sec, target); }
       else { const last = others[others.length - 1]; if (last && last.nextElementSibling !== sec) last.after(sec); }
     };
-    const autoscroll = () => {
-      const edge = 70; const h = win.innerHeight;
-      let dy = 0;
-      if (lastY < edge) dy = -Math.ceil((edge - lastY) / 5);
-      else if (lastY > h - edge) dy = Math.ceil((lastY - h + edge) / 5);
-      if (dy) { win.scrollBy(0, dy); reorder(lastY); }
-      raf = requestAnimationFrame(autoscroll);
-    };
-    raf = requestAnimationFrame(autoscroll);
-    // 섹션을 옮기면 포인터 캡처가 풀리므로, 미리보기 문서와 바깥 화면 양쪽에서 움직임을 받는다
+    const auto = () => { const edge = 70, h = win.innerHeight; let dy = 0;
+      if (lastY < edge) dy = -Math.ceil((edge - lastY) / 5); else if (lastY > h - edge) dy = Math.ceil((lastY - h + edge) / 5);
+      if (dy) { win.scrollBy(0, dy); reorder(lastY); } raf = requestAnimationFrame(auto); };
+    raf = requestAnimationFrame(auto);
     const move = (ev) => { lastY = ev.clientY; reorder(ev.clientY); };
-    const outerMove = (ev) => { const r = frame.getBoundingClientRect(); move({ clientY: ev.clientY - r.top }); };
+    const outer = (ev) => { const r = frame.getBoundingClientRect(); move({ clientY: ev.clientY - r.top }); };
     const up = () => {
       cancelAnimationFrame(raf);
       doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up);
-      window.removeEventListener('pointermove', outerMove); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointermove', outer); window.removeEventListener('pointerup', up);
       const top = sec.getBoundingClientRect().top;
       doc.body.classList.remove('cf-collapse'); sec.classList.remove('cf-drag');
       win.scrollBy(0, sec.getBoundingClientRect().top - top);
-      state.section_order = normalizeOrder([...main.querySelectorAll(':scope > section.section')].map((s) => s.id).filter((id) => ORDER_DEFAULT.includes(id)));
-      applyLayout(frame);
-      $('sent').hidden = true;
-      saveSettings();
+      const order = movable().map((s) => s.id).filter((id) => id in LABELS);
+      S.section_order = normalizeOrder(order);
+      renderSorter(); changed(); saveSettings();
     };
     doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
-    window.addEventListener('pointermove', outerMove); window.addEventListener('pointerup', up);
+    window.addEventListener('pointermove', outer); window.addEventListener('pointerup', up);
   }
 
-  /* ---------- 저장·설정 ---------- */
-  const saveSettings = debounce(() => {
-    call('settings', { section_order: state.section_order, visible_sections: state.visible, contact_name: state.contact_name,
-      contact_phone: state.contact_phone, view_mode: state.view_mode }).catch(() => {});
-  }, 800);
+  /* 미리보기 위 줄: 꼼꼼한/바쁜 고객용 · 만기 반납/인수 */
+  function buildViewBar() {
+    const guide = tpl('t-dlg-guide'); if (!guide) return;
+    const seg = $('.st-key-sg_kind', guide); const pills = $('.st-key-sg_cat_c', guide);
+    const bar = document.createElement('div'); bar.id = 'cf-viewbar';
+    const a = seg.cloneNode(true); a.className = a.className.replace('st-key-sg_kind', 'st-key-cf-view');
+    const segBtns = $$('button', a); const segProto = segBtns[0];
+    segBtns.forEach((b) => b.remove());
+    const segBox = segProto.parentElement || $('[data-testid=stButtonGroup] > div', a);
+    const host = $$('[data-testid=stButtonGroup] > div', a)[0];
+    [['detail', '🔍', '꼼꼼한 고객용'], ['quick', '⚡', '바쁜 고객용']].forEach(([v, ico, label]) => {
+      const b = segProto.cloneNode(true); b.dataset.v = v; $('[data-testid=stIconEmoji]', b).textContent = ico; $('p', b).textContent = label;
+      b.addEventListener('click', () => { S.view_mode = v; syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
+    });
+    const p = pills.cloneNode(true); p.className = p.className.replace('st-key-sg_cat_c', 'st-key-cf-ends');
+    const pHost = $$('[data-testid=stButtonGroup] > div', p)[0]; const pProto = $('button', pHost); $$('button', pHost).forEach((b) => b.remove());
+    [['summary_return', '만기 반납 비교'], ['summary_takeover', '만기 인수 비교']].forEach(([k, label]) => {
+      const b = pProto.cloneNode(true); b.dataset.k = k; $('p', b).textContent = label;
+      b.addEventListener('click', () => {
+        const other = k === 'summary_return' ? 'summary_takeover' : 'summary_return';
+        S.visible[k] = S.visible[k] === false;
+        if (!S.visible[k] && S.visible[other] === false) { S.visible[other] = true; toast('반납·인수 비교 중 하나는 켜 둬야 해요'); }
+        S.visible.summary = S.visible.summary_return !== false || S.visible.summary_takeover !== false;
+        syncViewBar(); renderSorter(); changed(); saveSettings();
+      });
+      pHost.appendChild(b);
+    });
+    for (const el of [a, p]) { const lab = $('[data-testid=stWidgetLabel]', el); if (lab) lab.remove(); }
+    bar.append(a, p);
+    const pv = K('customer-preview'); pv && pv.parentElement.insertBefore(bar, pv);
+    syncViewBar();
+  }
+  function syncViewBar() {
+    $$('#cf-viewbar .st-key-cf-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === S.view_mode)));
+    $$('#cf-viewbar .st-key-cf-ends button').forEach((b) => b.setAttribute('aria-checked', String(S.visible[b.dataset.k] !== false)));
+  }
 
-  let lastMessage = '';
-  async function save() {
-    const btn = $('saveBtn'); btn.disabled = true; btn.textContent = '저장 중…';
+  /* ---------- 보내기: PDF · 저장 · 이력 ---------- */
+  let SIDE_SAVED = null;
+  function sideParts() {
+    if (SIDE_SAVED) return SIDE_SAVED;
+    const t = tpl('t-side-saved');
+    const pdfRow = $('.st-key-ed-pdf-pv', t).closest('[data-testid=stLayoutWrapper]') || $('.st-key-ed-pdf-pv', t).closest('[data-testid=stHorizontalBlock]');
+    const pdfImg = $('.st-key-ed-pdf-img', t);
+    const hist = $('.st-key-history_0', t).closest('[data-testid=stLayoutWrapper]') || $('.st-key-history_0', t).closest('[data-testid=stHorizontalBlock]');
+    SIDE_SAVED = { pdfRow, pdfImg, hist };
+    return SIDE_SAVED;
+  }
+  function updateSendSide() {
+    const pdf = K('ed-pdf'); if (pdf) pdf.style.display = S.quote ? '' : 'none';
+    const fresh = S.pdf && S.pdf.sig === pdfSig();
+    $$('.cf-pdf-extra').forEach((n) => n.remove());
+    if (fresh && pdf) {
+      const { pdfRow, pdfImg } = sideParts();
+      const row = pdfRow.cloneNode(true); row.classList.add('cf-pdf-extra');
+      const img = pdfImg.cloneNode(true); img.classList.add('cf-pdf-extra');
+      const hint = document.createElement('div'); hint.className = 'cf-pdf-extra cf-pdf-hint';
+      hint.innerHTML = '<span>ⓘ PDF 속 버튼이 안 눌리는 고객도 있어요. 필요하면 링크도 함께 보내 주세요.</span><button type="button">링크 복사</button>';
+      $('button', hint).addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(S.pdf.link || ''); e.target.textContent = '복사됨 ✓'; } catch (_) {} });
+      pdf.after(row, img, hint);
+      $('.st-key-ed-pdf-pv button', row).addEventListener('click', () => showPages('t-dlg-pdf', S.pdf));
+      $('.st-key-ed-pdf-dl button', row).addEventListener('click', () => download(S.pdf.pdf, pdfName(), 'application/pdf'));
+      $('.st-key-ed-pdf-img button', img).addEventListener('click', () => makeImages());
+      if (!S.pdf.link) hint.remove();
+    }
+    renderHistory();
+  }
+  const pdfSig = () => JSON.stringify(payload());
+  function pdfName() {
+    let c = (S.customer_name || '고객').trim() || '고객'; if (!c.endsWith('님')) c += '님';
+    return `${c}_할부${S.finance_mode === 'lease' ? '리스' : '렌트'}_총비용비교_카프리오.pdf`;
+  }
+  function busy(btn, on, text) {
+    if (!btn) return; const p = $('p', btn);
+    if (on) { btn.dataset.label = p.textContent; p.textContent = text; btn.disabled = true; } else { p.textContent = btn.dataset.label || p.textContent; btn.disabled = false; }
+  }
+  async function makePdf() {
+    if (!S.quote) return;
+    const btn = $('.st-key-ed-pdf button'); busy(btn, true, 'PDF 만드는 중…');
     try {
-      const data = await call('save', { payload: payload(false), settings: { section_order: state.section_order, visible_sections: state.visible,
-        contact_name: state.contact_name, contact_phone: state.contact_phone, view_mode: state.view_mode } });
-      $('sentUrl').href = data.url; $('sentUrl').textContent = data.url; $('sent').hidden = false;
-      lastMessage = data.message;
-      await copyMessage();
-    } catch (e) { toast(e.message); }
-    finally { btn.disabled = !state.quote; btn.textContent = '저장하고 링크 만들기'; }
+      let link = '';
+      try { const s = await call('save', { payload: payload(), settings: settingsBody() }); link = s.url; } catch (_) {}
+      const d = await call('pdf', { payload: payload(), link });
+      S.pdf = { sig: pdfSig(), pdf: d.pdf, pages: d.pages, link };
+      updateSendSide();
+    } catch (e) { toast(e.message, 'warn'); }
+    finally { busy(btn, false); }
   }
-  async function copyMessage() {
-    if (!lastMessage) return;
-    try { await navigator.clipboard.writeText(lastMessage); toast('카톡 문구를 복사했어요. 카톡에 붙여넣으세요'); }
-    catch (_) { toast('복사가 막혔어요. 링크를 길게 눌러 복사해 주세요'); }
+  async function makeImages() {
+    const btn = $('.cf-pdf-extra .st-key-ed-pdf-img button'); busy(btn, true, '사진 만드는 중…');
+    try {
+      if (!S.pdfImg || S.pdfImg.sig !== pdfSig()) { const d = await call('pdf', { payload: payload(), image: true }); S.pdfImg = { sig: pdfSig(), pages: d.pages }; }
+      showPages('t-dlg-img', S.pdfImg, true);
+    } catch (e) { toast(e.message, 'warn'); }
+    finally { busy(btn, false); }
+  }
+  function download(b64, name, mime) {
+    const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: mime })); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  async function loadLink() {
-    const v = $('loadCode').value.trim(); if (!v) return;
+  // 대화상자 (스트림릿 모양)
+  function openDialog(id, title) {
+    closeDialog();
+    const d = tpl(id); if (!d) return null;
+    d.id = 'cf-dialog';
+    if (title) { const h = $('h2 p', d); if (h) h.textContent = title; }
+    document.body.appendChild(d); document.body.style.overflow = 'hidden';
+    const close = () => closeDialog();
+    $('button[aria-label=Close]', d).addEventListener('click', close);
+    d.addEventListener('mousedown', (e) => { if (!e.target.closest('section[role=dialog]')) close(); });
+    return d;
+  }
+  function closeDialog() { const d = $('#cf-dialog'); if (d) d.remove(); document.body.style.overflow = ''; }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDialog(); closePop(); } });
+
+  function showPages(id, data, perPage) {
+    const d = openDialog(id); if (!d) return;
+    const imgs = $$('img', d);
+    const cols = imgs.map((im) => im.closest('[data-testid=stColumn]'));
+    const pages = data.pages || [];
+    cols.forEach((col, i) => {
+      if (!col) return;
+      if (i >= pages.length) { col.remove(); return; }
+      const im = $('img', col); im.src = 'data:image/png;base64,' + pages[i]; im.removeAttribute('srcset');
+      const cap = $('[data-testid=stCaptionContainer] p', col); if (cap && !perPage) cap.textContent = `${i + 1} / ${pages.length}장`;
+      if (perPage) {
+        const btn = $('button', col); const name = ['앞장', '뒷장'][i] || `${i + 1}장`;
+        if (btn) { $('p', btn).textContent = `🖼️ ${name} 받기`; btn.addEventListener('click', () => download(pages[i], `${pdfName().replace(/\.pdf$/, '')}_${name}.png`, 'image/png')); }
+      }
+    });
+    if (!perPage) { const dl = $$('button', d).find((b) => /PDF 받기/.test(b.textContent)); dl && dl.addEventListener('click', () => download(data.pdf, pdfName(), 'application/pdf')); }
+  }
+
+  function settingsBody() {
+    return { section_order: normalizeOrder(S.section_order), visible_sections: S.visible, contact_name: S.contact_name,
+      contact_phone: S.contact_phone, view_mode: S.view_mode };
+  }
+  const saveSettings = debounce(() => { call('settings', settingsBody()).catch(() => {}); }, 800);
+
+  async function save() {
+    if (!S.quote) { toast('저장할 견적 데이터가 없습니다.', 'warn'); return; }
+    const btn = $('.st-key-ed-save button'); busy(btn, true, '저장 중…');
+    try {
+      const d = await call('save', { payload: payload(), settings: settingsBody() });
+      const q = S.quote; const short = q.car_name.length > 15 ? q.car_name.slice(0, 15) + '...' : q.car_name;
+      S.history.push({ title: `${short}\n월 ${won(q.rent_monthly_pay)}원｜${q.months}개월｜${q.mileage}`, url: d.url, message: d.message, snap: snapshot() });
+      S.history = S.history.slice(0, 5);
+      S.savedSig = sig(); S.savedCount += 1;
+      changed();
+      if (progress().done.send && Object.values(progress().done).every(Boolean)) confetti();
+    } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
+    finally { busy(btn, false); }
+  }
+  function snapshot() {
+    return JSON.parse(JSON.stringify({ quote: S.quote, raw: inputOf('raw_quote_input').value, quick: S.quick, finance_mode: S.finance_mode,
+      lease_tax_included: S.lease_tax_included, visible: S.visible, section_order: S.section_order, view_mode: S.view_mode }));
+  }
+  function clearHistory() {
+    S.history = []; S.raw = ''; setVal('raw_quote_input', ''); changed();
+  }
+  function renderHistory() {
+    $$('.cf-hist').forEach((n) => n.remove());
+    const cap = [...$$('.st-key-ed-send-side [data-testid=stCaptionContainer]')].find((c) => /저장된 견적이 없습니다/.test(c.textContent));
+    const capBox = cap && cap.closest('[data-testid=stElementContainer]');
+    if (capBox) capBox.style.display = S.history.length ? 'none' : '';
+    if (!S.history.length) return;
+    const { hist } = sideParts();
+    const anchor = capBox || K('ed-clear');
+    S.history.forEach((item, i) => {
+      const row = hist.cloneNode(true); row.classList.add('cf-hist');
+      $$('.st-key-history_0 p', row).forEach((p) => { p.textContent = `견적 ${i + 1}`; });
+      const tip = $('[data-testid=stTooltipHoverTarget]', row); if (tip) tip.title = item.title;
+      $$('.st-key-history_0 button', row).forEach((b) => b.addEventListener('click', () => restore(item.snap)));
+      const slot = $('.snap-iframe', row);
+      if (slot) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cf-kakao'; b.textContent = '카톡 문구 복사';
+        b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(item.message); b.textContent = '복사됨 ✓'; b.classList.add('done'); } catch (_) { toast('복사가 막혔어요. 다시 눌러 주세요', 'warn'); } });
+        slot.replaceWith(b);
+      }
+      anchor.parentElement.insertBefore(row, anchor);
+    });
+  }
+  function restore(s) {
+    if (!s) return;
+    S.quote = s.quote; S.quick = s.quick; S.finance_mode = s.finance_mode; S.lease_tax_included = s.lease_tax_included;
+    S.visible = s.visible; S.section_order = s.section_order; S.view_mode = s.view_mode;
+    S.raw = (s.raw || '').trim(); setVal('raw_quote_input', s.raw || '');
+    fillQuick(); setFinanceRadio(S.finance_mode); renderSorter(); syncViewBar(); changed();
+  }
+  function confetti() {
+    const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:999999';
+    document.body.appendChild(c); const x = c.getContext('2d'); const W = c.width = innerWidth, H = c.height = innerHeight;
+    const col = ['#2563eb', '#60a5fa', '#93c5fd', '#facc15', '#34d399', '#f472b6'];
+    const P = Array.from({ length: 160 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .3, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
+      s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: col[Math.floor(Math.random() * col.length)] }));
+    let t = 0; (function f() { x.clearRect(0, 0, W, H); P.forEach((p) => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - t / 150); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++t < 160) requestAnimationFrame(f); else c.remove(); })();
+  }
+
+  /* ---------- 보냈던 고객 링크로 다시 불러오기 (CRM에서 링크를 넣어 열어도 같은 동작) ---------- */
+  async function loadLink(value) {
+    const v = String(value || '').trim(); if (!v) return;
     try {
       const { payload: p } = await call('load', { q: v });
-      const quoteKeys = ['car_name', 'car_option', 'car_price', 'installment_car_price', 'finance_car_price', 'months', 'mileage',
+      const keys = ['car_name', 'car_option', 'car_price', 'installment_car_price', 'finance_car_price', 'months', 'mileage',
         'rent_monthly_pay', 'rent_deposit', 'cc_text', 'cc_raw_text', 'fuel_text', 'passenger_count', 'car_shape', 'rent_resale_pct'];
-      state.quote = Object.fromEntries(quoteKeys.map((k) => [k, p[k]]));
-      for (const k of ['customer_name', 'catalog_url', 'finance_mode', 'lease_tax_included', 'is_corporate', 'installment_prepaid', 'installment_rate', 'insurance_annual', 'installment_resale_pct']) if (k in p) state[k] = p[k];
-      state.insuranceTouched = true;
-      $('customer_name').value = state.customer_name || ''; $('catalog_url').value = state.catalog_url || '';
-      fillConditions(); showParsed(); refresh();
-      toast('불러왔어요. 고치면 새 링크로 저장돼요');
-    } catch (e) { toast(e.message); }
+      setQuote(Object.fromEntries(keys.map((k) => [k, p[k]])));
+      S.raw = ''; setVal('raw_quote_input', '');
+      S.customer_name = String(p.customer_name || '').trim(); setVal('customer_name', S.customer_name);
+      S.catalog_url = p.catalog_url || ''; setVal('catalog_url', S.catalog_url);
+      S.is_corporate = !!p.is_corporate; setCheck(K('is_corporate_checkbox'), S.is_corporate);
+      S.installment_prepaid = toInt(p.installment_prepaid); setVal('installment_prepaid_input', won(S.installment_prepaid));
+      S.installment_rate = toNum(p.installment_rate, 5.8); setVal('installment_rate_input', S.installment_rate.toFixed(2));
+      S.insurance_annual = toInt(p.insurance_annual) || 1000000; setVal('insurance_annual_input', won(S.insurance_annual)); S.insTouched = true;
+      S.installment_resale_pct = Math.round(toNum(p.installment_resale_pct, 50)); setVal('installment_resale_pct_input', S.installment_resale_pct);
+      S.finance_mode = p.finance_mode === 'lease' ? 'lease' : 'rent'; S.lease_tax_included = !!p.lease_tax_included;
+      // 그 링크를 만들 때의 화면 구성도 그대로
+      if (p.visible_sections && typeof p.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...p.visible_sections };
+      if (Array.isArray(p.section_order)) S.section_order = normalizeOrder(p.section_order);
+      if (p.view_mode) S.view_mode = p.view_mode === 'quick' ? 'quick' : 'detail';
+      setFinanceRadio(S.finance_mode); renderSorter(); syncViewBar(); compareWarning();
+      S.savedSig = null; changed();
+      toast('불러왔어요. 고치고 저장하면 새 링크가 만들어져요');
+    } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
+  }
+
+  /* ---------- 개념·고객 질문 ---------- */
+  let GUIDE = null;
+  async function openGuide() {
+    const ctx = { rate: S.installment_rate, prepaid: S.installment_prepaid, ins: S.insurance_annual, resale: S.installment_resale_pct, corp: S.is_corporate };
+    try { GUIDE = await call('guide', { ctx }); } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); return; }
+    const d = openDialog('t-dlg-guide'); if (!d) return;
+    const g = { kind: 'c', cat: { c: GUIDE.concept_cats[0], q: GUIDE.question_cats[0] }, thread: [], q: '' };
+    const body = $('[data-testid=stVerticalBlock] [data-testid=stVerticalBlock]', d) || $('[data-testid=stVerticalBlock]', d);
+    const seg = $('.st-key-sg_kind', d); const catBox = $('.st-key-sg_cat_c', d); const label = [...$$('.sg-label', d)][0];
+    const labelBox = label && label.closest('[data-testid=stElementContainer]'); const pickBox = $('.st-key-sg_pick_c', d);
+    const pillProto = $('button', pickBox).cloneNode(true); const visibleLabel = $('[data-testid=stSidebar] [data-testid=stWidgetLabel]');
+    const input = $('.st-key-sg_q input', d);
+    const fillPills = (box, items, picked, onPick) => {
+      const host = $$('[data-testid=stButtonGroup] > div', box)[0]; host.innerHTML = '';
+      for (const it of items) { const b = pillProto.cloneNode(true); $('p', b).textContent = it.title || it; b.setAttribute('aria-checked', String(picked === (it.id || it)));
+        b.addEventListener('click', () => onPick(it)); host.appendChild(b); }
+    };
+    const pillGroup = (title, items, onPick) => {
+      const box = pickBox.cloneNode(true); box.classList.add('cf-dyn');
+      const lab = $('[data-testid=stWidgetLabel]', box);
+      if (lab && visibleLabel) { lab.className = visibleLabel.className; lab.removeAttribute('visibility'); $('p', lab).textContent = title; }
+      fillPills(box, items, null, onPick); return box;
+    };
+    const ask = (id, reset) => { const t = reset ? [] : g.thread.filter((x) => x !== id); t.push(id); g.thread = t.slice(-4); draw(); };
+    const draw = () => {
+      $$('.cf-dyn', d).forEach((n) => n.remove());
+      const searching = g.q.trim();
+      for (const el of [seg, catBox, labelBox, pickBox]) if (el) el.style.display = searching ? 'none' : '';
+      if (searching) {
+        const toks = searching.toLowerCase().split(/\s+/).filter(Boolean).map((t) => t.replace(/\s+/g, ''));
+        const hits = GUIDE.cards.filter((c) => toks.every((t) => c.hay.includes(t)));
+        const after = $('.st-key-sg_q', d);
+        if (hits.length) after.after(pillGroup('찾은 질문', hits, (c) => ask(c.id, true)));
+        else { const e = document.createElement('div'); e.className = 'cf-dyn sg-empty'; e.textContent = '찾는 내용이 없어요. 정근님께 질문을 남겨 주세요. 자주 나오는 질문은 카드로 추가돼요.'; after.after(e); }
+      } else {
+        $$('button', seg).forEach((b, i) => b.setAttribute('aria-checked', String((i === 0) === (g.kind === 'c'))));
+        const cats = g.kind === 'c' ? GUIDE.concept_cats : GUIDE.question_cats;
+        fillPills(catBox, cats, g.cat[g.kind], (c) => { g.cat[g.kind] = c; draw(); });
+        const titles = GUIDE.cards.filter((c) => c.tab === g.kind && c.cat === g.cat[g.kind]);
+        fillPills(pickBox, titles, null, (c) => ask(c.id, true));
+      }
+      if (!g.thread.length) return;
+      const wrap = document.createElement('div'); wrap.className = 'cf-dyn';
+      wrap.innerHTML = '<div class="sg-line"></div>' + g.thread.map((id) => { const c = GUIDE.cards.find((x) => x.id === id);
+        return `<div class="sg-me"><span>${esc(c.title)}</span></div>${GUIDE.answers[id] || ''}`; }).join('');
+      body.appendChild(wrap);
+      const last = GUIDE.cards.find((x) => x.id === g.thread[g.thread.length - 1]);
+      const rel = (last.rel || []).map((r) => GUIDE.cards.find((x) => x.id === r)).filter((c) => c && !g.thread.includes(c.id));
+      if (rel.length) body.appendChild(pillGroup('이어서 물어보기', rel, (c) => ask(c.id, false)));
+    };
+    $$('button', seg).forEach((b, i) => b.addEventListener('click', () => { g.kind = i === 0 ? 'c' : 'q'; draw(); }));
+    input.value = ''; input.addEventListener('input', () => { g.q = input.value; draw(); });
+    draw();
+  }
+
+  /* ---------- 로그인 ---------- */
+  function relogin() { showGate('로그인이 끝났어요. CRM에서 견적 비교 버튼을 다시 눌러 주세요.'); }
+  function showGate(msg) {
+    let g = $('#cf-gate');
+    if (!g) { g = document.createElement('div'); g.id = 'cf-gate'; g.innerHTML = '<div><h2>CRM에서 열어 주세요</h2><p></p></div>'; document.body.appendChild(g); }
+    $('p', g).textContent = msg || 'CRM에서 견적 비교 버튼을 누르면 바로 열려요.';
+  }
+  async function boot() {
+    bindTheme();
+    const params = new URLSearchParams(location.search);
+    const ticket = params.get('ticket'); const q = params.get('q');
+    let data;
+    try {
+      if (ticket) { history.replaceState(null, '', location.pathname + (q ? '?q=' + encodeURIComponent(q) : '')); data = await call('login', { ticket }); }
+      else data = await call('me', null, 'GET');
+    } catch (e) { showGate(ticket ? e.message : ''); return; }
+    start(data);
+    if (q) loadLink(q);
+  }
+  function start({ staff, settings }) {
+    S.staff = staff; settings = settings || {};
+    const staffLine = $('.ed-staff'); if (staffLine) staffLine.innerHTML = `<i></i>${esc([staff.name, staff.position].filter(Boolean).join(' '))} · CRM 로그인`;
+    S.contact_name = settings.contact_name || [staff.name, staff.position].filter(Boolean).join(' ');
+    S.contact_phone = formatPhone(settings.contact_phone || staff.phone);
+    if (Array.isArray(settings.section_order)) S.section_order = normalizeOrder(settings.section_order);
+    if (settings.visible_sections && typeof settings.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...settings.visible_sections };
+    if (settings.view_mode === 'quick') S.view_mode = 'quick';
+    // 처음 값 (스트림릿 기본값과 같게)
+    setVal('contact_name', S.contact_name); setVal('contact_phone', S.contact_phone);
+    setCheck(K('is_corporate_checkbox'), false);
+    setVal('installment_prepaid_input', '0'); setVal('installment_rate_input', '5.80'); setVal('insurance_annual_input', won(S.insurance_annual));
+    setVal('installment_resale_pct_input', '50');
+    setVal('quick_months', ''); setVal('quick_mileage', '');
+    setFinanceRadio('rent'); prepLabels();
+    bindInputs(); buildViewBar(); renderSorter(); compareWarning();
+    changed();
   }
 
   boot();

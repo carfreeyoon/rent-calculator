@@ -5,6 +5,10 @@ _cache = {}
 
 
 def vehicle_photo(car_name):
+    return (vehicle_photos_all(car_name) or {}).get("hero")
+
+
+def vehicle_photos_all(car_name):
     key = os.environ.get("RENT_PHOTO_KEY", "")
     name = str(car_name or "").strip()
     if len(key) < 32 or not name:
@@ -23,5 +27,7 @@ def vehicle_photo(car_name):
     hero = data.get("hero")
     if not (isinstance(hero, str) and hero.startswith("data:image/")):
         return None
-    _cache[name] = (time.time() + 3600, hero)
-    return hero
+    gallery = [g for g in (data.get("gallery") or []) if isinstance(g, str) and g.startswith("data:image/")]
+    out = {"hero": hero, "gallery": gallery}
+    _cache[name] = (time.time() + 3600, out)
+    return out
