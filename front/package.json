@@ -1,1 +1,1 @@
-{"name":"carfreeoh-compare-front","private":true,"dependencies":{"@neondatabase/serverless":"^0.10.4"}}
+{"name":"carfreeoh-compare-front","private":true,"dependencies":{"@neondatabase/serverless":"^0.10.4","@sparticuz/chromium":"^158.0.1","puppeteer-core":"^26.0.0"}}

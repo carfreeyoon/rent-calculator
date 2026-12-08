@@ -76,15 +76,22 @@ def render_pdf(payload, for_image, link, staff):
     """총비용 비교서 PDF (스트림릿과 같은 pdf_sheet). 장마다 PNG도 같이 준다."""
     import base64
     try:
-        from pdf_sheet import build_sheet_pdf
+        from pdf_sheet import build_sheet_html
         from customer_v2 import format_phone
         values = quote_core.compute(payload)
         import customer_v2
         values.update(customer_v2.presentation_settings(payload))
         from photos import vehicle_photos_all
         photos = vehicle_photos_all(values["car_name"])
-        pdf = build_sheet_pdf(values, photos=photos, link=None if for_image else link, for_image=for_image,
-                              staff_name=values.get("contact_name", ""), staff_phone=format_phone(values.get("contact_phone", "")))
+        html = build_sheet_html(values, photos=photos or {}, link="" if for_image else (link or ""), for_image=for_image,
+                                staff_name=values.get("contact_name", ""), staff_phone=format_phone(values.get("contact_phone", "")))
+        try:
+            from weasyprint import HTML
+            from pdf_sheet import ROOT
+            pdf = HTML(string=html, base_url=str(ROOT)).write_pdf()
+        except (ImportError, OSError):
+            # 버셀에는 WeasyPrint가 쓰는 글꼴 엔진이 없다 → 같은 HTML을 /api/pdf(크롬)로 찍는다
+            return 200, {"html": html}
     except Exception as exc:  # 서버에 PDF 엔진이 없을 때
         return 503, {"error": "PDF를 만들지 못했어요. 잠시 후 다시 눌러 주세요.", "detail": type(exc).__name__ + ": " + str(exc)[:200]}
     if not pdf:

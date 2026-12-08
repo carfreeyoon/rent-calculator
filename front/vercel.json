@@ -6,6 +6,11 @@
   "api/editor.py": {
    "includeFiles": "api/_core/**",
    "maxDuration": 20
+  },
+  "api/pdf.js": {
+   "includeFiles": "api/_fonts/**",
+   "maxDuration": 30,
+   "memory": 2048
   }
  },
  "redirects": [

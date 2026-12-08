@@ -609,13 +609,23 @@
     if (!btn) return; const p = $('p', btn);
     if (on) { btn.dataset.label = p.textContent; p.textContent = text; btn.disabled = true; } else { p.textContent = btn.dataset.label || p.textContent; btn.disabled = false; }
   }
+  // 서버가 PDF 대신 비교서 HTML을 주면(버셀) 크롬 함수로 찍는다
+  async function pdfCall(body) {
+    const d = await call('pdf', body);
+    if (!d.html) return d;
+    const res = await fetch('/api/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html: d.html, image: !!body.image }) });
+    let out = {}; try { out = await res.json(); } catch (_) {}
+    if (!res.ok) { const e = new Error(out.error || 'PDF를 만들지 못했어요. 잠시 후 다시 눌러 주세요.'); e.status = res.status; throw e; }
+    return out;
+  }
   async function makePdf() {
     if (!S.quote) return;
     const btn = $('.st-key-ed-pdf button'); busy(btn, true, 'PDF 만드는 중…');
     try {
       let link = '';
       try { const s = await call('save', { payload: payload(), settings: settingsBody() }); link = s.url; } catch (_) {}
-      const d = await call('pdf', { payload: payload(), link });
+      const d = await pdfCall({ payload: payload(), link });
       S.pdf = { sig: pdfSig(), pdf: d.pdf, pages: d.pages, link };
       updateSendSide();
     } catch (e) { toast(e.message, 'warn'); }
@@ -624,7 +634,7 @@
   async function makeImages() {
     const btn = $('.cf-pdf-extra .st-key-ed-pdf-img button'); busy(btn, true, '사진 만드는 중…');
     try {
-      if (!S.pdfImg || S.pdfImg.sig !== pdfSig()) { const d = await call('pdf', { payload: payload(), image: true }); S.pdfImg = { sig: pdfSig(), pages: d.pages }; }
+      if (!S.pdfImg || S.pdfImg.sig !== pdfSig()) { const d = await pdfCall({ payload: payload(), image: true }); S.pdfImg = { sig: pdfSig(), pages: d.pages }; }
       showPages('t-dlg-img', S.pdfImg, true);
     } catch (e) { toast(e.message, 'warn'); }
     finally { busy(btn, false); }
