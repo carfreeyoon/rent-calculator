@@ -549,7 +549,7 @@
     });
     const p = pills.cloneNode(true); p.className = p.className.replace('st-key-sg_cat_c', 'st-key-cf-ends');
     const pHost = $$('[data-testid=stButtonGroup] > div', p)[0]; const pProto = $('button', pHost); $$('button', pHost).forEach((b) => b.remove());
-    [['summary_return', '만기 반납 비교'], ['summary_takeover', '만기 인수 비교']].forEach(([k, label]) => {
+    [['summary_return', '만기 시 반납'], ['summary_takeover', '만기 시 인수']].forEach(([k, label]) => {
       const b = pProto.cloneNode(true); b.dataset.k = k; $('p', b).textContent = label;
       b.addEventListener('click', () => {
         const other = k === 'summary_return' ? 'summary_takeover' : 'summary_return';

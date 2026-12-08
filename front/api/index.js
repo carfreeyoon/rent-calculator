@@ -29,20 +29,15 @@ module.exports = async (req, res) => {
   const isClient = url.searchParams.get('view') === 'client' && q;
   const beta = url.searchParams.get('beta');
   if (beta === 'on' || beta === 'off') {
-    // 새 영업자 화면(베타) 켜기/끄기: 이 브라우저에서만. CRM 버튼은 그대로 두고 쿠키로 갈라 보낸다
-    res.setHeader('Set-Cookie', beta === 'on' ? 'cf_beta=1; Path=/; Max-Age=2592000; Secure; SameSite=Lax' : 'cf_beta=; Path=/; Max-Age=0; Secure; SameSite=Lax');
+    // 영업자 화면: 기본은 새 화면(버셀). ?beta=off 를 연 브라우저만 기존 스트림릿 화면으로 돌아간다
+    res.setHeader('Set-Cookie', beta === 'off' ? 'cf_beta=0; Path=/; Max-Age=2592000; Secure; SameSite=Lax' : 'cf_beta=; Path=/; Max-Age=0; Secure; SameSite=Lax');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:-apple-system,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;color:#0b1f4a"><div style="text-align:center"><h2>${beta === 'on' ? '새 영업자 화면(베타)을 켰어요' : '기존 영업자 화면으로 돌아왔어요'}</h2><p style="color:#5b6b8c">이 브라우저에서만 적용돼요. CRM에서 견적 비교 버튼을 다시 눌러 주세요.</p></div></body>`);
-  }
-  if (!isClient && url.searchParams.get('ticket') && /(?:^|;\s*)cf_beta=1/.test(req.headers.cookie || '')) {
-    res.statusCode = 302;
-    res.setHeader('Location', '/editor' + url.search);
-    return res.end();
+    return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:-apple-system,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;color:#0b1f4a"><div style="text-align:center"><h2>${beta === 'off' ? '기존 영업자 화면으로 돌아왔어요' : '새 영업자 화면을 써요'}</h2><p style="color:#5b6b8c">이 브라우저에서만 적용돼요. CRM에서 견적 비교 버튼을 다시 눌러 주세요.</p></div></body>`);
   }
   if (!isClient) {
-    // 고객 링크가 아니면(영업자 화면 등) 지금처럼 Streamlit으로 보낸다
+    const oldScreen = /(?:^|;\s*)cf_beta=0/.test(req.headers.cookie || '');
     res.statusCode = 302;
-    res.setHeader('Location', APP + url.search);
+    res.setHeader('Location', oldScreen ? APP + url.search : '/editor' + url.search);
     return res.end();
   }
   const mode = await financeMode(q);

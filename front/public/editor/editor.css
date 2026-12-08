@@ -37,3 +37,49 @@ html.caprio-dark body div#cf-viewbar div[data-testid=stButtonGroup] button[aria-
 #cf-viewbar [data-testid=stButtonGroup]>div{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;width:auto!important}
 html body div#cf-viewbar div[data-testid=stButtonGroup] button{flex:0 0 auto!important;width:auto!important}
 html body div#cf-viewbar div[data-testid=stButtonGroup] button p,html body div#cf-viewbar div[data-testid=stButtonGroup] button span{background:transparent!important}
+
+/* 입력칸 테두리 한 겹 (스트림릿 PR #31과 같은 규칙) */
+html body [data-testid="stTextInputRootElement"] input,
+html body [data-testid="stTextAreaRootElement"] textarea,
+html body [data-testid="stNumberInputContainer"] input,
+html body [data-testid="stNumberInputContainer"] > div,
+html body div[data-baseweb="input"] > div,
+html body div[data-baseweb="input"] input,
+html body div[data-baseweb="textarea"] > div,
+html body div[data-baseweb="textarea"] textarea {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+}
+html body [data-testid="stTextInputRootElement"],
+html body [data-testid="stTextAreaRootElement"],
+html body [data-testid="stNumberInputContainer"],
+html body div[data-baseweb="input"],
+html body div[data-baseweb="textarea"] {
+    border: 1px solid #94a3b8 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    overflow: hidden;
+}
+html.caprio-dark body [data-testid="stTextInputRootElement"],
+html.caprio-dark body [data-testid="stTextAreaRootElement"],
+html.caprio-dark body [data-testid="stNumberInputContainer"],
+html.caprio-dark body div[data-baseweb="input"],
+html.caprio-dark body div[data-baseweb="textarea"] {
+    border-color: #46566d !important;
+    background-color: #232631 !important;
+}
+html body [data-testid="stTextInputRootElement"]:focus-within,
+html body [data-testid="stTextAreaRootElement"]:focus-within,
+html body [data-testid="stNumberInputContainer"]:focus-within,
+html body div[data-baseweb="input"]:focus-within,
+html body div[data-baseweb="textarea"]:focus-within {
+    border-color: #3b5bdb !important;
+}
+
+
+/* 카톡 문구 복사: 다크 모드에서도 노란 바탕에 검은 글씨 */
+html body button.cf-kakao,html.caprio-dark body button.cf-kakao{background:#fee500!important;border:1px solid #f2d900!important;color:#191919!important;-webkit-text-fill-color:#191919!important}
+html body button.cf-kakao.done,html.caprio-dark body button.cf-kakao.done{background:#dcfce7!important;border-color:#86efac!important}
