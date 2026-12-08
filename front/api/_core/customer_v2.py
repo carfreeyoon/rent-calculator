@@ -1,0 +1,756 @@
+"""Bind the original comparison workbench UI to the existing calculator outputs.
+
+customer_ui contains the unchanged reference HTML, CSS, JS and logo. All numeric
+values are supplied by app.py; this adapter never saves quotes or sends messages.
+"""
+from pathlib import Path
+import base64
+import re
+from copy import deepcopy
+from bs4 import BeautifulSoup
+
+ROOT = Path(__file__).parent / 'customer_ui'
+
+def _won(value):
+    return f'{int(value):,}원'
+
+
+BRANDS = ['현대', '기아', '제네시스', '쉐보레', '르노코리아', '르노', 'KGM', 'KG모빌리티', '쌍용', 'BMW', '벤츠', '메르세데스-벤츠',
+          '아우디', '폭스바겐', '볼보', '테슬라', '토요타', '렉서스', '혼다', '포르쉐', '미니', 'MINI', '랜드로버', '지프', '포드', '링컨', '폴스타', 'BYD']
+SPEC = re.compile(r'^(?:\d+(?:\.\d+)?[LT]?|가솔린|디젤|휘발유|하이브리드|HEV|PHEV|LPG|LPi|LPI|전기|EV|터보|T|2WD|4WD|AWD|FWD|RWD|\d+인승|\d+도어|자동|수동|\(자동\)|\(수동\)|밴|롱레인지|스탠다드)$', re.I)
+
+
+IMPORT_BRANDS = {'BMW', '벤츠', '메르세데스-벤츠', '아우디', '폭스바겐', '볼보', '테슬라', '토요타', '렉서스', '혼다', '포르쉐', '미니', 'MINI',
+                 '랜드로버', '지프', '포드', '링컨', '폴스타', 'BYD', '재규어', '캐딜락', '마세라티', '벤틀리', '롤스로이스', '푸조', '닛산', '인피니티'}
+
+def default_insurance(price, car_name):
+    """사이트 기준 기본 보험료: 국산 차량가 1.5%, 수입 2.3% (만 원 단위 반올림)."""
+    brand = str(car_name or '').split()[0] if str(car_name or '').split() else ''
+    pct = 2.3 if brand in IMPORT_BRANDS else 1.5
+    return int(round(int(price or 0) * pct / 100, -4)), pct
+
+def split_car_name(name):
+    """'기아 카니발 가솔린 1.6 터보 하이브리드 2WD 7인승 노블레스' → 브랜드·차종·사양·트림. 확신이 없으면 원문 그대로."""
+    words = str(name or '').split()
+    if not words:
+        return '', '', '', ''
+    brand = words.pop(0) if words[0] in BRANDS else ''
+    model = []
+    while words and not SPEC.match(words[0]):
+        model.append(words.pop(0))
+    if not model:
+        return brand, ' '.join(words), '', ''
+    tail = []
+    while words and re.match(r'^\(?(?:자동|수동)\)?$', words[-1]):
+        tail.insert(0, words.pop())
+    trim = ''
+    if words and not SPEC.match(words[-1]) and not re.search(r'\d', words[-1]):
+        trim = words.pop()
+    return brand, ' '.join(model), ' '.join(words + tail), trim
+
+def spec_groups(spec):
+    """'가솔린 1.6 터보 하이브리드 2WD 7인승' → ['가솔린 1.6 터보 하이브리드', '2WD', '7인승']"""
+    groups, cur = [], []
+    for w in spec.split():
+        if re.match(r'^(?:2WD|4WD|AWD|FWD|RWD|\d+인승|\d+도어|\(?자동\)?|\(?수동\)?)$', w, re.I):
+            if cur: groups.append(' '.join(cur)); cur = []
+            groups.append(w)
+        else:
+            cur.append(w)
+    if cur: groups.append(' '.join(cur))
+    return groups
+
+def split_options(text):
+    text = str(text or '').strip()
+    if not text or text in ('-', '없음'):
+        return []
+    parts, buf, depth = [], '', 0
+    for ch in text:
+        depth += ch == '('
+        depth -= ch == ')' and depth > 0
+        if ch in ',/+' and depth == 0:
+            parts.append(buf.strip()); buf = ''
+        else:
+            buf += ch
+    parts.append(buf.strip())
+    return [p for p in parts if p]
+
+SHEET_CSS = """
+.cf-sheet-back{position:fixed;inset:0;z-index:2147483000;background:rgba(10,18,40,0);display:flex;align-items:flex-end;justify-content:center;transition:background .25s}
+.cf-sheet-back[hidden]{display:none}
+.cf-sheet-back.on{background:rgba(10,18,40,.45)}
+.cf-sheet{width:min(430px,100vw);background:#fff;border-radius:22px 22px 0 0;padding:22px 22px 18px;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;color:#0f1d3d;box-shadow:0 -10px 30px rgba(10,20,45,.15)}
+.cf-sheet-back.on .cf-sheet{transform:none}
+.cf-top{display:flex;align-items:center;justify-content:space-between}
+.cf-top b{font-size:19px;font-weight:850}
+.cf-x{border:0;background:none;font-size:26px;line-height:1;color:#9aa5bb;cursor:pointer;padding:0 2px}
+.cf-sub{margin:6px 0 16px;font-size:13px;color:#6b7896}
+.cf-f{display:grid;grid-template-columns:1fr auto 88px 34px;align-items:center;gap:8px;padding:9px 0;font-size:14px}
+.cf-f span{font-weight:750;color:#22304f;display:grid;gap:2px}
+.cf-f small{font-size:11px;font-weight:600;color:#8a96ae}
+.cf-f em{font-style:normal;font-size:13px;color:#6b7896;text-align:right}
+html body .cf-sheet .cf-f input,html body .cf-sheet .cf-f b{width:100%!important;box-sizing:border-box!important;border:0!important;border-radius:12px!important;background:#f1f4fa!important;padding:13px 12px!important;font:inherit;font-size:15px!important;font-weight:800!important;color:#0f1d3d!important;-webkit-text-fill-color:#0f1d3d!important;text-align:center!important;box-shadow:none!important;min-height:0!important;height:auto!important}
+html body .cf-sheet .cf-f input:focus{outline:2px solid #2563eb!important;background:#fff!important}
+.cf-f i{font-style:normal;font-size:13px;color:#6b7896}
+html body .cf-sheet .cf-f.off b{color:#a3adc2!important;-webkit-text-fill-color:#a3adc2!important;font-weight:700!important;background:#f6f8fc!important}
+.cf-f.off span{color:#7d89a3}
+.cf-apply{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:#0a245d;color:#fff;font:inherit;font-size:16px;font-weight:850;padding:16px;cursor:pointer}
+.cf-apply:active{transform:scale(.99)}
+"""
+
+FAB_CSS = """
+.fab-contact{position:sticky;bottom:14px;z-index:30;display:flex;align-items:center;gap:10px;margin:0 14px 14px;padding:13px 14px 13px 16px;border-radius:16px;background:#0a245d;color:#fff;text-decoration:none;box-shadow:0 12px 30px rgba(10,36,93,.35);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;animation:fabUp .6s .8s cubic-bezier(.2,.8,.2,1) both;transition:opacity .3s,transform .3s}
+.fab-contact b{font-size:14px;flex:1}
+.fab-contact strong{font-size:12px;background:#2563eb;border-radius:9px;padding:8px 11px}
+.fab-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:fabPing 2s infinite}
+.fab-contact.fixed{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));margin:0}
+.fab-contact.fixed{transition:transform .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),opacity .25s,box-shadow .42s}
+.fab-contact.docking{box-shadow:0 2px 8px rgba(10,36,93,.15)}
+.fab-contact.hide{opacity:0;pointer-events:none}
+@keyframes fabUp{from{opacity:0;transform:translateY(20px)}}
+.fab-contact.fixed{animation:none}
+.fab-dot{animation-iteration-count:3}
+.fab-contact.fixed{transition:transform .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),opacity .35s,box-shadow .42s,translate .5s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1)}
+.fab-contact.pre{opacity:0;translate:0 28px;pointer-events:none}
+.fab-contact.slim{scale:.92;opacity:.92}
+.fab-contact.peak:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:fabRing 1.3s ease-out 2}
+@keyframes fabRing{0%{box-shadow:0 0 0 0 rgba(96,140,255,.6)}100%{box-shadow:0 0 0 16px rgba(96,140,255,0)}}
+@media (prefers-reduced-motion:reduce){.fab-contact.peak:after{animation:none}.fab-contact.pre{translate:none}}
+@keyframes fabPing{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+"""
+
+def esc_name(t):
+    return str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def _num(text):
+    m = re.search(r'\d+(?:\.\d+)?', str(text or '').replace(',', ''))
+    return float(m.group()) if m else None
+
+
+def _mileage_km(text):
+    t = str(text or '').replace(',', '').replace(' ', '')
+    n = _num(t)
+    if n is None:
+        return None
+    return n * 10000 if '만' in t else n
+
+
+def _mark_rate_tables(soup, v):
+    """계산 기준 표에서 이 견적에 해당하는 줄을 초록으로, 잔존가치는 해당 칸을 더 진하게."""
+    for tr in soup.select('#rates tr.selected'):
+        tr['class'] = [c for c in tr.get('class', []) if c != 'selected']
+    blocks = soup.select('#rates details')
+    if len(blocks) < 3:
+        return
+    def pick(tr):
+        tr['class'] = tr.get('class', []) + ['selected']
+    # 1) 잔존가치: 주행거리 줄 + 기간 칸
+    km = _mileage_km(v.get('mileage'))
+    table = blocks[0].select_one('table')
+    if table is not None and km:
+        rows = table.select('tr')
+        head = [_num(th.get_text()) for th in rows[0].select('th')]
+        best = min(rows[1:], key=lambda r: abs((_mileage_km(r.select_one('td').get_text()) or 0) - km))
+        if abs((_mileage_km(best.select_one('td').get_text()) or 0) - km) <= 2500:
+            pick(best)
+            months = _num(v.get('months'))
+            if months in head:
+                cell = best.select('td')[head.index(months)]
+                cell['class'] = cell.get('class', []) + ['pick']
+    # 2) 신용별 할부이자: 입력한 금리가 들어가는 구간
+    rate = _num(v.get('installment_rate'))
+    table = blocks[1].select_one('table')
+    if table is not None and rate is not None:
+        bands = []
+        for tr in table.select('tr')[1:]:
+            nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', tr.select('td')[-1].get_text())]
+            if len(nums) >= 2:
+                bands.append((nums[0], nums[1], tr))
+        if bands:
+            hit = next((b for b in bands if b[0] <= rate <= b[1]), None)
+            if hit is None:
+                hit = min(bands, key=lambda b: min(abs(rate - b[0]), abs(rate - b[1])))
+            pick(hit[2])
+            note = soup.new_tag('p', attrs={'class': 'note'})
+            note.string = f'입력한 할부 금리 {rate:g}% 기준 구간이에요.'
+            table.parent.insert_after(note)
+    # 3) 자동차세(배기량) · 취등록세(차종)
+    tables = blocks[2].select('table')
+    fuel = str(v.get('fuel_text') or '')
+    cc = _num(v.get('cc_raw_text'))
+    ev = ('전기' in fuel) or ('수소' in fuel)
+    if tables:
+        rows = tables[0].select('tr')[1:]
+        target = None
+        if ev:
+            target = next((r for r in rows if '전기' in r.get_text()), None)
+        elif cc:
+            for r in rows:
+                label = r.select_one('td').get_text()
+                limit = _num(label)
+                if limit is None:
+                    continue
+                if '이하' in label and cc <= limit:
+                    target = r; break
+                if '초과' in label and cc > limit:
+                    target = r; break
+        if target is not None:
+            pick(target)
+    if len(tables) > 1:
+        rows = tables[1].select('tr')[1:]
+        seats = _num(v.get('passenger_count')) or 0
+        if ev:
+            key = '전기'
+        elif '하이브리드' in fuel:
+            key = '하이브리드'
+        elif seats >= 9 and '승합' in str(v.get('car_shape') or '') + str(v.get('car_name') or ''):
+            key = '승합'
+        elif cc and cc <= 1000:
+            key = '경차'
+        else:
+            key = '일반'
+        target = next((r for r in rows if key in r.select_one('td').get_text()), None)
+        if target is not None:
+            pick(target)
+
+
+def build_customer_html(*, preview=False, **v):
+    soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
+    def put(selector, value, scope=None):
+        node = (scope or soup).select_one(selector)
+        if node is not None:
+            node.string = str(value)
+    def fragment(node, markup):
+        node.clear()
+        node.append(BeautifulSoup(markup, 'html.parser'))
+    logo = 'data:image/png;base64,' + base64.b64encode((ROOT / 'carfreeoh-logo-transparent.png').read_bytes()).decode()
+    for img in soup.select('img'):
+        img['src'] = logo
+    soup.select_one('link[rel="stylesheet"]').decompose()
+    style = soup.new_tag('style')
+    style.string = (ROOT / 'compare-v2.css').read_text()
+    soup.head.append(style)
+    fab_style = soup.new_tag('style', attrs={'id': 'fab-style'})
+    fab_style.string = FAB_CSS
+    soup.head.append(fab_style)
+    soup.select_one('script[src]').decompose()
+    script = soup.new_tag('script')
+    script.string = (ROOT / 'compare-v2.js').read_text()
+    soup.body.append(script)
+    name = str(v['customer_name'] or '고객')
+    if not name.endswith('님'):
+        name += '님'
+    fin_word = '리스' if v['finance_mode'] == 'lease' else '렌트'
+    try:
+        _months = int(v.get('months') or 0)
+    except Exception:
+        _months = 0
+    put('.eyebrow', f'{_months}개월 총비용 비교' if _months else '총비용 비교')
+    title = soup.select_one('.intro h1')
+    fragment(title, '')
+    # 이름만 칩으로 강조(개인화 신호), 문장은 그대로 읽히게. 움직임은 제목 전체가 한 번 떠오르는 것뿐
+    # 줄 단위 마스크 리빌: 줄마다 보이지 않는 틀 안에서 아래→위로 올라온다(글자 단위는 읽기 어려워 쓰지 않음)
+    line1 = BeautifulSoup(f'<span class="ln"><span><span class="name-chip">{esc_name(name)}</span>을 위해</span></span>', 'html.parser')
+    line2 = BeautifulSoup(f'<span class="ln"><span><em>할부와 {fin_word}를 비교했어요.</em></span></span>', 'html.parser')
+    title.append(line1); title.append(line2)
+    title['class'] = title.get('class', []) + ['title-lines']
+    intro_p = soup.select_one('.intro p')
+    if intro_p is not None:
+        intro_p.decompose()
+    brand, model, spec, trim = split_car_name(v['car_name'])
+    options = split_options(v['car_option'])
+    summary = soup.select_one('.car-summary')
+    esc = lambda t: (str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;'))
+    photo = str(v.get('car_image') or '')
+    parts = []
+    if photo.startswith(('https://', 'data:image/')):
+        parts.append(f'<div class="car-photo"><img src="{esc(photo)}" alt="{esc(model or v["car_name"])} 대표 사진" onerror="this.closest(\'.car-summary\').classList.remove(\'has-photo\');this.parentNode.remove()"></div>')
+    parts.append('<div class="car-id">' + (f'<small>{esc(brand)}</small>' if brand else '') +
+                 f'<b>{esc(model or v["car_name"])}</b>' + (f'<em>{esc(trim)}</em>' if trim else '') + '</div>')
+    if spec:
+        parts.append(f'<span>{esc(" · ".join(spec_groups(spec)))}</span>')
+    if options:
+        parts.append('<div class="car-opts">' + ''.join(f'<i>{esc(o)}</i>' for o in options) + '</div>')
+    parts.append('<strong></strong>')
+    catalog = clean_catalog_url(v.get('catalog_url'))
+    if catalog:
+        parts.append(f'<a class="car-catalog" href="{esc(catalog)}" target="_blank" rel="noopener">카탈로그 보기 <span>↗</span></a>')
+    fragment(summary, ''.join(parts))
+    if len(parts) and photo.startswith(('https://', 'data:image/')):
+        summary['class'] = summary.get('class', []) + ['has-photo']
+    price = _won(v['finance_car_price'])
+    if v['installment_car_price'] != v['finance_car_price']:
+        price = f"할부 {_won(v['installment_car_price'])} · {'리스' if v['finance_mode']=='lease' else '렌트'} {price}"
+    put('.car-summary strong', price)
+    first_fact = soup.select_one('#common .facts small')
+    if first_fact is not None:
+        first_fact.string = '트림'
+    for node, value in zip(soup.select('#common .facts b'), [trim or '-', f"{v['months']}개월", v['mileage'], f"{v.get('fuel_text','')} · {v.get('cc_raw_text','')}"]):
+        node.string = str(value)
+    for node, value in zip(soup.select('#installment .facts b'), ['예' if v.get('is_corporate') else '아니요', _won(v['installment_prepaid']), f"{v['installment_rate']:g}%", _won(v.get('insurance_annual', v['total_ins']*12/v['months'])), f"{v['installment_resale_pct']:g}%", f"{v['rent_resale_pct']:g}%"]):
+        node.string = str(value)
+    _mark_rate_tables(soup, v)
+    lease = v['finance_mode'] == 'lease'
+    finance_name = '리스' if lease else '장기렌트'
+    months = v['months']
+    # These totals match the original calculator, including its integer rounding.
+    inst_take = v['installment_prepaid'] + v['inst_monthly_pay']*months + v['installment_interest'] + v['reg_tax'] + v['total_tax'] + v['total_ins']
+    fin_ret = v['rent_monthly_pay']*months + v['rent_deposit'] + (v['total_ins'] + (0 if v['lease_tax_included'] else v['total_tax']) if lease else 0)
+    inst_ret = inst_take - v['car_sell_value']
+    fin_take = fin_ret + v['rent_takeover_price'] + v['rent_takeover_tax']
+    for section_id, inst, fin in [('return',inst_ret,fin_ret),('takeover',inst_take,fin_take)]:
+        section = soup.select_one('#'+section_id)
+        values = {
+            '선납금': (_won(v['installment_prepaid']),_won(v['rent_deposit'])),
+            '월 납입금선납금 제외': (_won(v['inst_monthly_pay']),_won(v['rent_monthly_pay'])),
+            '할부이자': (_won(v['installment_interest']),'—'),
+            '만기 차량 매각': ('−'+_won(v['car_sell_value']),'—'),
+            '만기 인수금': ('—',_won(v['rent_takeover_price'])),
+            '인수 시 취등록세': ('—',_won(v['rent_takeover_tax'])),
+            '월 평균 환산': (_won(inst/months),_won(fin/months)),
+            '총 투입 비용': (_won(inst),_won(fin)),
+        }
+        for row in section.select('.compare-rows > .row:not(.headings)'):
+            key = row.select_one('span').get_text()
+            for node, value in zip(row.select('b'), values[key]):
+                node.string = value
+        for node, value in zip(section.select('.bundle-values b'), [v['reg_tax'],v['total_tax'],v['total_ins']]):
+            node.string = _won(value)
+        if lease:
+            put('.headings span:last-child','리스',section)
+            bundle = section.select_one('.bundle-included')
+            bundle['class'] = ['bundle-values']
+            bundle.clear()
+            for value in ['월 리스료 포함','월 리스료 포함' if v['lease_tax_included'] else _won(v['total_tax']),_won(v['total_ins'])]:
+                b = soup.new_tag('b'); b.string = value; bundle.append(b)
+            put('.calc-explain', '할부는 월 납입금에 이자·세금·보험료를 더했어요.' + (' 만기 차량 매각 예상액을 뺐어요.' if section_id=='return' else '') + ' 리스는 월 납입금과 별도 보험료·자동차세를 반영했어요.' + (' 만기 인수금과 인수 시 취등록세를 합쳤어요.' if section_id=='takeover' else ''),section)
+            if section_id=='takeover':
+                put('.head p','리스 인수금과 인수 시 세금까지 반영했어요.',section)
+        for node,value in zip(section.select('.amounts b'),[inst,fin]):
+            node.string = _won(value)
+        put('.amounts div:last-child span',finance_name,section)
+        diff = section.select_one('.difference'); diff.clear()
+        if inst == fin:
+            diff.string = '두 방식의 총 투입 비용이 같아요.'
+        else:
+            diff.append(('할부' if inst<fin else finance_name)+'가 ')
+            strong=soup.new_tag('strong'); strong.string=_won(abs(inst-fin)); diff.append(strong); diff.append(' 적게 들어요.')
+    if lease:
+        put('#installment .facts div:last-child small','리스 잔존가치')
+    # Keep the reference cards verbatim; the existing lease option uses its own
+    # checklist in the same reference card markup, never the rent checklist.
+    guide=soup.select_one('#guide')
+    cards=guide.select('article')
+    lease_card=deepcopy(cards[1])
+    put('.tag','일반 번호판으로 이용하기',lease_card)
+    put('h3','리스가 잘 맞는 경우',lease_card)
+    put('p','일반 번호판과 개인 보험요율을 유지하고 싶을 때.',lease_card)
+    for node,text in zip(lease_card.select('ul:not(.cautions) li'),['취등록세 초기 목돈 지출이 부담스러움','하·허·호 대신 일반 번호판을 원함','렌트보다 자차와 유사한 만족감을 원함']): node.string=text
+    for node,text in zip(lease_card.select('.cautions li'),['개인 보험요율을 유지해요.','보험은 직접 가입하고 사고도 직접 처리해요.','자동차세 포함 여부는 견적 조건을 확인해요.','리스도 대출한도에 영향을 줄 수 있어요.']): node.string=text
+    put('.match','일반 번호판을 원하고 개인 보험요율을 유지하고 싶다면 리스가 맞을 수 있어요.',lease_card)
+    guide.append(lease_card)
+    visible=v['visible_sections']
+    for method,card in zip(['installment','rent','lease'],[cards[0],cards[1],lease_card]):
+        if not visible.get('guide_'+method,True): card.decompose()
+    methods=[m for m in ['installment','rent','lease'] if visible.get('compare_'+m,True)]
+    table=soup.select_one('#methods .methods')
+    lease_values=['일반','대출한도 영향','리스사 명의','보험 별도','조건 선택','직접 가입·처리','수리비·감가','O','O','O','납입기간 내','인수·반납 선택']
+    for index,row in enumerate(table.select('.row')):
+        cells=row.find_all(recursive=False)
+        extra=soup.new_tag('span' if index==0 else 'b'); extra.string='리스' if index==0 else lease_values[index-1]
+        all_cells={'installment':deepcopy(cells[1]),'rent':deepcopy(cells[2]),'lease':extra}
+        cells[1].decompose();cells[2].decompose()
+        for method in methods: row.append(all_cells[method])
+        row['style']=f'grid-template-columns:34% repeat({max(1,len(methods))},minmax(0,1fr))'
+    labels={'installment':'할부','rent':'렌트','lease':'리스'}
+    put('#methods h2', '와 '.join(labels[m] for m in methods)+', 무엇이 달라요?')
+    mapping={'intro':'intro','common':'common','installment':'installment_condition','rates':'rate_table','methods':'compare','guide':'guide'}
+    def hide(section_id):
+        node = soup.select_one('#'+section_id)
+        if node is None:
+            return
+        if preview and section_id in SECTION_LABELS:
+            # 미리보기에서는 끈 섹션을 한 줄짜리 접힌 띠로 남겨 바로 다시 켤 수 있게. 고객 링크·PDF에서는 완전히 빠진다
+            band = BeautifulSoup(f'<section class="section pv-off" id="{section_id}"><b>{SECTION_LABELS[section_id]}</b><small>고객에게 안 보여요</small></section>', 'html.parser')
+            node.replace_with(band)
+        else:
+            node.decompose()
+    for section_id,key in mapping.items():
+        if not visible.get(key,True): hide(section_id)
+    for section_id in ['return','takeover']:
+        if not visible.get('summary',True) or not visible.get('summary_'+section_id,True): hide(section_id)
+    if not visible.get('outro',True): soup.select_one('.outro').decompose()
+    settings = presentation_settings(v)
+    outro = soup.select_one('.outro')
+    if outro:
+        outro['id'] = 'outro'
+        contact = outro.select_one('.contact-link')
+        digits = re.sub(r'[^0-9]', '', settings['contact_phone'])
+        if digits:
+            contact['href'] = 'tel:' + ('+' if settings['contact_phone'].strip().startswith('+') else '') + digits
+            put('b', (settings['contact_name'].strip() or '담당자') + '에게 물어보기', contact)
+            put('small', settings['contact_phone'], contact)
+            fab = soup.new_tag('a', attrs={'class': 'fab-contact', 'href': contact['href']})
+            fab.append(BeautifulSoup('<span class="fab-dot"></span><b></b><strong>전화하기</strong>', 'html.parser'))
+            fab.b.string = (settings['contact_name'].strip() or '담당자') + '에게 물어보기'
+            soup.select_one('.app').append(fab)
+        else:
+            contact.decompose()
+    main = soup.select_one('main')
+    step_number = 0
+    for key in settings['section_order']:
+        section = main.select_one('#' + key)
+        if section:
+            main.append(section.extract())
+            step = section.select_one('.step')
+            if step:
+                step_number += 1
+                step.string = f'{step_number:02d}'
+    if str(v.get('view_mode') or '') == 'quick':
+        _apply_quick_view(soup, name, fin_word, _months, main)
+    if preview:
+        frame_style = soup.new_tag('style')
+        frame_style.string = '.app{border:8px solid #243541;border-radius:38px;overflow:hidden;box-shadow:0 18px 45px #142c4930;margin:16px auto;max-width:430px}.brand{padding-top:28px;position:relative}.brand:before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:66px;height:5px;border-radius:10px;background:#243541}body{background:transparent!important}'
+        soup.head.append(frame_style)
+    if preview:
+        soup.select_one('#comparisonOpening').decompose()
+        # 미리보기: 조건을 바꿔 다시 그려져도 보던 위치 그대로. 다시 그릴 때마다 움직임은 끈다.
+        keep = soup.new_tag('script')
+        keep.string = '''window.__noMotion = true; try { if (!window.parent.__cfMotionSeen) { window.parent.__cfMotionSeen = 1; window.__noMotion = false; } } catch (_) {}
+          if (window.__noMotion) document.documentElement.classList.add('no-motion'); (() => { let P; try { P = window.parent; P.__cfPrevScroll = P.__cfPrevScroll || 0; } catch (_) { return; }
+          const restore = () => window.scrollTo(0, P.__cfPrevScroll || 0);
+          document.addEventListener('DOMContentLoaded', restore); window.addEventListener('load', () => { restore(); setTimeout(restore, 60);
+            let t; window.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { P.__cfPrevScroll = window.scrollY; }, 80); }, { passive: true }); }); })();'''
+        soup.head.insert(0, keep)
+        # 미리보기에서 섹션을 잡고 끌어 순서 바꾸기 → 왼쪽 '고객 화면 구성' 목록에 그대로 반영
+        dnd_css = soup.new_tag('style')
+        dnd_css.string = '.pv-grip{position:absolute;top:10px;right:10px;z-index:5;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef3fc;color:#5a6c93;font-size:15px;letter-spacing:-3px;cursor:grab;opacity:.55;transition:opacity .15s}.pv-drag .section{position:relative}.pv-drag .section[id]:not(#intro):hover .pv-grip{opacity:1}.pv-drag .section.pv-moving{opacity:.45}.pv-drag .section.pv-over{box-shadow:0 -3px 0 #2563eb}.pv-sw{position:absolute;top:12px;right:46px;z-index:5;width:36px;height:22px;border-radius:99px;border:0;padding:0;background:#2563eb;cursor:pointer;opacity:.55;transition:opacity .15s,background .2s}.pv-sw:after{content:"";position:absolute;top:3px;left:17px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s cubic-bezier(.2,.8,.2,1)}.pv-sw.off{background:#c3ccdb}.pv-sw.off:after{left:3px}.pv-drag .section[id]:not(#intro):hover .pv-sw{opacity:1}.section.pv-off{display:flex;align-items:center;gap:8px;min-height:46px;padding:12px 90px 12px 17px;background:transparent;border:1.5px dashed #c9d3e4;box-shadow:none}.section.pv-off b{font-size:14px;color:#8a97b2;text-decoration:line-through}.section.pv-off small{font-size:11px;color:#a3aec4}.section.pv-off .pv-sw,.section.pv-off .pv-grip{opacity:1;top:12px}.pv-replay{position:absolute;top:12px;right:12px;z-index:6;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#dbe5fb;font:inherit;font-size:11px;font-weight:800;border-radius:99px;padding:5px 10px;cursor:pointer}.intro{position:relative}'
+        soup.head.append(dnd_css)
+        dnd = soup.new_tag('script')
+        dnd.string = '''window.addEventListener('load', () => { try {
+          const main = document.querySelector('.section[id]').parentElement; document.body.classList.add('pv-drag');
+          const secs = () => [...main.querySelectorAll(':scope > .section[id]:not(#intro)')];
+          let dragEl = null;
+          secs().forEach(sec => {
+            const g = document.createElement('div'); g.className = 'pv-grip'; g.textContent = '⠿'; g.title = '잡고 끌어서 순서 바꾸기'; sec.appendChild(g);
+            // 켜고 끄기: 왼쪽 '고객 화면 구성' 목록의 같은 스위치를 대신 눌러 준다(저장·기억 방식이 같아짐)
+            if (sec.id !== 'outro') { const sw = document.createElement('button'); const off = sec.classList.contains('pv-off');
+              sw.className = 'pv-sw' + (off ? ' off' : ''); sw.title = off ? '고객에게 보이기' : '고객에게 숨기기';
+              sw.addEventListener('click', e => { e.stopPropagation(); const f = sorter(); if (!f) return;
+                const btn = f.contentWindow.document.querySelector('li[data-key="' + sec.id + '"] .sw'); if (btn) { sw.classList.toggle('off'); btn.click(); } });
+              sec.appendChild(sw); }
+            g.addEventListener('mousedown', () => { sec.draggable = true; });
+            sec.addEventListener('dragstart', e => { dragEl = sec; sec.classList.add('pv-moving'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', sec.id); });
+            sec.addEventListener('dragend', () => { sec.draggable = false; sec.classList.remove('pv-moving'); secs().forEach(x => x.classList.remove('pv-over')); });
+            sec.addEventListener('dragover', e => { if (!dragEl || dragEl === sec) return; e.preventDefault(); secs().forEach(x => x.classList.toggle('pv-over', x === sec)); });
+            sec.addEventListener('drop', e => { e.preventDefault(); if (!dragEl || dragEl === sec) return;
+              const list = secs(); const from = list.indexOf(dragEl), to = list.indexOf(sec);
+              main.insertBefore(dragEl, from < to ? sec.nextSibling : sec); sync(); });
+          });
+          function sorter() { return [...parent.document.querySelectorAll('iframe')].find(f => { try { return f.contentDocument.getElementById('list'); } catch (_) { return false; } }); }
+          const intro = document.getElementById('intro');
+          if (intro) { const r = document.createElement('button'); r.className = 'pv-replay'; r.textContent = '▶ 모션 다시 보기';
+            r.addEventListener('click', () => { try { parent.__cfMotionSeen = 0; parent.__cfPrevScroll = 0; } catch (_) {} location.reload(); }); intro.appendChild(r); }
+          function sync() {
+            const order = secs().map(x => x.id);
+            const frame = sorter();
+            if (!frame) return; const w = frame.contentWindow, ul = w.document.getElementById('list');
+            const lis = [...ul.children]; const movable = lis.filter(li => order.includes(li.dataset.key));
+            const sorted = order.map(k => movable.find(li => li.dataset.key === k)).filter(Boolean);
+            let i = 0; const next = lis.map(li => order.includes(li.dataset.key) ? sorted[i++] : li);
+            next.forEach(li => ul.appendChild(li)); if (w.renumber) w.renumber(); if (w.emit) w.emit();
+          }
+        } catch (_) {} });'''
+        soup.body.append(dnd)
+    if not preview:
+        resize = soup.new_tag('script')
+        float_js = soup.new_tag('script')
+        float_js.string = '''(() => { try {
+          const fab = document.querySelector('.fab-contact'); if (!fab) return;
+          const pdoc = window.parent.document; pdoc.querySelectorAll('.caprio-fab-contact').forEach(n => n.remove());
+          const style = pdoc.createElement('style'); style.className = 'caprio-fab-contact';
+          style.textContent = document.getElementById('fab-style').textContent.replaceAll('.fab-contact', '.caprio-fab');
+          const clone = fab.cloneNode(true); clone.className = 'caprio-fab caprio-fab-contact';
+          pdoc.head.appendChild(style); pdoc.body.appendChild(clone); fab.remove();
+          clone.classList.add('fixed', 'pre');
+          const pw = window.parent; let docked = false;
+          // ① 지연 등장: 첫 화면(제목)을 지나 비교 내용을 읽기 시작하면 아래에서 올라온다
+          const hero = document.getElementById('intro');
+          if (hero) new IntersectionObserver(es => { if (!es[0].isIntersecting) clone.classList.remove('pre'); }, { threshold: 0 }).observe(hero);
+          else clone.classList.remove('pre');
+          // ② 스크롤 반응: 내리는 동안은 살짝 작게(표를 덜 가리게), 올리면 원래대로
+          if (pw.__cfFabScroll) pdoc.removeEventListener('scroll', pw.__cfFabScroll, true);
+          let last = 0;
+          pw.__cfFabScroll = e => { const t = e.target, y = t === pdoc ? pw.scrollY : t.scrollTop;
+            if (Math.abs(y - last) < 6) return;
+            clone.classList.toggle('slim', y > last && !docked); last = y; };
+          pdoc.addEventListener('scroll', pw.__cfFabScroll, { capture: true, passive: true });
+          // ③ 결론 구간 1회 강조: '얼마 덜 드는지' 숫자가 다 올라간 순간 빛 테두리가 한 번 퍼진다(피크엔드)
+          const peakAt = document.querySelector('.reveal-result');
+          if (peakAt) new IntersectionObserver((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect();
+            setTimeout(() => { if (docked) return; clone.classList.remove('pre', 'slim'); clone.classList.add('peak'); setTimeout(() => clone.classList.remove('peak'), 2800); }, 900);
+          }, { threshold: .6 }).observe(peakAt);
+          const inline = document.querySelector('.outro .contact-link');
+          // 끝까지 내리면 떠 있던 버튼이 마지막 칸의 버튼 자리로 내려앉듯 합쳐진다(도킹)
+          if (inline) {
+            new IntersectionObserver(es => { const on = es[0].isIntersecting;
+              if (on === docked) return; docked = on;
+              if (on) {
+                const f = window.frameElement.getBoundingClientRect(), t = inline.getBoundingClientRect(), c = clone.getBoundingClientRect();
+                const dy = (f.top + t.top) - c.top, dx = (f.left + t.left + t.width / 2) - (c.left + c.width / 2);
+                clone.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`; clone.style.width = t.width + 'px';
+                clone.classList.add('docking'); clone.classList.remove('slim', 'pre');
+                setTimeout(() => { if (docked) { clone.classList.add('hide'); inline.classList.add('docked'); } }, 380);
+              } else {
+                clone.classList.remove('hide', 'docking'); clone.style.transform = ''; clone.style.width = ''; inline.classList.remove('docked');
+              }
+            }, { threshold: 0.9 }).observe(inline); }
+        } catch (_) {} })();'''
+        soup.body.append(float_js)
+        # .app 의 min-height:100vh 가 프레임 높이를 따라 커져서 높이가 끝없이 늘던 문제를 막는다.
+        resize.string = '''(() => { const app = document.querySelector('.app'); if (app) app.style.minHeight = '0'; const resize = () => { try {
+          const frame = window.frameElement;
+          const height = Math.ceil(document.querySelector('.app').getBoundingClientRect().height + 2);
+          if (frame && frame.style.height !== height + 'px') frame.style.height = height + 'px';
+        } catch (_) {} }; new ResizeObserver(resize).observe(document.querySelector('.app')); resize(); })();'''
+        soup.body.append(resize)
+    # 항목별 (i)·바꿔보기에 쓰는 원래 값 (공식은 app.py와 같음)
+    import json as _json
+    price_i = int(v['installment_car_price'] or v['car_price'])
+    plain_sell = int(price_i * (v['installment_resale_pct'] / 100))
+    ins_default, ins_pct = default_insurance(price_i, v['car_name'])
+    calc_data = {
+        'price': price_i, 'prepaid': int(v['installment_prepaid']), 'rate': float(v['installment_rate']),
+        'ins': int(v.get('insurance_annual', round(v['total_ins'] * 12 / months))), 'resale': float(v['installment_resale_pct']),
+        'months': int(months), 'corp': 0.9 if plain_sell and v['car_sell_value'] < plain_sell else 1.0,
+        'regTax': int(v['reg_tax']), 'totalTax': int(v['total_tax']), 'taxAnnual': int(round(v['total_tax'] * 12 / months, -2)),
+        'rentMonthly': int(v['rent_monthly_pay']), 'rentDeposit': int(v['rent_deposit']), 'lease': bool(lease),
+        'taxIncluded': bool(v['lease_tax_included']), 'takeoverPrice': int(v['rent_takeover_price']), 'takeoverTax': int(v['rent_takeover_tax']),
+        'cc': (str(v.get('cc_raw_text') or '').strip() + 'cc') if str(v.get('cc_raw_text') or '').strip().isdigit() else '',
+        'finWord': '리스' if lease else '렌트', 'finName': finance_name, 'insDefault': ins_default, 'insPct': ins_pct,
+    }
+    for key in ('rate', 'resale'):
+        if float(calc_data[key]).is_integer():
+            calc_data[key] = int(calc_data[key])
+    sheet_style = soup.new_tag('style', attrs={'id': 'sheet-style'})
+    sheet_style.string = SHEET_CSS
+    soup.head.append(sheet_style)
+    calc_script = soup.new_tag('script')
+    calc_script.string = 'window.CALC=' + _json.dumps(calc_data, ensure_ascii=False) + ';\n' + (ROOT / 'info-calc.js').read_text()
+    soup.body.append(calc_script)
+    # 설명 문장은 본문에서 빼고 제목 옆 (i)로 모은다
+    for index, section in enumerate(soup.select('main section.section')):
+        head = section.select_one('.head')
+        title = head.select_one('h2') if head else None
+        if title is None:
+            continue
+        texts = []
+        for node in ([head.select_one('p')] + section.select('.calc-explain, .note, .footnote')):
+            if node is not None:
+                text = node.get_text(' ', strip=True)
+                if text:
+                    texts.append(text)
+                node.decompose()
+        for label in section.select('.table-title'):
+            label.decompose()
+        if not texts or section.get('id') in ('return', 'takeover'):
+            continue
+    outro = soup.select_one('.outro')
+    foot = outro.select_one('.footnote') if outro is not None else None
+    outro_title = outro.select_one('h2') if outro is not None else None
+    if foot is not None:
+        foot.decompose()
+    return str(soup)
+
+QUICK_CSS = """
+.quick{background:linear-gradient(160deg,#eef4ff 0%,#fff 62%);border:1px solid #d9e3f7;border-radius:22px;padding:20px 18px 18px;margin:14px 0;box-shadow:0 10px 28px #1543a714}
+.quick .q-tabs{display:inline-flex;background:#e3eafa;border-radius:99px;padding:3px;margin-bottom:16px}
+.quick .q-tabs button{border:0;background:transparent;border-radius:99px;padding:7px 14px;font:800 12px/1 inherit;color:#4b5f8f;cursor:pointer;font-family:inherit}
+.quick .q-tabs button.on{background:#fff;color:#0a245d;box-shadow:0 1px 4px #0a245d22}
+.quick .q-head{font-size:23px;line-height:1.35;letter-spacing:-.05em;font-weight:850;color:#0a245d;margin:0 0 4px}
+.quick .q-head em{font-style:normal;color:#0043d3}
+.quick .q-sub{font-size:12.5px;color:#5a6c93;margin:0 0 18px}
+.quick .q-bar{margin:0 0 12px}
+.quick .q-bar div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;color:#26407a;margin-bottom:6px}
+.quick .q-bar div b{font-size:16px;color:#0a245d;letter-spacing:-.03em}
+.quick .q-track{height:12px;border-radius:99px;background:#e6ecf7;overflow:hidden}
+.quick .q-fill{height:100%;width:0;border-radius:99px;background:#9db6ec;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.quick .q-bar.win .q-fill{background:linear-gradient(90deg,#1543a7,#3d7bff)}
+.quick .q-bar.win div b{color:#0043d3}
+.quick .q-month{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px dashed #cdd8ee;font-size:12px;color:#4b5f8f;font-weight:700}
+.quick .q-month span{background:#fff;border:1px solid #dbe4f5;border-radius:99px;padding:6px 10px}
+.quick .q-month span b{color:#0a245d}
+.why{margin:14px 0;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.why>summary{list-style:none;cursor:pointer;padding:17px 18px;font-size:14px;font-weight:850;color:#0a245d;display:flex;justify-content:space-between;align-items:center}
+.why>summary::-webkit-details-marker{display:none}
+.why>summary span{font-size:11.5px;font-weight:700;color:#5a6c93;margin-left:auto}
+.why>summary:after{content:'⌄';color:#5f79b3;margin-left:8px}
+.why[open]>summary:after{transform:rotate(180deg)}
+.why>.section{margin:0 10px 10px;box-shadow:none}
+"""
+
+QUICK_JS = r"""(() => {
+  const box = document.getElementById('quick'); if (!box) return;
+  const read = (id) => { const sec = document.getElementById(id); if (!sec) return null;
+    const amounts = [...sec.querySelectorAll('.amounts b')].map(b => parseInt(b.textContent.replace(/[^0-9]/g, ''), 10) || 0);
+    const names = [...sec.querySelectorAll('.amounts span')].map(s => s.textContent.trim());
+    let month = [0, 0];
+    for (const row of sec.querySelectorAll('.row')) { const t = row.querySelector('span'); if (t && t.textContent.includes('월 평균')) month = [...row.querySelectorAll('b')].map(b => parseInt(b.textContent.replace(/[^0-9]/g, ''), 10) || 0); }
+    return amounts.length === 2 ? { a: amounts, n: names, m: month } : null; };
+  const man = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만 원';
+  const manDec = (n) => { const x = Math.round(n / 1000) / 10; return (Number.isInteger(x) ? x : x.toFixed(1)) + '만 원'; };
+  const short = (s) => s.replace('일반 ', '').replace('장기', '');
+  let mode = box.dataset.mode;
+  const draw = () => {
+    const d = read(mode); if (!d) return;
+    const [inst, fin] = d.a; const win = inst <= fin ? 0 : 1; const diff = Math.abs(inst - fin);
+    const names = d.n.map(short);
+    box.querySelector('.q-head').innerHTML = diff < 10000 ? '두 방식이 <em>거의 같아요</em>'
+      : `<em>${names[win]}</em>가 약 ${man(diff)} 덜 들어요`;
+    box.querySelector('.q-sub').textContent = `${box.dataset.months}개월 타고 ${mode === 'return' ? '반납할' : '인수할'} 때 총비용 기준이에요.`;
+    const max = Math.max(inst, fin) || 1;
+    box.querySelectorAll('.q-bar').forEach((bar, i) => {
+      bar.classList.toggle('win', i === win && diff >= 10000);
+      bar.querySelector('span').textContent = names[i]; bar.querySelector('b').textContent = man(d.a[i]);
+      requestAnimationFrame(() => { bar.querySelector('.q-fill').style.width = Math.max(8, d.a[i] / max * 100) + '%'; });
+    });
+    const m = box.querySelector('.q-month');
+    m.innerHTML = '<span>한 달로 치면</span>' + d.m.map((x, i) => `<span>${names[i]} <b>${manDec(x)}</b></span>`).join('');
+  };
+  box.querySelectorAll('.q-tabs button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; box.querySelectorAll('.q-tabs button').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+  for (const id of ['return', 'takeover']) { const sec = document.getElementById(id);
+    if (sec) new MutationObserver(draw).observe(sec, { subtree: true, childList: true, characterData: true }); }
+  draw();
+})();"""
+
+
+def _apply_quick_view(soup, name, fin_word, months, main):
+    """바쁜 고객용: 결과부터. 결과 카드 → 차량 → (접힌) 계산 과정 → 비용 외 차이·가이드·담당자."""
+    title = soup.select_one('.intro h1')
+    if title is not None:
+        title.clear()
+        title.append(BeautifulSoup(f'<span class="ln"><span><span class="name-chip">{esc_name(name)}</span>,</span></span>'
+                                   f'<span class="ln"><span><em>결과부터 보여드릴게요</em></span></span>', 'html.parser'))
+    intro_p = soup.select_one('.intro p')
+    if intro_p is not None:
+        intro_p.string = f'할부와 {fin_word}, 같은 조건으로 총비용을 비교했어요.'
+    has = [sid for sid in ('return', 'takeover') if main.select_one('#' + sid)]
+    if not has:
+        return
+    style = soup.new_tag('style', attrs={'id': 'quick-style'})
+    style.string = QUICK_CSS
+    soup.head.append(style)
+    tabs = ''.join(f'<button data-mode="{sid}" class="{"on" if i == 0 else ""}">{"반납할 때" if sid == "return" else "인수할 때"}</button>'
+                   for i, sid in enumerate(has)) if len(has) > 1 else ''
+    card = BeautifulSoup(
+        f'<section class="quick" id="quick" data-mode="{has[0]}" data-months="{months}">'
+        + (f'<div class="q-tabs">{tabs}</div>' if tabs else '')
+        + '<p class="q-head"></p><p class="q-sub"></p>'
+        + '<div class="q-bar"><div><span></span><b></b></div><div class="q-track"><i class="q-fill"></i></div></div>' * 2
+        + '<div class="q-month"></div></section>', 'html.parser')
+    intro = main.select_one('#intro')
+    if intro is not None:
+        intro.insert_after(card)
+    else:
+        main.insert(0, card)
+    why_ids = [sid for sid in ('installment', 'return', 'takeover', 'rates') if main.select_one('#' + sid)]
+    if why_ids:
+        why = BeautifulSoup('<details class="why"><summary>왜 이렇게 나왔나요? <span>계산 과정 보기</span></summary></details>', 'html.parser').details
+        common = main.select_one('#common')
+        anchor = common if common is not None else main.select_one('#quick')
+        anchor.insert_after(why)
+        for sid in why_ids:
+            why.append(main.select_one('#' + sid).extract())
+    script = soup.new_tag('script')
+    script.string = QUICK_JS
+    soup.body.append(script)
+
+
+def render_customer_v2(*, preview=False, **values):
+    import streamlit as st
+    import streamlit.components.v1 as components
+    if not preview:
+        st.markdown('<style>#caprio-brand-header{display:none!important}.block-container{max-width:470px!important;padding:0!important}iframe{border:0}''html body [data-testid=stMainBlockContainer]{padding-top:0!important;padding-bottom:0!important}''html body [data-testid=stMainBlockContainer] [data-testid=stVerticalBlock]{gap:0!important}''html body [data-testid=stHeader]{display:none!important}''html body,html body [data-testid=stApp],html body [data-testid=stAppViewContainer],html body [data-testid=stMain]{background:#f4f6fa!important}</style>', unsafe_allow_html=True)
+    components.html(build_customer_html(preview=preview, **values), height=850 if preview else 1100, scrolling=True)
+
+
+SECTION_LABELS = {
+    'common': '차량 공통 조건',
+    'installment': '할부 조건', 'return': '만기 반납 비교',
+    'takeover': '만기 인수 비교', 'rates': '계산 기준',
+    'methods': '이용 방식 비교', 'guide': '이용 방식 가이드', 'outro': '담당자 안내',
+}
+
+def normalize_order(order):
+    result = []
+    for key in order if isinstance(order, list) else []:
+        if key in SECTION_LABELS and key not in result:
+            result.append(key)
+    return result + [key for key in SECTION_LABELS if key not in result]
+
+def format_phone(value):
+    """CRM 번호(01012345678)를 010-1234-5678처럼 읽기 쉽게. 모르는 형식은 그대로 둔다."""
+    raw = str(value or '').strip()
+    d = re.sub(r'[^0-9]', '', raw)
+    if not d or raw.startswith('+'):
+        return raw
+    if d.startswith('02') and len(d) in (9, 10):
+        return f'02-{d[2:-4]}-{d[-4:]}'
+    if len(d) == 11:
+        return f'{d[:3]}-{d[3:7]}-{d[7:]}'
+    if len(d) == 10:
+        return f'{d[:3]}-{d[3:6]}-{d[6:]}'
+    if len(d) == 8 and d[:2] in ('15', '16', '18'):
+        return f'{d[:4]}-{d[4:]}'
+    return raw
+
+
+def presentation_settings(data):
+    return {
+        'section_order': normalize_order(data.get('section_order')),
+        'contact_name': str(data.get('contact_name', '윤정근 팀장') or ''),
+        'contact_phone': format_phone(data.get('contact_phone', '010-6625-5828')),
+        'catalog_url': clean_catalog_url(data.get('catalog_url', '')),
+        'view_mode': 'quick' if data.get('view_mode') == 'quick' else 'detail',
+    }
+
+
+def clean_catalog_url(value):
+    value = str(value or '').strip()
+    return value if re.match(r'^https://[^\s"<>]{4,500}$', value) else ''
+
+def render_contact_settings():
+    import streamlit as st
+    name_col, phone_col = st.columns(2, gap="small")
+    name_col.text_input('담당자 이름·직급', key='contact_name')
+    phone_col.text_input('담당자 연락처', key='contact_phone', placeholder='010-1234-5678')
+    if st.session_state.get('contact_phone') == '010-6625-5828' and st.session_state.get('contact_name') == '윤정근 팀장':
+        st.caption('지금은 기본값(윤정근 팀장)이에요. 본인 이름과 번호로 바꾸면 고객 전화가 바로 와요.')
+    else:
+        st.caption('이 번호로 고객 화면의 전화 버튼이 연결돼요. 비우면 버튼을 숨겨요.')
+
+
+def render_presentation_settings():
+    import streamlit as st
+    with st.expander('화면 순서 · 담당자 설정'):
+        st.text_input('담당자 이름·직급', key='contact_name')
+        st.text_input('담당자 연락처', key='contact_phone', placeholder='010-1234-5678')
+        st.caption('입력한 연락처로 전화 버튼이 연결돼요. 번호를 비우면 전화 버튼을 숨겨요.')
+        st.caption('위·아래 버튼으로 순서를 바꿔요. 숨긴 항목도 순서는 유지돼요.')
+        def move(key, delta):
+            order = normalize_order(st.session_state.section_order)
+            index = order.index(key)
+            target = index + delta
+            if 0 <= target < len(order):
+                order[index], order[target] = order[target], order[index]
+                st.session_state.section_order = order
+        order = normalize_order(st.session_state.section_order)
+        for index, key in enumerate(order):
+            label, up, down = st.columns([5, 1, 1])
+            label.write(f'{index+1}. {SECTION_LABELS[key]}')
+            up.button('↑', key='move_up_'+key, disabled=index==0,
+                      on_click=move, args=(key,-1), help='위로 이동')
+            down.button('↓', key='move_down_'+key, disabled=index==len(order)-1,
+                        on_click=move, args=(key,1), help='아래로 이동')

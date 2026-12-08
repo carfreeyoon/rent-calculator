@@ -1,4 +1,33 @@
-{"functions":{"api/index.js":{"includeFiles":"api/page.html"}},
- "redirects":[{"source":"/test","destination":"https://test-carfreeoh.streamlit.app/","permanent":false},
-              {"source":"/test/","destination":"https://test-carfreeoh.streamlit.app/","permanent":false}],
- "rewrites":[{"source":"/","destination":"/api/index"}]}
+{
+ "functions": {
+  "api/index.js": {
+   "includeFiles": "api/page.html"
+  },
+  "api/editor.py": {
+   "includeFiles": "api/_core/**",
+   "maxDuration": 20
+  }
+ },
+ "redirects": [
+  {
+   "source": "/test",
+   "destination": "https://test-carfreeoh.streamlit.app/",
+   "permanent": false
+  },
+  {
+   "source": "/test/",
+   "destination": "https://test-carfreeoh.streamlit.app/",
+   "permanent": false
+  }
+ ],
+ "rewrites": [
+  {
+   "source": "/",
+   "destination": "/api/index"
+  },
+  {
+   "source": "/editor",
+   "destination": "/editor/index.html"
+  }
+ ]
+}

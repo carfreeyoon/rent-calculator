@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>견적 비교 · 영업자 화면 (베타)</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/editor/editor.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/editor/logo.png" alt="CARFREEOH"><span>견적 비교</span><em>베타</em></div>
+  <div class="who" id="who"><i></i><span>로그인 확인 중…</span></div>
+</header>
+
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <h1>CRM에서 들어와 주세요</h1>
+    <p id="gateMsg">CRM 상단의 견적 비교 버튼을 누르면 바로 열려요.</p>
+  </div>
+</div>
+
+<main class="layout" id="app" hidden>
+  <section class="work">
+    <div class="card" id="stepWho">
+      <div class="card-h"><b>1</b><div><h2>누구에게 보낼까요</h2><p>고객 이름으로 고객 화면이 인사해요.</p></div></div>
+      <label class="f"><span>고객 이름</span><input id="customer_name" placeholder="예: 홍길동" autocomplete="off"></label>
+      <div class="row2">
+        <label class="f"><span>담당자 이름·직급</span><input id="contact_name"></label>
+        <label class="f"><span>담당자 연락처</span><input id="contact_phone" inputmode="tel"></label>
+      </div>
+    </div>
+
+    <div class="card" id="stepQuote">
+      <div class="card-h"><b>2</b><div><h2>견적 넣기</h2><p>카트너 견적을 그대로 붙여넣으면 바로 계산돼요.</p></div>
+        <a class="ghost" href="https://cartner.kr/W/LeaseRent/Estimate?type=%EB%A6%AC%EC%8A%A4%EB%A0%8C%ED%8A%B8" target="_blank" rel="noopener">카트너에서 견적 뽑기 ↗</a></div>
+      <textarea id="raw" rows="5" placeholder="카트너 견적 화면 전체를 복사해서 붙여넣기 (Ctrl+V)"></textarea>
+      <div class="parsed" id="parsed" hidden></div>
+      <p class="err" id="parseErr" hidden></p>
+      <details class="more"><summary>카탈로그 링크 · 보냈던 링크 다시 불러오기</summary>
+        <label class="f"><span>카탈로그 링크 (선택)</span><input id="catalog_url" placeholder="카트너 견적 화면 '카탈로그' 주소"></label>
+        <div class="row-load"><input id="loadCode" placeholder="보냈던 고객 링크 붙여넣기"><button class="ghost" id="loadBtn">불러오기</button></div>
+      </details>
+    </div>
+
+    <div class="card" id="stepCond">
+      <div class="card-h"><b>3</b><div><h2>조건 확인</h2><p>견적과 다르면 여기서 바로 고쳐요.</p></div></div>
+      <div class="seg" id="finSeg"><button data-v="rent" class="on">렌트</button><button data-v="lease">리스</button></div>
+      <label class="check lease-only" hidden><input type="checkbox" id="lease_tax_included"> 자동차세 리스료 포함</label>
+      <div class="grid3">
+        <label class="f"><span>월 납입금</span><input id="rent_monthly_pay" inputmode="numeric" data-money></label>
+        <label class="f"><span>기간</span><select id="months"><option>24</option><option>36</option><option>48</option><option selected>60</option></select></label>
+        <label class="f"><span>약정거리</span><select id="mileage"><option>1만Km</option><option>1.5만Km</option><option selected>2만Km</option><option>3만Km</option><option>무제한</option></select></label>
+        <label class="f"><span>선납·보증금</span><input id="rent_deposit" inputmode="numeric" data-money></label>
+        <label class="f"><span>렌트 잔존가치 %</span><input id="rent_resale_pct" inputmode="decimal"></label>
+        <label class="f"><span>차량가</span><input id="car_price" inputmode="numeric" data-money></label>
+      </div>
+      <h3 class="sub">할부 조건</h3>
+      <div class="grid3">
+        <label class="f"><span>할부 금리 %</span><input id="installment_rate" inputmode="decimal"></label>
+        <label class="f"><span>할부 선납금</span><input id="installment_prepaid" inputmode="numeric" data-money></label>
+        <label class="f"><span>연 보험료</span><input id="insurance_annual" inputmode="numeric" data-money></label>
+        <label class="f"><span>할부 잔존가치 %</span><input id="installment_resale_pct" inputmode="decimal"></label>
+        <label class="check"><input type="checkbox" id="is_corporate"> 법인 고객</label>
+      </div>
+    </div>
+
+    <div class="card send" id="stepSend">
+      <div class="card-h"><b>4</b><div><h2>보내기</h2><p>저장하면 고객 링크가 생기고, 카톡 문구를 복사해요.</p></div></div>
+      <button class="primary" id="saveBtn" disabled>저장하고 링크 만들기</button>
+      <div class="sent" id="sent" hidden>
+        <a id="sentUrl" target="_blank" rel="noopener"></a>
+        <button class="kakao" id="copyBtn">카톡 문구 복사</button>
+      </div>
+      <p class="hint">PDF·사진 받기는 다음 단계에서 이 화면에 붙어요. 지금은 기존 화면에서 받아 주세요.</p>
+    </div>
+  </section>
+
+  <aside class="preview">
+    <div class="viewbar">
+      <div class="seg small" id="modeSeg"><button data-v="detail" class="on">꼼꼼한 고객용</button><button data-v="quick">바쁜 고객용</button></div>
+      <div class="chips"><label><input type="checkbox" id="showReturn" checked> 반납 비교</label><label><input type="checkbox" id="showTakeover" checked> 인수 비교</label></div>
+    </div>
+    <div class="phone"><div class="screen" id="screen"><iframe id="pv" title="고객 화면 미리보기"></iframe><div class="empty" id="empty">견적을 넣으면<br>고객 화면이 여기에 보여요</div></div></div>
+    <p class="pv-tip">⠿ 손잡이를 잡고 끌면 순서가 바뀌어요 · 스위치로 고객에게 보일지 정해요</p>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/editor/editor.js"></script>
+</body>
+</html>
