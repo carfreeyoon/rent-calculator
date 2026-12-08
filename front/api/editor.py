@@ -43,6 +43,35 @@ def render_preview(payload):
     return customer_v2.build_customer_html(preview=True, car_image=hero, **values)
 
 
+# 스트림릿 고객 화면(app.py IS_CLIENT_VIEW)이 링크에 값이 없을 때 쓰는 기본값과 똑같이
+CLIENT_DEFAULTS = {
+    "car_name": "기아 카니발 가솔린 1.6 터보 하이브리드 2WD 7인승 노블레스", "car_option": "-", "car_price": 47810000,
+    "months": 60, "mileage": "2만Km", "rent_monthly_pay": 600930, "rent_deposit": 0, "cc_text": "1600CC이하",
+    "cc_raw_text": "1598cc", "fuel_text": "휘발유/전기", "passenger_count": 7, "car_shape": "하이브리드",
+    "installment_resale_pct": 50, "rent_resale_pct": 58, "installment_rate": 5.0, "insurance_annual": 1000000,
+    "installment_prepaid": 0, "is_corporate": False, "finance_mode": "rent", "lease_tax_included": False,
+}
+
+
+def render_client(shared):
+    """고객 링크 화면. 스트림릿 고객 화면과 같은 값으로 같은 HTML을 만든다(전화 버튼만 이 문서 안에 띄움)."""
+    import customer_v2
+    from photos import vehicle_photo
+    q = {**CLIENT_DEFAULTS, **{k: v for k, v in (shared or {}).items() if v is not None}}
+    q["car_price"] = int(q["car_price"])
+    q.setdefault("installment_car_price", q["car_price"])
+    q.setdefault("finance_car_price", q["car_price"])
+    q["installment_resale_pct"] = int(q["installment_resale_pct"])
+    q["rent_resale_pct"] = float(q["rent_resale_pct"])
+    q["customer_name"] = str((shared or {}).get("customer_name", "") or "").strip()
+    values = quote_core.compute(q)
+    values.update(customer_v2.presentation_settings(shared or {}))
+    html = customer_v2.build_customer_html(preview=False, car_image=vehicle_photo(values["car_name"]), **values)
+    return (html.replace("const pdoc = window.parent.document;", "const pdoc = document;", 1)
+                .replace("const pw = window.parent;", "const pw = window;", 1)
+                .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1))
+
+
 def guide_data(ctx):
     """개념·고객 질문: 카드 목록과 이 견적 기준 답변."""
     import sales_guide as sg
@@ -135,6 +164,27 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         op = parse_qs(urlparse(self.path).query).get("op", [""])[0]
+        if op == "client":
+            # 고객 링크 화면 (로그인 없음). 못 찾거나 못 읽으면 스트림릿 고객 화면으로 넘긴다
+            qs = parse_qs(urlparse(self.path).query)
+            value = (qs.get("q", [""])[0] or "").strip()
+            fallback = os.environ.get("STREAMLIT_BASE", "https://carfreeoh-rentcalculator.streamlit.app").rstrip("/")
+            try:
+                from share_store import ShareStore, decode_share
+                shared = decode_share(value, ShareStore(os.environ.get("NEON_DATABASE_URL", "")))
+                html = render_client(shared)
+            except Exception:
+                from urllib.parse import quote
+                self.send_response(302)
+                self.send_header("Location", f"{fallback}/?view=client&q={quote(value)}&embed=true")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(html.encode("utf-8"))
+            return
         if op == "health":
             info = {}
             try:
