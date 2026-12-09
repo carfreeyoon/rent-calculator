@@ -615,6 +615,9 @@ QUICK_CSS = """
 .q-flip.peek .q-inner{animation:qPeek 1.1s cubic-bezier(.3,.1,.2,1) .2s 1}
 @keyframes qPeek{0%,100%{transform:none}45%{transform:perspective(1600px) rotateY(-16deg)}}
 .q-src{display:none}
+.q-try{margin:12px auto 0;display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:none;padding:4px 6px;font:800 12.5px/1.2 inherit;font-family:inherit;color:#1543a7;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.q-back .q-try-btn{margin-top:14px;width:100%;border:1px solid #cfdcf5;border-radius:12px;height:44px;background:#fff;color:#1543a7;font:850 13.5px/1 inherit;font-family:inherit;cursor:pointer}
+.q-flip .custom-flag{margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){.q-flip .q-inner{transition:none!important;transform:none!important}.q-flip.peek .q-inner{animation:none}}
 """
 
@@ -707,14 +710,18 @@ def _apply_quick_view(soup, name, fin_word, months, main):
         '<div class="q-flip q-deck" id="quick-flip"><div class="q-inner">'
         f'<section class="quick q-face q-front" id="quick" data-mode="{has[0]}" data-months="{months}">'
         + (f'<div class="q-tabs">{tabs}</div>' if tabs else '')
+        + '<div class="custom-flag" hidden><span>직접 입력한 숫자로 계산 중이에요</span><button type="button" class="try-reset">원래대로</button></div>'
         + '<p class="q-head"></p><p class="q-sub"></p>'
         + '<div class="q-bar"><div><span></span><b></b></div><div class="q-track"><i class="q-fill"></i></div></div>' * 2
         + '<div class="q-month"></div>'
         + '<button type="button" class="q-cta" data-flip="back"><i>↻</i>뒤집어서 숫자로 확인하기</button>'
+        + '<button type="button" class="q-try try-open">금리·보험료 바꿔 보기</button>'
         + '<span class="q-corner"></span></section>'
         + '<div class="q-face q-back" aria-label="계산표">'
         + '<div class="q-back-head"><b id="quick-back-title"></b><span>계산표</span></div>'
+        + '<div class="custom-flag" hidden><span>직접 입력한 숫자로 계산 중이에요</span><button type="button" class="try-reset">원래대로</button></div>'
         + '<div id="quick-back-body"></div>'
+        + '<button type="button" class="q-try-btn try-open">금리·보험료 직접 입력하기</button>'
         + '<button type="button" class="q-cta" data-flip="front"><i>↺</i>결과로 돌아가기</button>'
         + '</div></div></div>', 'html.parser')
     intro = main.select_one('#intro')
