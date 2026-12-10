@@ -69,7 +69,10 @@ def render_client(shared):
     html = customer_v2.build_customer_html(preview=False, car_image=vehicle_photo(values["car_name"]), **values)
     return (html.replace("const pdoc = window.parent.document;", "const pdoc = document;", 1)
                 .replace("const pw = window.parent;", "const pw = window;", 1)
-                .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1))
+                .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1)
+                # 스트림릿용 '프레임 높이를 내용만큼 늘리기'를 끈다. 앞문(page.html)의 프레임은 화면 크기로 고정이고
+                # 안에서 스크롤해야 하는데, 늘어나면 바깥이 스크롤을 막고 있어서 02 아래가 잘려 보인다.
+                .replace("const frame = window.frameElement;\n          const height", "const frame = null;\n          const height", 1))
 
 
 def guide_data(ctx):
@@ -98,7 +101,10 @@ def render_customer(payload):
     # 떠 있는 전화 버튼을 영업자 화면이 아니라 미리보기 폰 화면 안에 띄운다
     return (html.replace("const pdoc = window.parent.document;", "const pdoc = document;", 1)
                 .replace("const pw = window.parent;", "const pw = window;", 1)
-                .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1))
+                .replace("window.frameElement.getBoundingClientRect()", "({top: 0, left: 0})", 1)
+                # 스트림릿용 '프레임 높이를 내용만큼 늘리기'를 끈다. 앞문(page.html)의 프레임은 화면 크기로 고정이고
+                # 안에서 스크롤해야 하는데, 늘어나면 바깥이 스크롤을 막고 있어서 02 아래가 잘려 보인다.
+                .replace("const frame = window.frameElement;\n          const height", "const frame = null;\n          const height", 1))
 
 
 def render_pdf(payload, for_image, link, staff):
