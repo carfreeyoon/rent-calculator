@@ -187,4 +187,32 @@
       io.observe(duo);
     }
   }
+
+  /* ---------- 오프닝: 두 장 카드가 벌어지며 '○○님을 위해 준비했어요' → 양쪽 대각선으로 날아가며 열림 (2.5초) ----------
+     고객 링크는 처음 열 때 한 번, 영업자 미리보기는 '오프닝 보기' 버튼으로 */
+  const tpl = document.getElementById('sv-op');
+  const playOp = () => {
+    if (!tpl) return;
+    document.getElementById('op')?.remove();
+    const op = tpl.content.firstElementChild.cloneNode(true);
+    if (window.__svPreview) op.classList.add('pv');
+    document.body.appendChild(op);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { op.remove(); return; }
+    const snd = document.getElementById('sv-op-snd');
+    if (snd) { try { snd.currentTime = 0; snd.play().catch(() => {}); } catch (_) {} }
+    const T = []; let done = false;
+    const go = () => { if (done) return; done = true; T.forEach(clearTimeout); op.classList.add('split', 'go'); setTimeout(() => op.remove(), 700); };
+    requestAnimationFrame(() => requestAnimationFrame(() => op.classList.add('in')));
+    T.push(setTimeout(() => op.classList.add('split'), 620), setTimeout(go, 1900));
+    op.addEventListener('click', go);
+  };
+  window.__svOpening = playOp;
+  if (window.__svPreview) {
+    const intro = document.querySelector('main.sv .sv-intro');
+    if (intro) { intro.style.position = 'relative'; const b = document.createElement('button'); b.type = 'button'; b.className = 'sv-op-btn'; b.textContent = '▶ 오프닝 보기'; b.addEventListener('click', playOp); intro.appendChild(b); }
+  } else {
+    let seen = false; const key = 'sv_op_' + location.pathname + location.search;
+    try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (_) {}
+    if (!seen) playOp();
+  }
 })();
