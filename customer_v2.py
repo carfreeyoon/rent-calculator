@@ -817,16 +817,14 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                       for i, sid in enumerate(has))
         card = frag(
             f'<section class="section sv-blk" id="sv-num" data-first="{"ret" if has[0] == "return" else "own"}">'
-            '<div class="rv num"><div class="cf4-cc"><div class="face front"><button type="button" class="turn pill">숫자 보기 <i>→</i></button><p class="car"></p>'
+            '<div class="rv num"><p class="car"></p>'
             f'<div class="segrow">{f"<div class=seg>{seg}</div>" if len(has) > 1 else ""}<label class="biz"><input type="checkbox"> 사업자라면 체크</label></div>'
             '<p class="res"><span class="who"></span> <em><span class="cu">0</span>만 원</em> <span class="tail"></span></p>'
             '<div class="bars"><div class="bar a"><span>할부</span><i><b></b></i><strong><s hidden></s><span class="cn" data-k="a">0</span>만</strong></div>'
             f'<div class="bar b"><span>{fin_word}</span><i><b></b></i><strong><span class="cn" data-k="b">0</span>만</strong></div></div>'
             '<dl class="mini"></dl>'
             '<p class="cf-vat-note vat" hidden><b>할부 총비용이 <span class="vw"></span> 늘었어요.</b> 사업자는 차를 팔 때 <em>부가세 10%</em>를 내야 해요. '
-            f'{fin_word}는 반납이라 부가세가 없어요.</p></div>'
-            '<div class="face back"><div class="bh"><b class="bt"></b><button type="button" class="turn pill"><i>←</i> 요약</button></div><div class="sv-tbl"></div></div></div>'
-            '<div class="cf-cc-dots"><i class="on"></i><i></i></div>'
+            f'{fin_word}는 반납이라 부가세가 없어요.</p>'
             '<button type="button" class="sv-edit try-open">금리·보험료 직접 입력</button></div></section>').section
         first = next((c for c in main.find_all(recursive=False) if c.get('id') in has), None)
         first.insert_before(card)
