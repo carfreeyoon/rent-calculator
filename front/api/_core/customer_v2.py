@@ -179,7 +179,8 @@ def _mark_rate_tables(soup, v):
     tables = blocks[2].select('table')
     fuel = str(v.get('fuel_text') or '')
     cc = _num(v.get('cc_raw_text'))
-    ev = ('전기' in fuel) or ('수소' in fuel)
+    # '휘발유/전기'처럼 엔진이 같이 적힌 건 하이브리드. 전기·수소만 적힌 차만 전기차 줄
+    ev = (('전기' in fuel) or ('수소' in fuel)) and not any(g in fuel for g in ('휘발유', '가솔린', '경유', '디젤', 'LPG', 'LPi'))
     if tables:
         rows = tables[0].select('tr')[1:]
         target = None
@@ -202,7 +203,7 @@ def _mark_rate_tables(soup, v):
         seats = _num(v.get('passenger_count')) or 0
         if ev:
             key = '전기'
-        elif '하이브리드' in fuel:
+        elif '하이브리드' in fuel + str(v.get('car_shape') or '') + str(v.get('car_name') or '') or ('전기' in fuel and not ev):
             key = '하이브리드'
         elif seats >= 9 and '승합' in str(v.get('car_shape') or '') + str(v.get('car_name') or ''):
             key = '승합'
