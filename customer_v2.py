@@ -426,10 +426,12 @@ def build_customer_html(*, preview=False, **v):
         frame_style.string = '.app{border:8px solid #243541;border-radius:38px;overflow:hidden;box-shadow:0 18px 45px #142c4930;margin:16px auto;max-width:430px}.brand{padding-top:28px;position:relative}.brand:before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:66px;height:5px;border-radius:10px;background:#243541}body{background:transparent!important}'
         soup.head.append(frame_style)
     if preview:
-        soup.select_one('#comparisonOpening').decompose()
+        _op = soup.select_one('#comparisonOpening')
+        if _op is not None:
+            _op.decompose()
         # 미리보기: 조건을 바꿔 다시 그려져도 보던 위치 그대로. 다시 그릴 때마다 움직임은 끈다.
         keep = soup.new_tag('script')
-        keep.string = '''window.__noMotion = true; try { if (!window.parent.__cfMotionSeen) { window.parent.__cfMotionSeen = 1; window.__noMotion = false; } } catch (_) {}
+        keep.string = '''window.__svPreview = true; window.__noMotion = true; try { if (!window.parent.__cfMotionSeen) { window.parent.__cfMotionSeen = 1; window.__noMotion = false; } } catch (_) {}
           if (window.__noMotion) document.documentElement.classList.add('no-motion'); (() => { let P; try { P = window.parent; P.__cfPrevScroll = P.__cfPrevScroll || 0; } catch (_) { return; }
           const restore = () => window.scrollTo(0, P.__cfPrevScroll || 0);
           document.addEventListener('DOMContentLoaded', restore); window.addEventListener('load', () => { restore(); setTimeout(restore, 60);
@@ -934,6 +936,18 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
         link = outro.select_one('.contact-link')
         if link is not None:
             link['class'] = link.get('class', []) + ['rv']
+    # 오프닝: 예전 남색 오프닝 대신, 두 장 카드('할부로 살까,' '렌트로 탈까?')가 벌어지며 인사 → 양쪽으로 날아가며 열림
+    old_op = soup.select_one('#comparisonOpening')
+    if old_op is not None:
+        old_op.decompose()
+    img = lambda f: 'data:image/webp;base64,' + base64.b64encode((ROOT / f).read_bytes()).decode()
+    op_html = (f'<div id="op" aria-hidden="true"><div class="bg"></div><div class="mid"><p><span class="m"><span><em>{esc_name(name)}</em>을 위해</span></span>'
+               '<span class="m"><span>준비했어요</span></span></p></div>'
+               f'<div class="k a"><b>할부로<br>살까,</b><img alt="" src="{img("site-duo-inst.webp")}"></div>'
+               f'<div class="k b{" lease" if lease else ""}"><b>{fin_word}로<br>탈까?</b><img alt="" src="{img("site-duo-lease.webp" if lease else "site-duo-rent.webp")}"></div></div>')
+    op_tpl = soup.new_tag('template', attrs={'id': 'sv-op'})
+    op_tpl.append(frag(op_html))
+    soup.body.append(op_tpl)
     script = soup.new_tag('script')
     script.string = (ROOT / 'site-view.js').read_text()
     soup.body.append(script)
@@ -997,6 +1011,35 @@ body{background:#e9e9ec}
 .sv-app .comparison-opening{display:none}
 .sv-app main.sv>.section.intro.sv-intro{background:none!important;color:#141416;padding:18px 0 0!important;margin:0 0 22px!important;border-radius:0!important;box-shadow:none!important}
 .sv-app .pv-replay{display:none!important}
+#op{position:fixed;inset:0;z-index:2147483000;overflow:hidden;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.02em}
+#op.pv{position:absolute;bottom:auto;height:min(100vh,844px)}
+#op .bg{position:absolute;inset:0;background:#f2f3f5;transition:opacity .45s ease .1s}
+#op.go .bg{opacity:0}
+#op.go{pointer-events:none}
+#op .k{position:absolute;left:50%;top:50%;width:min(80%,330px);aspect-ratio:3/2;margin:0;border-radius:24px;overflow:hidden;color:#fff;padding:22px 24px;box-shadow:0 30px 50px -24px #0f1c3380;opacity:0;will-change:transform}
+#op .k b{position:relative;z-index:1;display:block;font-size:30px;line-height:1.22;font-weight:800;letter-spacing:-.035em}
+#op .k img{position:absolute;right:-6%;bottom:-6%;width:66%}
+#op .k:after{content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,transparent,#ffffff59,transparent);transform:rotate(12deg) translateX(-120%);pointer-events:none}
+#op .a{background:linear-gradient(150deg,#ff9a6a,#f2682f);transform:translate(-54%,-58%) rotate(-3deg) scale(.9)}
+#op .b{background:linear-gradient(150deg,#4f78f5,#185bf0);transform:translate(-46%,-42%) rotate(3deg) scale(.9)}
+#op .b.lease{background:linear-gradient(150deg,#7d55ea,#5528c4)}
+#op.in .a{opacity:1;transform:translate(-54%,-58%) rotate(-3deg);transition:opacity .35s,transform .5s cubic-bezier(.2,.9,.25,1)}
+#op.in .b{opacity:1;transform:translate(-46%,-42%) rotate(3deg);transition:opacity .35s .1s,transform .5s cubic-bezier(.2,.9,.25,1) .1s}
+#op.split .a{transform:translate(-66%,-136%) rotate(-7deg);transition:transform .6s cubic-bezier(.34,1.4,.5,1)}
+#op.split .b{transform:translate(-34%,42%) rotate(7deg);transition:transform .6s cubic-bezier(.34,1.4,.5,1)}
+#op.split .k:after{transform:rotate(12deg) translateX(520%);transition:transform .9s ease .1s}
+#op .mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center}
+#op .mid p{margin:0;font-size:28px;line-height:1.3;font-weight:800;color:#141416}
+#op .mid p em{font-style:normal;color:#185bf0}
+#op .mid .m{display:block;overflow:hidden;padding-bottom:.08em}
+#op .mid .m>span{display:block;transform:translateY(110%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+#op.split .mid .m>span{transform:none;transition-delay:.18s}
+#op.split .mid .m+.m>span{transition-delay:.26s}
+#op.go .a{transform:translate(-150%,-260%) rotate(-18deg);transition:transform .6s cubic-bezier(.55,0,.75,.2)}
+#op.go .b{transform:translate(50%,160%) rotate(18deg);transition:transform .6s cubic-bezier(.55,0,.75,.2)}
+#op.go .mid{opacity:0;transform:translateY(-50%) scale(1.08);transition:opacity .4s ease .05s,transform .5s ease}
+.sv-op-btn{position:absolute;top:14px;right:14px;z-index:6;border:1px solid #d6e2ff;background:#fff;color:#185bf0;font:inherit;font-size:12px;font-weight:800;border-radius:99px;padding:6px 11px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#op *{transition:none!important}}
 .sv-app #sv-num>.pv-sw{display:none!important}
 .sv-app .sv-rot{display:grid}
 .sv-app .sv-ph{grid-area:1/1;display:block}
