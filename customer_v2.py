@@ -772,6 +772,12 @@ SITE_DUO = [
       ('사고가 걱정될 때', '내 보험료는 할증이 없어요'), ('감가가 걱정될 때', '감가 걱정 없이 반납할 수 있어요')],
      "'하·허·호' 렌터카 번호판을 달아요"),
 ]
+# 리스 견적: 오른쪽 카드를 리스로 (사진은 사이트 수입차 BMW 5시리즈)
+SITE_DUO_LEASE = ('rent lease', '수입차,<br>몇 년 타고 바꿀래요', '리스 장점 보기', '수입차, 몇 년 타고 바꿀래요', 'site-duo-lease.webp', '리스가 맞아요',
+                  [('목돈이 부담될 때', '취등록세를 처음에 한 번에 내지 않고 리스료에 나눠 내요'),
+                   ('몇 년 타고 바꿀 때', '정해 둔 금액으로 반납하면 끝, 중고 시세가 떨어져도 내 손해가 아니에요'),
+                   ('사업자라면', '리스료 한 줄로 비용처리, 팔 때 내는 부가세도 없어요')],
+                  '총비용은 할부보다 더 나올 수 있어요. 약정거리를 넘거나 중간에 해지하면 추가금이 있어요')
 
 
 def _apply_site_view(soup, v, name, fin_word, months, main):
@@ -784,7 +790,7 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
     font = soup.new_tag('link', attrs={'rel': 'stylesheet', 'href': 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css'})
     soup.head.append(font)
     soup.select_one('.app')['class'] = soup.select_one('.app').get('class', []) + ['sv-app']
-    main['class'] = main.get('class', []) + ['sv']
+    main['class'] = main.get('class', []) + ['sv'] + (['lease'] if lease else [])
     brand, model, spec, trim = split_car_name(v.get('car_name'))
     car_line = ' '.join(x for x in [brand, model] if x) or str(v.get('car_name') or '')
     years = f'{months // 12}년' if months and months % 12 == 0 else f'{months}개월'
@@ -798,8 +804,12 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
     if intro is not None:
         intro.clear()
         intro['class'] = ['section', 'intro', 'sv-blk', 'sv-intro']
+        # 두 문장이 천천히 번갈아 (마스크 리빌). 움직임 줄이기면 첫 문장만
+        ph = lambda a, b, on='': f'<span class="sv-ph{on}"><span class="m"><span>{a}</span></span><span class="m"><span>{b}</span></span></span>'
         intro.append(frag(f'<p class="sv-step">{esc_name(name)} 견적 · {html.escape(car_line)}</p>'
-                          f'<h2 class="h1">할부로 살까,<br>{fin_word}로 탈까?</h2>'))
+                          f'<h2 class="h1 sv-rot" aria-label="할부로 살까, {fin_word}로 탈까?">{ph("할부로 살까,", f"{fin_word}로 탈까?", " on")}'
+                          f'{ph(f"{esc_name(name)}을 위해", "준비했어요")}</h2>'))
+    main.insert(0, frag('<i class="sv-prog" aria-hidden="true"><b></b></i>').i)
     # 2) 결과 카드: 반납·인수 비교 자리에. 원래 표는 숨겨 두고(계산·조건 바꾸기가 계속 고칠 수 있게) 숫자만 읽는다
     has = [sid for sid in ('return', 'takeover') if live(sid) is not None]
     if has:
@@ -807,14 +817,16 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                       for i, sid in enumerate(has))
         card = frag(
             f'<section class="section sv-blk" id="sv-num" data-first="{"ret" if has[0] == "return" else "own"}">'
-            '<div class="rv num"><p class="car"></p>'
+            '<div class="rv num"><div class="cf4-cc"><div class="face front"><button type="button" class="turn pill">숫자 보기 <i>→</i></button><p class="car"></p>'
             f'<div class="segrow">{f"<div class=seg>{seg}</div>" if len(has) > 1 else ""}<label class="biz"><input type="checkbox"> 사업자라면 체크</label></div>'
             '<p class="res"><span class="who"></span> <em><span class="cu">0</span>만 원</em> <span class="tail"></span></p>'
             '<div class="bars"><div class="bar a"><span>할부</span><i><b></b></i><strong><s hidden></s><span class="cn" data-k="a">0</span>만</strong></div>'
             f'<div class="bar b"><span>{fin_word}</span><i><b></b></i><strong><span class="cn" data-k="b">0</span>만</strong></div></div>'
             '<dl class="mini"></dl>'
             '<p class="cf-vat-note vat" hidden><b>할부 총비용이 <span class="vw"></span> 늘었어요.</b> 사업자는 차를 팔 때 <em>부가세 10%</em>를 내야 해요. '
-            f'{fin_word}는 반납이라 부가세가 없어요.</p>'
+            f'{fin_word}는 반납이라 부가세가 없어요.</p></div>'
+            '<div class="face back"><div class="bh"><b class="bt"></b><button type="button" class="turn pill"><i>←</i> 요약</button></div><div class="sv-tbl"></div></div></div>'
+            '<div class="cf-cc-dots"><i class="on"></i><i></i></div>'
             '<button type="button" class="sv-edit try-open">금리·보험료 직접 입력</button></div></section>').section
         first = next((c for c in main.find_all(recursive=False) if c.get('id') in has), None)
         first.insert_before(card)
@@ -825,7 +837,7 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
     # 3) 차량
     common = live('common')
     if common is not None:
-        facts = [('차량가', _won(v.get('car_price')) + '원' if v.get('car_price') else '-'), ('기간', f'{months}개월'),
+        facts = [('차량가', _won(v.get('car_price')) if v.get('car_price') else '-'), ('기간', f'{months}개월'),
                  ('약정거리', f"연 {str(v.get('mileage') or '').replace('Km', 'km')}"), ('유종', str(v.get('fuel_text') or '-'))]
         common.clear()
         common['class'] = ['section', 'sv-blk']
@@ -835,9 +847,9 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                            + '<dl class="sv-facts">' + ''.join(f'<div><dt>{k}</dt><dd>{html.escape(str(x))}</dd></div>' for k, x in facts) + '</dl></div>'))
     # 4) 장기렌트, 나에게 맞을까요? 두 장 카드 (이용 방식 가이드 자리)
     guide = live('guide')
-    if guide is not None and not lease:
+    if guide is not None:
         cards = ''
-        for i, (k, q, link, bar, img, t, rows, but) in enumerate(SITE_DUO):
+        for i, (k, q, link, bar, img, t, rows, but) in enumerate([SITE_DUO[0], SITE_DUO_LEASE] if lease else SITE_DUO):
             src_img = 'data:image/webp;base64,' + base64.b64encode((ROOT / img).read_bytes()).decode()
             cards += (f'<div class="dc {k}" style="--i:{i}"><div class="lift"><div class="card" role="button" tabindex="0" aria-expanded="false">'
                       f'<div class="f"><b>{q}</b><span class="lk">{link} ›</span><img src="{src_img}" alt="" draggable="false"></div>'
@@ -846,21 +858,34 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                       f'<div class="bar"><span>{bar}</span><i>›</i></div></div></div><span class="sh" aria-hidden="true"></span></div>')
         guide.clear()
         guide['class'] = ['section', 'sv-blk']
-        guide.append(frag('<p class="sv-eye">차를 타는 또 하나의 방법</p><h3 class="sv-h">장기렌트, 나에게 맞을까요?</h3>'
+        guide.append(frag(f'<p class="sv-eye rv">차를 타는 또 하나의 방법</p><h3 class="sv-h rv">{"리스" if lease else "장기렌트"}, 나에게 맞을까요?</h3>'
                           f'<div class="cf4-duo2 swap">{cards}</div>'))
     # 5) 할부랑 렌트, 뭐가 다를까요? (이용 방식 비교 자리) — 고민 카드 본문 그대로
     methods = live('methods')
-    if methods is not None and not lease:
-        row = lambda k, a, b: f'<span class="k">{k}</span><p class="a">{a}</p><p class="b">{b}</p>'
-        two = lambda tag, t, a, b, tip, note='': (f'<details class="rv it sv-fold"><summary><span class="tag">{tag}</span><b class="t">{t}</b><i class="sv-chev" aria-hidden="true"></i></summary>'
-                                                  f'<div class="two"><div><i>할부</i>{a}</div><div class="r"><i>렌트</i>{b}</div></div>{f"<p class=tip>{tip}</p>" if tip else ""}'
-                                                  f'{f"<p class=note><i>i</i>{note}</p>" if note else ""}</details>')
+    two = lambda tag, t, a, b, tip, note='': (f'<details class="rv it sv-fold"><summary><span class="tag">{tag}</span><b class="t">{t}</b><i class="sv-chev" aria-hidden="true"></i></summary>'
+                                              f'<div class="two"><div><i>할부</i>{a}</div><div class="r"><i>{fin_word}</i>{b}</div></div>{f"<p class=tip>{tip}</p>" if tip else ""}'
+                                              f'{f"<p class=note><i>i</i>{note}</p>" if note else ""}</details>')
+    fold_bar = '<div class="sv-fold-bar"><span>항목별로 하나씩</span><button type="button" class="sv-fold-all">모두 펼치기</button></div>'
+    if methods is not None and lease:
         methods.clear()
         methods['class'] = ['section', 'sv-blk']
         methods.append(frag(
-            '<p class="sv-eye">고민 카드</p><h3 class="sv-h">할부랑 렌트,<br>뭐가 다를까요?</h3>'
-            '<p class="sl">하·허·호 번호판 때문에 망설여지나요?<br>사실 그것보다 훨씬 많은 게 달라요.</p>'
-'<div class="sv-fold-bar"><span>항목별로 하나씩</span><button type="button" class="sv-fold-all">모두 펼치기</button></div>'
+            '<p class="sv-eye rv">고민 카드</p><h3 class="sv-h rv">할부랑 리스,<br>뭐가 다를까요?</h3>'
+            '<p class="sl rv">번호판, 보험, 대출 한도는 같아요.<br>다른 건 세 가지예요.</p>' + fold_bar
+            + two('비용', '처음 드는 돈', '취등록세(차값의 약 7%)를<br>처음에 한 번에', '리스료에 나눠서',
+                  '수입차는 <span class="hl">취등록세만 수백만 원</span>이에요.')
+            + two('만기', '다 타고 나면', '계속 내 차<br>중고 시세가 떨어진 만큼 내 몫', '정해 둔 금액으로 반납하거나 인수<br>인수하면 그때 취등록세',
+                  '오래 탈 생각이면 할부,<br><span class="hl">몇 년 타고 바꿀 생각이면 리스</span>가 편해요.')
+            + two('사업자·법인', '비용처리를 생각한다면', '감가상각비·이자·유지비 나눠서 올려요<br>팔 때 부가세 10%를 내요', '리스료 한 줄이면 끝나요',
+                  '비용으로 인정되는 한도는 둘 다 같아요.<br><span class="hl">장부 정리와 팔 때 부가세가 차이예요.</span>')
+            + '<details class="rv it sv-fold"><summary><span class="tag">같은 점</span><b class="t">둘이 같은 것</b><i class="sv-chev" aria-hidden="true"></i></summary>'
+              '<ul class="sv-same"><li><b>번호판</b>일반 번호판</li><li><b>보험</b>내 명의 보험, 무사고 경력 그대로</li><li><b>대출 한도</b>둘 다 영향을 줄 수 있어요</li></ul></details>'))
+    if methods is not None and not lease:
+        methods.clear()
+        methods['class'] = ['section', 'sv-blk']
+        methods.append(frag(
+            '<p class="sv-eye rv">고민 카드</p><h3 class="sv-h rv">할부랑 렌트,<br>뭐가 다를까요?</h3>'
+            '<p class="sl rv">하·허·호 번호판 때문에 망설여지나요?<br>사실 그것보다 훨씬 많은 게 달라요.</p>' + fold_bar
             + two('재무·신용', '대출 계획이 있다면', '부채로 잡혀요<br>재산세·건보료가 오를 수 있어요', '부채·자산으로 잡히지 않아요',
                   '대출 계획이 없다면 <span class="hl">이 차이는 크지 않아요.</span><br>곧 대출을 받을 예정이라면 한 번 더 따져 보세요.')
             + two('비용', '처음 드는 돈과 매년 챙길 것', '취등록세 목돈<br>세금·보험은 매년 따로', '0원부터 시작<br>세금·보험은 월 납입금에',
@@ -875,15 +900,42 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
         tables = [d for d in rates.select('details')]
         rates.clear()
         rates['class'] = ['section', 'sv-blk']
-        box = frag('<details class="rv it sv-rates"><summary>계산에 사용한 기준 <span>펼쳐 보기</span></summary></details>').details
+        rates.append(frag('<h3 class="sv-h sv-h-s rv">계산에 사용한 기준</h3>'))
+        box = frag('<div class="sv-rates"></div>').div
         for d in tables:
+            d['class'] = (d.get('class') or []) + ['rv', 'it', 'sv-fold', 'sv-rate']
+            sm = d.find('summary')
+            sub = sm.find('span')
+            sub_txt = sub.get_text(strip=True) if sub else ''
+            if sub: sub.decompose()
+            title = sm.get_text(strip=True)
+            sm.clear()
+            sm.append(frag(f'<b class="t">{html.escape(title)}</b><small>{html.escape(sub_txt)}</small><i class="sv-chev" aria-hidden="true"></i>'))
             box.append(d)
         rates.append(box)
-    # 할부 조건·담당자 안내는 내용 그대로 카드 모양만
-    for sid in ('installment', 'outro'):
-        node = live(sid)
-        if node is not None:
-            node['class'] = node.get('class', []) + ['sv-keep']
+    # 할부 조건: 사이트 카드 모양. 기본값에서 바꾼 값은 파란색
+    inst = live('installment')
+    if inst is not None:
+        price = v.get('installment_car_price') or v.get('car_price') or 0
+        rows = [('사업자 여부', '예' if v.get('is_corporate') else '아니요', bool(v.get('is_corporate'))),
+                ('선납금', _won(v.get('installment_prepaid') or 0), bool(v.get('installment_prepaid'))),
+                ('할부 금리', f"{float(v.get('installment_rate') or 0):g}%", abs(float(v.get('installment_rate') or 0) - 5.8) > 1e-9),
+                ('연 보험료', _won(v.get('insurance_annual') or 0), int(v.get('insurance_annual') or 0) != default_insurance(price, v.get('car_name'))[0]),
+                ('할부 잔존가치', f"{float(v.get('installment_resale_pct') or 0):g}%", False),
+                (f'{fin_word} 잔존가치', f"{float(v.get('rent_resale_pct') or 0):g}%", False)]
+        inst.clear()
+        inst['class'] = ['section', 'sv-blk']
+        inst.append(frag('<div class="rv it sv-inst"><span class="tag">할부 조건</span><b class="t">이 조건으로 계산했어요</b>'
+                         '<dl class="sv-facts">' + ''.join(f'<div{" class=chg" if c else ""}><dt>{k}</dt><dd>{html.escape(x)}</dd></div>' for k, x, c in rows) + '</dl></div>'))
+    # 담당자: 연락 카드만
+    outro = live('outro')
+    if outro is not None:
+        for t in outro.find_all(['h2', 'p'], recursive=False):
+            t.decompose()
+        outro['class'] = outro.get('class', []) + ['sv-keep', 'sv-outro']
+        link = outro.select_one('.contact-link')
+        if link is not None:
+            link['class'] = link.get('class', []) + ['rv']
     script = soup.new_tag('script')
     script.string = (ROOT / 'site-view.js').read_text()
     soup.body.append(script)
@@ -911,17 +963,27 @@ body{background:#e9e9ec}
 .sv-app .sv-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin:14px 0 0;padding-top:14px;border-top:1px solid #eceef1}
 .sv-app .sv-facts dt{font-size:12px;color:#8b8f99;font-weight:600}
 .sv-app .sv-facts dd{margin:3px 0 0;font-size:14.5px;font-weight:700;color:#141416}
-.sv-app .sv-rates{margin-top:0}
-.sv-app .sv-rates summary{list-style:none;cursor:pointer;font-size:16px;font-weight:800;color:#141416;display:flex;justify-content:space-between;align-items:center}
-.sv-app .sv-rates summary::-webkit-details-marker{display:none}
-.sv-app .sv-rates summary span{font-size:12.5px;font-weight:700;color:#185bf0}
-.sv-app .sv-rates[open] summary span{display:none}
-.sv-app .sv-rates details{margin-top:12px;border-top:1px solid #eceef1}
-.sv-app .sv-rates details summary{font-size:14px;padding:12px 0}
+.sv-app .sv-h-s{font-size:20px;margin:0 0 4px}
+.sv-app details.sv-rate>summary{grid-template-columns:1fr auto auto}
+.sv-app details.sv-rate>summary small{font-size:12px;font-weight:600;color:#8b8f99}
+.sv-app details.sv-rate>.table-scroll,.sv-app details.sv-rate>.note{margin:0 20px}
+.sv-app details.sv-rate table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.sv-app details.sv-rate th{background:#f7f8fa;color:#15181f;font-weight:700;padding:9px 8px;text-align:center}
+.sv-app details.sv-rate td{padding:9px 8px;border-top:1px solid #eef1f5;text-align:center;color:#374151}
+.sv-app details.sv-rate tr.selected td{background:#ecf2ff;color:#185bf0;font-weight:700}
+.sv-app main.sv.lease details.sv-rate tr.selected td{background:#f3eeff;color:#6a3fd6}
+.sv-app details.sv-rate td.pick{background:#185bf0!important;color:#fff!important}
+.sv-app main.sv.lease details.sv-rate td.pick{background:#7b52e6!important}
+.sv-app details.sv-rate table+table{margin-top:10px}
+.sv-app details.sv-rate>.note{font-size:12px;color:#8b8f99;margin-top:10px}
+.sv-app .sv-inst .t{display:block;margin-top:8px}
+.sv-app .sv-inst .sv-facts .chg dd{color:#185bf0}
+.sv-app main.sv.lease .sv-inst .sv-facts .chg dd{color:#7b52e6}
+.sv-app main.sv>.section.sv-outro{background:none!important;padding:0!important}
 .sv-app .cf4-duo2{margin-top:18px}
 .sv-app .sv-fold-bar{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 0}
 .sv-app .sv-fold-bar span{font-size:14px;font-weight:700;color:#75757e}
-.sv-app .sv-fold-all{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:#185bf0;cursor:pointer;padding:4px 2px}
+.sv-app .sv-fold-all{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--rd-b);cursor:pointer;padding:4px 2px}
 .sv-app details.sv-fold{padding:0;margin-top:10px}
 .sv-app details.sv-fold>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:18px 20px}
 .sv-app details.sv-fold>summary::-webkit-details-marker{display:none}
@@ -937,6 +999,19 @@ body{background:#e9e9ec}
 .sv-app .comparison-opening{display:none}
 .sv-app main.sv>.section.intro.sv-intro{background:none!important;color:#141416;padding:18px 0 0!important;margin:0 0 22px!important;border-radius:0!important;box-shadow:none!important}
 .sv-app .pv-replay{display:none!important}
+.sv-app #sv-num>.pv-sw{display:none!important}
+.sv-app .sv-rot{display:grid}
+.sv-app .sv-ph{grid-area:1/1;display:block}
+.sv-app .sv-ph .m{display:block;overflow:hidden;padding-bottom:.06em}
+.sv-app .sv-ph .m>span{display:block;transform:translateY(110%);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.sv-app .sv-ph .m+.m>span{transition-delay:.12s}
+.sv-app .sv-ph.on .m>span{transform:none}
+.sv-app .sv-ph.out .m>span{transform:translateY(-110%);transition-duration:.7s;transition-timing-function:cubic-bezier(.6,0,.8,.4)}
+.sv-app .sv-ph.out .m+.m>span{transition-delay:.06s}
+.no-motion .sv-app .sv-ph .m>span,.sv-app .sv-ph.rs .m>span{transition:none!important}
+.sv-app .sv-prog{position:fixed;left:0;right:0;top:0;z-index:30;height:3px;pointer-events:none;max-width:430px;margin:0 auto}
+.sv-app .sv-prog b{display:block;height:100%;width:0;background:var(--rd-b,#185bf0);border-radius:0 3px 3px 0;transition:width .12s linear}
+@media (prefers-reduced-motion:reduce){.sv-app .sv-ph .m>span{transition:none}}
 """
 
 

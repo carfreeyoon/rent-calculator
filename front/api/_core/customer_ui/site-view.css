@@ -185,3 +185,84 @@
 @keyframes cf4-hover{ 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes cf4-shadow{ 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.72); opacity: .45; } }
 @keyframes cf4-peek2{ 35%, 60% { transform: rotateY(-20deg); } }
+.sv .cf4-cc {position: relative; margin: 14px 0 4px; perspective: 1200px; transition: height .55s cubic-bezier(.3, .7, .2, 1);}
+.sv .cf4-cc .face {position: absolute; left: 0; right: 0; top: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .7s cubic-bezier(.3, .7, .2, 1);}
+.sv .cf4-cc .back {transform: rotateY(180deg);}
+.sv .cf4-cc.on .front {transform: rotateY(-180deg);}
+.sv .cf4-cc.on .back {transform: rotateY(0);}
+.sv .cf4-cc .front {padding: 4px 2px 6px;}
+.sv .cf4-cc .turn {display: block; width: 100%; height: 50px; border: 0; border-radius: 14px; background: #0f1c33; color: #fff; font-size: 15px; font-weight: 700;}
+.sv .cf4-cc .turn:active {transform: scale(.98);}
+.sv .cf4-cc .bh {margin-bottom: 10px;}
+.sv .cf4-cc .bt {font-size: 17px; font-weight: 800; color: #15181f;}
+@media (prefers-reduced-motion: reduce){.sv .cf4-cc .face, .sv .cf4-cc {transition: none;}}
+.sv .cf4-cc .front {padding-top: 2px;}
+.sv .cf4-cc .pill {position: absolute; right: 0; top: 0; z-index: 2; height: 30px; padding: 0 12px; border: 1px solid #e3e7ee; border-radius: 99px; background: #fff; color: #3a72b8; font-size: 12.5px; font-weight: 700;}
+.sv .cf4-cc .bh {position: relative; min-height: 30px;}
+.sv .cf4-cc button.turn.pill {display: inline-flex; align-items: center; width: auto; height: 30px; margin: 0; padding: 0 12px; border: 1px solid #e3e7ee; border-radius: 99px; background: #fff; color: #3a72b8; font-size: 12.5px; font-weight: 700;}
+.sv .cf4-cc button.turn.pill {gap: 4px; border-color: #ffb592 !important; color: #f2682f !important; animation: cf4-neon 2.2s ease-in-out infinite;}
+.sv .cf4-cc .back button.turn.pill {animation: none; border-color: #e3e7ee !important; color: #3a72b8 !important;}
+.sv .cf4-cc button.turn.pill i {font-style: normal; display: inline-block; transition: transform .4s;}
+.sv .cf4-cc button.turn.pill:active i {transform: rotate(180deg);}
+.sv .cf4-cc .face {transition: transform .7s cubic-bezier(.3, .7, .2, 1), visibility 0s linear .35s;}
+.sv .cf4-cc.on .front, .sv .cf4-cc:not(.on) .back {visibility: hidden;}
+.sv .cf4-cc button.turn.pill {border-color: #b9cbf7 !important; color: #185bf0 !important; animation-name: cf4-neon-b !important;}
+.sv .cf4-cc .front .cf-vat-note.vat {margin:12px 0 4px}
+.sv .cf4-cc .front .cf-vat-note.vat[hidden] {display:none}
+.sv .cf4-cc .bt b {color:#185bf0}
+.sv .cf4-cc {overflow:hidden;perspective:none;touch-action:pan-y}
+.sv .cf4-cc .face {visibility:visible!important;transition:transform .45s cubic-bezier(.2,.9,.2,1)!important}
+.sv .cf4-cc .front {transform:none}
+.sv .cf4-cc .back {transform:translateX(calc(100% + 12px))}
+.sv .cf4-cc.on .front {transform:translateX(calc(-100% - 12px))}
+.sv .cf4-cc.on .back {transform:none}
+.sv .cf4-cc.cf-drag .face {transition:none!important}
+.sv .cf4-cc.cf-nudge .front {animation:cfNudgeF 1.1s ease-in-out}
+.sv .cf4-cc.cf-nudge .back {animation:cfNudgeB 1.1s ease-in-out}
+.sv .cf-cc-dots {display:flex;justify-content:center;gap:5px;margin:6px 0 2px}
+.sv .cf-cc-dots i {width:6px;height:6px;border-radius:6px;background:#cbd3e1;transition:.3s}
+.sv .cf-cc-dots i.on {width:18px;background:#185bf0}
+@keyframes cf4-fade{ from { opacity: 0; transform: translateY(4px); } }
+@keyframes cf4-grow{ from { transform: scaleX(0); } }
+@keyframes cf4-land{ 40% { transform: scale(1.15); } }
+@keyframes cf4-neon{ 0%, 100% { box-shadow: 0 0 0 0 #ff7a4500; } 50% { box-shadow: 0 0 0 4px #ff7a4526, 0 0 14px 2px #ff7a4559; } }
+@keyframes cf4-neon-b{ 0%, 100% { box-shadow: 0 0 0 0 #185bf000; } 50% { box-shadow: 0 0 0 4px #185bf01f, 0 0 14px 2px #185bf04d; } }
+@keyframes cfNudgeF{0%,100%{transform:none}40%{transform:translateX(-44px)}}
+@keyframes cfNudgeB{0%,100%{transform:translateX(calc(100% + 12px))}40%{transform:translateX(calc(100% - 32px))}}/* 숫자 카드 뒷면 표: 새 사이트 계산기 숫자표(세부항목 | 할부 구매 | 장기렌트) 모양 */
+.sv .num .cf4-cc {margin:0}
+.sv .num .cf4-cc .front {padding:0}
+.sv .num .cf4-cc .front .car {padding-right:96px;min-height:30px;display:flex;align-items:center;margin:0}
+.sv .num .cf4-cc .back {padding:0}
+.sv .num .cf4-cc .bh {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sv .num .cf4-cc .bh .bt {font-size:16.5px;line-height:1.4;padding-top:3px}
+.sv .num .cf4-cc .bh .bt em {font-style:normal;color:var(--rd-b)}
+.sv .num .cf4-cc .bh .bt em.a {color:var(--rd-a)}
+.sv .num .cf4-cc .back .pill {position:static;flex:none}
+.sv .sv-tbl {border:1px solid #e8ebf0;border-radius:14px;overflow:hidden;font-size:13px;font-variant-numeric:tabular-nums}
+.sv .sv-tbl .ln {display:grid;grid-template-columns:1fr 84px 84px;align-items:center;min-height:40px;padding:0 12px;border-top:1px solid #eef1f5;color:#374151}
+.sv .sv-tbl .ln>:not(:first-child) {text-align:right}
+.sv .sv-tbl .th {border-top:0;background:#f7f8fa;color:#15181f;font-weight:700;min-height:38px}
+.sv .sv-tbl .th>:last-child {color:var(--rd-b)}
+.sv .sv-tbl .mg {display:grid;grid-template-columns:1fr 96px;border-top:1px solid #eef1f5}
+.sv .sv-tbl .mg .ln {grid-template-columns:1fr 84px;padding:0 10px 0 12px;border-top:0;border-bottom:1px solid #eef1f5}
+.sv .sv-tbl .mg .ln:last-child {border-bottom:0}
+.sv .sv-tbl .mg .inc {display:grid;place-items:center;text-align:center;background:var(--rd-b-bg);color:var(--rd-b);font-size:12px;font-weight:600;line-height:1.45;opacity:.8}
+.sv .sv-tbl .sell {color:#b45309}
+.sv .sv-tbl .tot {background:#f7f8fa;font-weight:800;color:#15181f}
+.sv .sv-tbl .tot>:last-child {color:var(--rd-b)}
+.sv .sv-tbl .sell+.tot {border-top:2px solid #e4e8ee}
+.sv .num .cf-cc-dots {margin:14px 0 0}
+.sv .num .cf-cc-dots i.on {background:var(--rd-b)}
+.sv .num .cf4-cc button.turn.pill {border-color:color-mix(in srgb,var(--rd-b) 35%,#fff)!important;color:var(--rd-b)!important}
+/* 리스: 사이트가 리스에 쓰는 보라 */
+.sv.lease {--rd-b:#7b52e6;--rd-b-bg:#f3eeff}
+.sv.lease .num .bar.b i b {background:#c6b3f6}
+.sv.lease .num .bar.b.win i b {background:#7b52e6}
+.sv .cf4-duo2 .lease .f {background:linear-gradient(150deg,#9a7af0,#6a3fd6)}
+.sv .cf4-duo2 .lease .b {border-color:#ddd0fb}
+.sv .cf4-duo2 .lease .b em {color:#6a3fd6}
+.sv .cf4-duo2 .lease .bar {background:#6a3fd6}
+.sv .sv-same {list-style:none;margin:0 20px;padding:0;display:grid;gap:8px}
+.sv .sv-same li {display:grid;grid-template-columns:72px 1fr;gap:8px;font-size:14px;color:#33343a;padding:11px 12px;border-radius:12px;background:#f5f6f8}
+.sv .sv-same li b {font-size:12.5px;color:var(--rd-mute)}
+.sv.lease .mini dd.b {color:#6a3fd6}

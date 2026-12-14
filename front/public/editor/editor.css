@@ -24,8 +24,13 @@ html.caprio-dark #cf-viewbar button[aria-checked=true] p{color:#a5c4ff!important
 #cf-toasts{z-index:1000300!important}
 #cf-gate{z-index:1000400!important}
 body.cf-side-closed [data-testid=stSidebar]{margin-left:-300px}
-html body div#cf-viewbar div[data-testid=stButtonGroup] button{min-height:32px!important;padding:4px 12px!important;font-weight:700!important;border:1px solid #dfe6f0!important;background:#fff!important;box-shadow:none!important;border-radius:999px!important}
-#cf-viewbar .st-key-cf-view [data-testid=stButtonGroup] button{border-radius:8px!important}
+html body div#cf-viewbar div[data-testid=stButtonGroup] button{min-height:32px!important;padding:4px 12px!important;font-weight:700!important;border:1px solid #dfe6f0!important;background:#fff!important;box-shadow:none!important;border-radius:8px!important}
+#cf-viewbar [data-testid=stButtonGroup] button{border-radius:8px!important}
+#cf-viewbar [data-testid=stButtonGroup],#cf-viewbar [data-testid=stButtonGroup]>div{overflow:visible!important}
+#cf-viewbar button.cf-rec{position:relative;overflow:visible!important}
+html body div#cf-viewbar div[data-testid=stButtonGroup] button span.cf-rec-badge{position:absolute;top:-11px;right:-8px;z-index:2;padding:2px 7px;border-radius:99px;background:#f0353b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:10.5px;font-weight:800;line-height:1.5;letter-spacing:-.01em;box-shadow:0 4px 10px -3px #f0353b99;animation:cfRecBob 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes cfRecBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#cf-viewbar .cf-rec-badge{animation:none}}
 html body div#cf-viewbar div[data-testid=stButtonGroup] button p{font-size:13px!important;color:#334155!important;-webkit-text-fill-color:#334155!important}
 html body div#cf-viewbar div[data-testid=stButtonGroup] button:hover{border-color:#93b4f5!important}
 html body div#cf-viewbar div[data-testid=stButtonGroup] button[aria-checked=true]{background:#eef4ff!important;border-color:#bcd0fb!important}
@@ -136,9 +141,9 @@ html body [data-testid=stSidebarUserContent] .cf-void{display:none!important}
 html body [data-testid=stSidebarUserContent] [data-testid=stVerticalBlock]{gap:.6rem}
 html body [data-testid=stSidebarUserContent] [data-testid=stElementContainer]:has(.sg-hint){margin-bottom:-16.4px!important}
 html body [data-testid=stSidebarUserContent] [data-testid=stElementContainer]:has(>[data-testid=stHeading]){margin-bottom:8px}
-html body [data-testid=stSidebarUserContent] [data-testid=stElementContainer]:has(.rent-fixed-resale-value){margin-top:-31px}
+html body [data-testid=stSidebarUserContent] [data-testid=stElementContainer]:has(.rent-fixed-resale-value){margin-top:-16px;height:22.4px;pointer-events:none;position:relative;z-index:1}
 html body [data-testid=stSidebarUserContent] [data-testid=stElementContainer]:has(.rent-fixed-resale-value) *{width:100%}
-html body .rent-fixed-resale-value{justify-content:flex-end!important;text-align:right;font-weight:800;padding-right:6px}
+html body .rent-fixed-resale-value{display:flex!important;align-items:center!important;justify-content:flex-end!important;height:22.4px!important;line-height:22.4px!important;text-align:right;font-weight:800;padding-right:6px}
 @media (min-width:1800px){#cf-basis table{font-size:14px}#cf-basis th,#cf-basis td{padding:8px 4px}}
 
 /* 왼쪽: 스크롤바 숨김 (내용이 화면에 다 들어감) */

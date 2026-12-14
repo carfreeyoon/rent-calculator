@@ -40,7 +40,7 @@
     is_corporate: false, installment_prepaid: 0, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
     insAuto: null, insTouched: false,
     quick: { monthly: '', resale: '', months: 60, mileage: '2만km', prepMode: '%', prepValue: '', instPrice: '', finPrice: '' },
-    section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'detail', layouts: {},
+    section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'site', layouts: {}, // 기본 화면 = 사이트
     history: [], savedSig: null, savedCount: 0, pdf: null, pdfImg: null,
   };
 
@@ -408,12 +408,14 @@
   }
   /* 꼼꼼한·바쁜 고객용은 화면 구성(순서·켜고 끄기)을 따로 가진다 */
   const QUICK_ORDER = ['return', 'takeover', 'common', 'installment', 'rates', 'methods', 'guide', 'outro'];
-  const SITE_ORDER = ['return', 'takeover', 'common', 'guide', 'methods', 'rates', 'installment', 'outro'];
-  const curLayout = () => ({ order: normalizeOrder(S.section_order), visible: { ...S.visible } });
+  // 사이트 기본: 인사 → 비교한 차 → 할부 조건 → 숫자 카드 → 계산 기준 → 두 장 카드 → 뭐가 다를까요 → 담당자
+  const SITE_ORDER = ['common', 'installment', 'return', 'takeover', 'rates', 'guide', 'methods', 'outro'];
+  const SITE_V = 2; // 사이트 기본 배치가 바뀌면 올린다. 예전 기본으로 저장된 사이트 구성은 새 기본으로
+  const curLayout = () => ({ order: normalizeOrder(S.section_order), visible: { ...S.visible }, ...(S.view_mode === 'site' ? { v: SITE_V } : {}) });
   function layoutOf(mode) {
     const L = S.layouts[mode];
-    if (L && Array.isArray(L.order)) return L;
-    if (mode === 'site') return { order: SITE_ORDER.slice(), visible: { ...DEFAULT_VISIBLE, installment_condition: false } };
+    if (L && Array.isArray(L.order) && (mode !== 'site' || L.v === SITE_V)) return L;
+    if (mode === 'site') return { order: SITE_ORDER.slice(), visible: { ...DEFAULT_VISIBLE, installment_condition: true }, v: SITE_V };
     return mode === 'quick' ? { order: QUICK_ORDER.slice(), visible: { ...S.visible } } : { order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE } };
   }
   function switchView(mode) {
@@ -498,14 +500,27 @@
   .intro.cf-intro-off>*:not(.pv-sw):not(.cf-intro-badge):not(.pv-replay){display:none!important}
   .intro .cf-intro-badge{display:none}
   .intro.cf-intro-off .cf-intro-badge{display:block;font-size:13px;font-weight:800;color:#8a97b2;text-decoration:line-through}
-  .intro.cf-intro-off .pv-replay{display:none}`;
+  .intro.cf-intro-off .pv-replay{display:none}
+  body.cf-collapse main.sv>section.section[data-cf-name]{display:flex!important;align-items:center;height:52px;box-sizing:border-box;padding:0 90px 0 18px!important;margin:0 0 8px!important;background:#fff!important;border-radius:14px!important;border:1px solid #e6e9ef!important;box-shadow:none!important}
+  body.cf-collapse main.sv>section.section[data-cf-name]:before{content:attr(data-cf-name);font-size:14.5px;font-weight:800;color:#141416}
+  body.cf-collapse main.sv>section.section[data-cf-name].pv-off:before{color:#8a97b2;text-decoration:line-through}
+  body.cf-collapse main.sv>section.section[data-cf-name].pv-off>b,body.cf-collapse main.sv>section.section[data-cf-name].pv-off>small{display:none!important}
+  body.cf-collapse main.sv>section.section[data-cf-name] .pv-grip,body.cf-collapse main.sv>section.section[data-cf-name] .pv-sw{top:50%!important;transform:translateY(-50%)}
+  body.cf-collapse main.sv>section.section.cf-drag{border-color:#2563eb!important}
+  body.cf-collapse main.sv>.sv-intro{display:block!important}`;
+  const SITE_NAMES = { 'sv-num': '숫자 카드', common: '비교한 차', installment: '할부 조건', rates: '계산 기준', outro: '담당자',
+    guide: (d) => (d.querySelector('main.sv.lease') ? '리스' : '장기렌트') + ' 두 장 카드',
+    methods: (d) => '할부랑 ' + (d.querySelector('main.sv.lease') ? '리스' : '렌트') + ', 뭐가 다를까요' };
   function decorate(frame) {
     const doc = frame.contentDocument; const win = frame.contentWindow; if (!doc) return;
     const st = doc.createElement('style'); st.textContent = EDIT_CSS; doc.head.appendChild(st);
     const ready = () => {
       // 인사말 켜고 끄기
       const intro = doc.getElementById('intro');
-      if (intro && !$('.cf-intro-sw', intro)) {
+      const site = !!doc.querySelector('.sv-app');
+      // 사이트 화면: 인사('할부로 살까, 렌트로 탈까?')는 늘 보인다. 끌 때 칸마다 이름표
+      if (site) $$('main > .section[id]', doc).forEach((sec) => { const n = SITE_NAMES[sec.id]; if (n) sec.dataset.cfName = typeof n === 'function' ? n(doc) : n; });
+      if (intro && !site && !$('.cf-intro-sw', intro)) {
         const sw = doc.createElement('button'); sw.className = 'pv-sw cf-intro-sw' + (S.visible.intro === false ? ' off' : ''); sw.title = '인사말 보이기/숨기기';
         const badge = doc.createElement('b'); badge.className = 'cf-intro-badge'; badge.textContent = '인사말 · 고객에게 안 보여요';
         intro.classList.toggle('cf-intro-off', S.visible.intro === false);
@@ -538,11 +553,20 @@
     sc.scrollBy(0, sec.getBoundingClientRect().top - before);
     let y = e.clientY; let raf = 0;
     const movable = () => $$(':scope > .section[id]:not(#intro)', main);
+    // 자리가 바뀔 때 다른 칸들이 툭 튀지 않고 미끄러지게 (FLIP)
+    const slide = (fn) => {
+      const list = movable().filter((s) => s !== sec); const before = new Map(list.map((s) => [s, s.getBoundingClientRect().top]));
+      fn();
+      list.forEach((s) => { const d = before.get(s) - s.getBoundingClientRect().top; if (!d) return;
+        s.style.transition = 'none'; s.style.transform = `translateY(${d}px)`; s.getBoundingClientRect();
+        s.style.transition = 'transform .18s cubic-bezier(.2,.8,.2,1)'; s.style.transform = '';
+        setTimeout(() => { s.style.transition = ''; }, 200); });
+    };
     const reorder = () => {
       const others = movable().filter((s) => s !== sec);
       const target = others.find((s) => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
-      if (target) { if (sec.nextElementSibling !== target) main.insertBefore(sec, target); }
-      else { const last = others[others.length - 1]; if (last && last.nextElementSibling !== sec) last.after(sec); }
+      if (target) { if (sec.nextElementSibling !== target) slide(() => main.insertBefore(sec, target)); }
+      else { const last = others[others.length - 1]; if (last && last.nextElementSibling !== sec) slide(() => last.after(sec)); }
     };
     const auto = () => {
       const top = frame.getBoundingClientRect().top, outer = top + y, h = window.innerHeight; let dy = 0;
@@ -561,7 +585,8 @@
       doc.body.classList.remove('cf-collapse'); sec.classList.remove('cf-drag');
       sc.scrollBy(0, sec.getBoundingClientRect().top - top);
       delete frame.dataset.hold;
-      const order = movable().map((s) => s.id).filter((id) => id in LABELS);
+      // 사이트 화면의 숫자 카드(sv-num)는 반납·인수 비교 자리
+      const order = movable().flatMap((s) => (s.id === 'sv-num' ? ['return', 'takeover'] : [s.id])).filter((id) => id in LABELS);
       S.section_order = normalizeOrder(order);
       renderSorter(); changed(); saveSettings();
     };
@@ -581,6 +606,7 @@
     const host = $$('[data-testid=stButtonGroup] > div', a)[0];
     [['detail', '🔍', '꼼꼼해요'], ['quick', '⚡', '바빠요'], ['site', '🌐', '사이트']].forEach(([v, ico, label]) => {
       const b = segProto.cloneNode(true); b.dataset.v = v; $('[data-testid=stIconEmoji]', b).textContent = ico; $('p', b).textContent = label;
+      if (v === 'site') { b.classList.add('cf-rec'); const t = document.createElement('span'); t.className = 'cf-rec-badge'; t.textContent = '추천'; b.appendChild(t); }
       b.addEventListener('click', () => { switchView(v); syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
     });
     const p = pills.cloneNode(true); p.className = p.className.replace('st-key-sg_cat_c', 'st-key-cf-ends');
@@ -954,10 +980,11 @@
     S.contact_phone = formatPhone(settings.contact_phone || staff.phone);
     if (Array.isArray(settings.section_order)) S.section_order = normalizeOrder(settings.section_order);
     if (settings.visible_sections && typeof settings.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...settings.visible_sections };
-    if (['quick', 'site'].includes(settings.view_mode)) S.view_mode = settings.view_mode;
+    if (['detail', 'quick', 'site'].includes(settings.view_mode)) S.view_mode = settings.view_mode;
+    if (S.view_mode === 'site' && !settings.view_mode) { const L = layoutOf('site'); S.section_order = L.order.slice(); S.visible = { ...DEFAULT_VISIBLE, ...L.visible }; }
     if (settings.layouts && typeof settings.layouts === 'object') {
       S.layouts = { ...settings.layouts };
-      const L = S.layouts[S.view_mode];
+      const L = layoutOf(S.view_mode);
       if (L && Array.isArray(L.order)) { S.section_order = normalizeOrder(L.order); S.visible = { ...DEFAULT_VISIBLE, ...(L.visible || {}) }; }
     } else if (S.view_mode !== 'detail') {
       // 따로 저장하기 전 설정: 저장돼 있던 구성은 꼼꼼해요 것으로 두고, 지금 화면은 기본 배치
