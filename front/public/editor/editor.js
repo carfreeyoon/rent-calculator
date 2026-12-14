@@ -604,7 +604,7 @@
     segBtns.forEach((b) => b.remove());
     const segBox = segProto.parentElement || $('[data-testid=stButtonGroup] > div', a);
     const host = $$('[data-testid=stButtonGroup] > div', a)[0];
-    [['detail', '🔍', '꼼꼼해요'], ['quick', '⚡', '바빠요'], ['site', '🌐', '사이트']].forEach(([v, ico, label]) => {
+    [['site', '🌐', '사이트'], ['detail', '🔍', '꼼꼼해요'], ['quick', '⚡', '바빠요']].forEach(([v, ico, label]) => {
       const b = segProto.cloneNode(true); b.dataset.v = v; $('[data-testid=stIconEmoji]', b).textContent = ico; $('p', b).textContent = label;
       if (v === 'site') { b.classList.add('cf-rec'); const t = document.createElement('span'); t.className = 'cf-rec-badge'; t.textContent = '추천'; b.appendChild(t); }
       b.addEventListener('click', () => { switchView(v); syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
@@ -633,7 +633,7 @@
     const col = step.closest('[data-testid=stColumn]'); const box = col && col.querySelector(':scope>[data-testid=stVerticalBlock]');
     if (!box) return;
     const rail = document.createElement('aside'); rail.id = 'cf-basis';
-    rail.innerHTML = '<div class="cf-basis-top"><b>계산 기준표</b><small>초록 = 현재 할부 조건</small></div><div class="cf-basis-body"></div>';
+    rail.innerHTML = '<div class="cf-basis-top"><b>계산 기준표</b><small>초록 = 현재 할부 조건 · 참고하면 좋아요</small></div><div class="cf-basis-body"></div>';
     box.appendChild(rail); box.classList.add('cf-railed');
     const kids = [...box.children]; const hero = K('ed-hero'); const top = kids.findIndex((k) => hero && k.contains(hero));
     if (top >= 0) kids[top].classList.add('cf-span');
