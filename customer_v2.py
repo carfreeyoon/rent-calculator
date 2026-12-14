@@ -773,7 +773,7 @@ SITE_DUO = [
      "'하·허·호' 렌터카 번호판을 달아요"),
 ]
 # 리스 견적: 오른쪽 카드를 리스로 (사진은 사이트 수입차 BMW 5시리즈)
-SITE_DUO_LEASE = ('rent lease', '수입차,<br>몇 년 타고 바꿀래요', '리스 장점 보기', '수입차, 몇 년 타고 바꿀래요', 'site-duo-lease.webp', '리스가 맞아요',
+SITE_DUO_LEASE = ('rent lease', '몇 년 타고<br>바꿔 탈래요', '리스 장점 보기', '몇 년 타고 바꿔 탈래요', 'site-duo-lease.webp', '리스가 맞아요',
                   [('목돈이 부담될 때', '취등록세를 처음에 한 번에 내지 않고 리스료에 나눠 내요'),
                    ('몇 년 타고 바꿀 때', '정해 둔 금액으로 반납하면 끝, 중고 시세가 떨어져도 내 손해가 아니에요'),
                    ('사업자라면', '리스료 한 줄로 비용처리, 팔 때 내는 부가세도 없어요')],
@@ -871,7 +871,7 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
             '<p class="sv-eye rv">고민 카드</p><h3 class="sv-h rv">할부랑 리스,<br>뭐가 다를까요?</h3>'
             '<p class="sl rv">번호판, 보험, 대출 한도는 같아요.<br>다른 건 세 가지예요.</p>' + fold_bar
             + two('비용', '처음 드는 돈', '취등록세(차값의 약 7%)를<br>처음에 한 번에', '리스료에 나눠서',
-                  '수입차는 <span class="hl">취등록세만 수백만 원</span>이에요.')
+                  '차값이 클수록 <span class="hl">처음 내는 취등록세 목돈</span>이 커져요.')
             + two('만기', '다 타고 나면', '계속 내 차<br>중고 시세가 떨어진 만큼 내 몫', '정해 둔 금액으로 반납하거나 인수<br>인수하면 그때 취등록세',
                   '오래 탈 생각이면 할부,<br><span class="hl">몇 년 타고 바꿀 생각이면 리스</span>가 편해요.')
             + two('사업자·법인', '비용처리를 생각한다면', '감가상각비·이자·유지비 나눠서 올려요<br>팔 때 부가세 10%를 내요', '리스료 한 줄이면 끝나요',
@@ -971,12 +971,12 @@ body{background:#e9e9ec}
 .sv-app details.sv-rate tr.selected td{background:#ecf2ff;color:#185bf0;font-weight:700}
 .sv-app main.sv.lease details.sv-rate tr.selected td{background:#f3eeff;color:#6a3fd6}
 .sv-app details.sv-rate td.pick{background:#185bf0!important;color:#fff!important}
-.sv-app main.sv.lease details.sv-rate td.pick{background:#7b52e6!important}
+.sv-app main.sv.lease details.sv-rate td.pick{background:#6a3fd6!important}
 .sv-app details.sv-rate table+table{margin-top:10px}
 .sv-app details.sv-rate>.note{font-size:12px;color:#8b8f99;margin-top:10px}
 .sv-app .sv-inst .t{display:block;margin-top:8px}
 .sv-app .sv-inst .sv-facts .chg dd{color:#185bf0}
-.sv-app main.sv.lease .sv-inst .sv-facts .chg dd{color:#7b52e6}
+.sv-app main.sv.lease .sv-inst .sv-facts .chg dd{color:#6a3fd6}
 .sv-app main.sv>.section.sv-outro{background:none!important;padding:0!important}
 .sv-app .cf4-duo2{margin-top:18px}
 .sv-app .sv-fold-bar{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 0}

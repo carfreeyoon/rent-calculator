@@ -4,9 +4,11 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion');
   const M = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만';
   const won = (n) => n.toLocaleString('ko-KR');
+  // 숫자 굴리기는 고객이 누를 때 생기는 움직임이라 미리보기(no-motion)에서도 보이게. 움직임 줄이기 설정만 끈다
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const count = (el, to, ms = 800) => {
     const from = +(el.dataset.v || 0), t0 = performance.now(); el.dataset.v = to;
-    if (calm) { el.textContent = won(to); return; }
+    if (still) { el.textContent = won(to); return; }
     const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = won(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   };
@@ -32,6 +34,9 @@
       card.querySelector('.res .tail').textContent = '가벼워요';
       card.querySelector('.res em').className = win;
       count(card.querySelector('.cu'), Math.abs(a - b));
+      // 다 굴러가면 금액이 한 번 톡 (사이트 계산기 landed)
+      clearTimeout(card._land); card.classList.remove('landed');
+      if (!still) card._land = setTimeout(() => { card.classList.add('landed'); setTimeout(() => card.classList.remove('landed'), 650); }, 780);
       const showVat = corp && k === 'ret' && v.plainSell > v.sell;
       const vn = card.querySelector('.vat'), st = card.querySelector('.bar.a s');
       vn.hidden = !showVat; st.hidden = !showVat;
