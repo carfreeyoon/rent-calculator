@@ -40,7 +40,7 @@
     is_corporate: false, installment_prepaid: 0, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
     insAuto: null, insTouched: false,
     quick: { monthly: '', resale: '', months: 60, mileage: '2만km', prepMode: '%', prepValue: '', instPrice: '', finPrice: '' },
-    section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'detail',
+    section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'detail', layouts: {},
     history: [], savedSig: null, savedCount: 0, pdf: null, pdfImg: null,
   };
 
@@ -406,6 +406,22 @@
     const out = (Array.isArray(order) ? order : []).filter((k, i, a) => k in LABELS && a.indexOf(k) === i);
     return out.concat(ORDER.filter((k) => !out.includes(k)));
   }
+  /* 꼼꼼한·바쁜 고객용은 화면 구성(순서·켜고 끄기)을 따로 가진다 */
+  const QUICK_ORDER = ['return', 'takeover', 'common', 'installment', 'rates', 'methods', 'guide', 'outro'];
+  const curLayout = () => ({ order: normalizeOrder(S.section_order), visible: { ...S.visible } });
+  function layoutOf(mode) {
+    const L = S.layouts[mode];
+    if (L && Array.isArray(L.order)) return L;
+    return mode === 'quick' ? { order: QUICK_ORDER.slice(), visible: { ...S.visible } } : { order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE } };
+  }
+  function switchView(mode) {
+    mode = mode === 'quick' ? 'quick' : 'detail';
+    if (mode === S.view_mode) return;
+    S.layouts[S.view_mode] = curLayout();
+    const L = layoutOf(mode);
+    S.view_mode = mode; S.section_order = normalizeOrder(L.order); S.visible = { ...DEFAULT_VISIBLE, ...L.visible };
+    renderSorter(); compareWarning();
+  }
   function renderSorter() { const f = sorter(); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'streamlit:render', args: { items: sorterItems() } }, '*'); }
   function compareWarning() {
     const n = ['compare_installment', 'compare_rent', 'compare_lease'].filter((k) => S.visible[k]).length;
@@ -460,7 +476,7 @@
   }, 250);
 
   function changed() {
-    renderHero(); updateSendSide(); renderPreview();
+    renderHero(); updateSendSide(); renderPreview(); composeTitle();
   }
 
   /* 미리보기 위 편집: 손잡이를 잡으면 모든 칸이 제목 줄로 줄어들고, 인사말도 숨길 수 있다 */
@@ -563,7 +579,7 @@
     const host = $$('[data-testid=stButtonGroup] > div', a)[0];
     [['detail', '🔍', '꼼꼼한 고객용'], ['quick', '⚡', '바쁜 고객용']].forEach(([v, ico, label]) => {
       const b = segProto.cloneNode(true); b.dataset.v = v; $('[data-testid=stIconEmoji]', b).textContent = ico; $('p', b).textContent = label;
-      b.addEventListener('click', () => { S.view_mode = v; syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
+      b.addEventListener('click', () => { switchView(v); syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
     });
     const p = pills.cloneNode(true); p.className = p.className.replace('st-key-sg_cat_c', 'st-key-cf-ends');
     const pHost = $$('[data-testid=stButtonGroup] > div', p)[0]; const pProto = $('button', pHost); $$('button', pHost).forEach((b) => b.remove());
@@ -619,7 +635,15 @@
       el.classList.add('cf-void');
     });
   }
+  function composeTitle() {
+    const box = K('ed-step-compose');
+    if (box) {
+      const h = [...box.querySelectorAll('*')].find((n) => n.childElementCount === 0 && /^고객 화면 구성/.test(n.textContent.trim()));
+      if (h) h.textContent = '고객 화면 구성 · ' + (S.view_mode === 'quick' ? '바쁜 고객용' : '꼼꼼한 고객용');
+    }
+  }
   function syncViewBar() {
+    composeTitle();
     $$('#cf-viewbar .st-key-cf-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === S.view_mode)));
     $$('#cf-viewbar .st-key-cf-ends button').forEach((b) => b.setAttribute('aria-checked', String(S.visible[b.dataset.k] !== false)));
   }
@@ -734,7 +758,7 @@
 
   function settingsBody() {
     return { section_order: normalizeOrder(S.section_order), visible_sections: S.visible, contact_name: S.contact_name,
-      contact_phone: S.contact_phone, view_mode: S.view_mode };
+      contact_phone: S.contact_phone, view_mode: S.view_mode, layouts: { ...S.layouts, [S.view_mode]: curLayout() } };
   }
   const ME_KEY = 'cf_me_v1';
   const readMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (_) { return null; } };
@@ -761,7 +785,7 @@
   }
   function snapshot() {
     return JSON.parse(JSON.stringify({ quote: S.quote, raw: inputOf('raw_quote_input').value, quick: S.quick, finance_mode: S.finance_mode,
-      lease_tax_included: S.lease_tax_included, visible: S.visible, section_order: S.section_order, view_mode: S.view_mode }));
+      lease_tax_included: S.lease_tax_included, visible: S.visible, section_order: S.section_order, view_mode: S.view_mode, layouts: S.layouts }));
   }
   function clearHistory() {
     S.history = []; S.raw = ''; setVal('raw_quote_input', ''); changed();
@@ -791,7 +815,7 @@
   function restore(s) {
     if (!s) return;
     S.quote = s.quote; S.quick = s.quick; S.finance_mode = s.finance_mode; S.lease_tax_included = s.lease_tax_included;
-    S.visible = s.visible; S.section_order = s.section_order; S.view_mode = s.view_mode;
+    S.visible = s.visible; S.section_order = s.section_order; S.view_mode = s.view_mode; if (s.layouts) S.layouts = s.layouts;
     S.raw = (s.raw || '').trim(); setVal('raw_quote_input', s.raw || '');
     fillQuick(); setFinanceRadio(S.finance_mode); renderSorter(); syncViewBar(); changed();
   }
@@ -929,6 +953,14 @@
     if (Array.isArray(settings.section_order)) S.section_order = normalizeOrder(settings.section_order);
     if (settings.visible_sections && typeof settings.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...settings.visible_sections };
     if (settings.view_mode === 'quick') S.view_mode = 'quick';
+    if (settings.layouts && typeof settings.layouts === 'object') {
+      S.layouts = { ...settings.layouts };
+      const L = S.layouts[S.view_mode];
+      if (L && Array.isArray(L.order)) { S.section_order = normalizeOrder(L.order); S.visible = { ...DEFAULT_VISIBLE, ...(L.visible || {}) }; }
+    } else if (S.view_mode === 'quick') {
+      // 따로 저장하기 전 설정: 저장돼 있던 구성은 꼼꼼한 고객용 것으로 두고, 바쁜 고객용은 기본 배치
+      S.layouts.detail = curLayout(); S.section_order = QUICK_ORDER.slice();
+    }
     // 처음 값 (스트림릿 기본값과 같게)
     setVal('contact_name', S.contact_name); setVal('contact_phone', S.contact_phone);
     setCheck(K('is_corporate_checkbox'), false);
