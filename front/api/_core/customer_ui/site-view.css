@@ -208,3 +208,13 @@
 .sv .mini dt.mo {color:var(--rd-ink)}
 .sv .num.landed .res em {animation:cf4-land .6s cubic-bezier(.3,1.6,.5,1);display:inline-block}
 @keyframes cf4-land{40%{transform:scale(1.15)}}
+.sv .num .res, .sv .num .bar strong {transition:opacity .3s, transform .3s}
+.sv .num.rocking .res, .sv .num.rocking .bar strong {opacity:0;transform:translateY(4px)}
+.sv .num {position:relative}
+.sv .sv-info {display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 0 0 2px;padding:0;border:0;background:transparent;color:#7ba1ff;font:500 14px/1 inherit;vertical-align:-1px;cursor:pointer;animation:qGlow 2.4s ease-in-out infinite}
+.sv .sv-info[aria-expanded="true"] {animation-play-state:paused}
+.sv .sv-tip {position:absolute;left:12px;right:12px;z-index:20;padding:11px 13px;border:1px solid #6582b1;border-radius:8px;background:#13213b;box-shadow:0 12px 22px #091326a8;color:#e2eafd;font-size:13.5px;line-height:1.5;word-break:keep-all}
+.sv .sv-tip strong {display:block;margin-bottom:3px;color:#fff;font-weight:750}
+.sv .sv-tip span {display:block;white-space:pre-line;color:#d6deed}
+@keyframes qGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(123,161,255,0));opacity:.55;transform:scale(1)}50%{filter:drop-shadow(0 0 6px rgba(123,161,255,.95));opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.sv .sv-info{animation:none}}
