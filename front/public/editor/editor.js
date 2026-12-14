@@ -981,14 +981,17 @@
     if (Array.isArray(settings.section_order)) S.section_order = normalizeOrder(settings.section_order);
     if (settings.visible_sections && typeof settings.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...settings.visible_sections };
     if (['detail', 'quick', 'site'].includes(settings.view_mode)) S.view_mode = settings.view_mode;
-    if (S.view_mode === 'site' && !settings.view_mode) { const L = layoutOf('site'); S.section_order = L.order.slice(); S.visible = { ...DEFAULT_VISIBLE, ...L.visible }; }
+    // 이번 사이트 기본 배치(SITE_V)를 아직 못 본 영업자는 한 번 사이트 화면·새 기본 배치로 시작. 이후엔 각자 고른 대로
+    const siteSeen = settings.layouts && settings.layouts.site && settings.layouts.site.v === SITE_V;
+    const prev = S.view_mode; if (!siteSeen) S.view_mode = 'site';
     if (settings.layouts && typeof settings.layouts === 'object') {
       S.layouts = { ...settings.layouts };
+      if (!siteSeen && prev !== 'site' && !S.layouts[prev]) S.layouts[prev] = curLayout(); // 쓰던 구성은 그 화면 것으로 남겨 둠
       const L = layoutOf(S.view_mode);
       if (L && Array.isArray(L.order)) { S.section_order = normalizeOrder(L.order); S.visible = { ...DEFAULT_VISIBLE, ...(L.visible || {}) }; }
     } else if (S.view_mode !== 'detail') {
       // 따로 저장하기 전 설정: 저장돼 있던 구성은 꼼꼼해요 것으로 두고, 지금 화면은 기본 배치
-      S.layouts.detail = curLayout(); const L = layoutOf(S.view_mode); S.section_order = L.order.slice(); S.visible = { ...DEFAULT_VISIBLE, ...L.visible };
+      S.layouts[prev === 'site' ? 'detail' : prev] = curLayout(); const L = layoutOf(S.view_mode); S.section_order = L.order.slice(); S.visible = { ...DEFAULT_VISIBLE, ...L.visible };
     }
     // 처음 값 (스트림릿 기본값과 같게)
     setVal('contact_name', S.contact_name); setVal('contact_phone', S.contact_phone);
