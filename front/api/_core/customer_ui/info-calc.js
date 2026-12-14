@@ -72,25 +72,51 @@
     }
     host.querySelectorAll('.cf-sheet-back').forEach(n => n.remove());
     back = host.createElement('div'); back.className = 'cf-sheet-back'; back.hidden = true;
-    back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="계산 기준 바꾸기">
-    <div class="cf-top"><b>이렇게 계산했어요</b><button type="button" class="cf-x" aria-label="닫기">×</button></div>
-    <p class="cf-sub">금리와 보험료를 바꾸면 다시 계산돼요.</p>
-    <label class="cf-f"><span>${C.months}개월 할부 금리</span><em>연</em><input data-f="rate" inputmode="decimal"><i>%</i></label>
-    <label class="cf-f"><span>자동차 보험료${C.insDefault ? `<small>차량가 × ${C.insPct}% 가정</small>` : ''}</span><em>연</em><input data-f="ins" inputmode="decimal"><i>만원</i></label>
-    <label class="cf-f"><span>할부 선납금</span><em></em><input data-f="prepaid" inputmode="decimal"><i>만원</i></label>
-    <label class="cf-f"><span>만기 매각 예상</span><em>차량가</em><input data-f="resale" inputmode="numeric"><i>%</i></label>
-    <div class="cf-f off"><span>자동차세</span><em>연</em><b>${toMan(C.taxAnnual)}</b><i>만원</i></div>
-    <div class="cf-f off"><span>취득세·공채</span><em></em><b>${toMan(C.regTax)}</b><i>만원</i></div>
-    <button type="button" class="cf-apply">적용하기</button>
+    const insBase = base.ins;
+    const r10 = v => Math.max(Math.round(v / 100000) * 100000, 0);
+    const CHIPS = {
+      rate: [['낮게', 4.5], ['보통', 5.8], ['높게', 7]],
+      ins: [['적게', r10(insBase * 0.75)], ['보통', insBase], ['넉넉히', r10(insBase * 1.25)]],
+      prepaid: [['없이', 0], ['조금', 5000000], ['많이', 10000000]].filter(c => c[1] < C.price),
+      resale: [['낮게', 40], ['보통', 50], ['높게', 60]],
+    };
+    const chipText = (f, v) => f === 'rate' || f === 'resale' ? v + '%' : (v === 0 ? '0원' : toMan(v) + '만');
+    const field = (f, title, sub, unit) => `<div class="cf-g" data-f="${f}">
+      <div class="cf-gh"><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><label class="cf-in"><input data-f="${f}" inputmode="decimal"><i>${unit}</i></label></div>
+      <div class="cf-chips">${CHIPS[f].map(([k, v]) => `<button type="button" data-v="${v}"><small>${k}</small><b>${chipText(f, v)}</b></button>`).join('')}</div></div>`;
+    back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="내 조건으로 다시 계산">
+    <div class="cf-top"><b>내 조건으로 다시 계산해요</b><button type="button" class="cf-x" aria-label="닫기">×</button></div>
+    <p class="cf-sub">고르거나 숫자를 바꾸면 할부 쪽 비용이 다시 계산돼요.</p>
+    ${field('rate', '할부 금리', '', '%')}
+    ${field('ins', '1년 보험료', C.insDefault && base.ins === C.insDefault ? `차량가 × ${C.insPct}% 기준` : '', '만원')}
+    ${field('prepaid', '처음에 낼 돈', '할부 선납금', '만원')}
+    ${field('resale', `${years} 뒤 팔 때 받는 돈`, '차량가 대비', '%')}
+    <p class="cf-fixed">자동차세 연 ${toMan(C.taxAnnual)}만원 · 취득세·공채 ${toMan(C.regTax)}만원은 차량 기준이라 그대로예요.</p>
+    <button type="button" class="cf-apply">이 조건으로 계산하기</button>
   </div>`;
     host.body.appendChild(back);
     sheet = back.querySelector('.cf-sheet');
     back.addEventListener('click', e => { if (e.target === back || e.target.closest('.cf-x')) closeSheet(); });
     sheet.querySelector('.cf-apply').addEventListener('click', apply);
+    sheet.addEventListener('click', e => {
+      const c = e.target.closest('.cf-chips button'); if (!c) return;
+      const g = c.closest('.cf-g'), f = g.dataset.f, inp = g.querySelector('input');
+      inp.value = toField(f, Number(c.dataset.v)); mark(g);
+    });
+    sheet.addEventListener('input', e => { const g = e.target.closest('.cf-g'); if (g) mark(g); });
+  }
+  function fromField(f, raw) {
+    const v = Number(String(raw).replace(/[^0-9.]/g, ''));
+    return (f === 'ins' || f === 'prepaid') ? Math.round(v * 10000) : v;
+  }
+  function mark(g) {
+    const f = g.dataset.f, cur = fromField(f, g.querySelector('input').value);
+    g.querySelectorAll('.cf-chips button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === cur));
   }
   function openSheet() {
     hideTip(); build();
     sheet.querySelectorAll('input').forEach(inp => inp.value = toField(inp.dataset.f, p[inp.dataset.f]));
+    sheet.querySelectorAll('.cf-g').forEach(mark);
     back.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add('on')));
   }
   function closeSheet() { back.classList.remove('on'); setTimeout(() => { back.hidden = true; }, 260); }

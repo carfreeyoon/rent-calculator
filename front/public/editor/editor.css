@@ -85,15 +85,14 @@ html body button.cf-kakao,html.caprio-dark body button.cf-kakao{background:#fee5
 html body button.cf-kakao.done,html.caprio-dark body button.cf-kakao.done{background:#dcfce7!important;border-color:#86efac!important}
 
 
-/* 미리보기: 전체를 내려도 화면에 붙어 있고, 폰 안에서만 스크롤. 폰 테두리는 바깥에 고정 */
-html body .stColumn:has(.st-key-customer-preview)>[data-testid=stVerticalBlock]{position:sticky!important;top:84px;height:auto!important;flex:0 0 auto!important;align-self:flex-start}
-html body .st-key-customer-preview{position:static!important}
+/* 미리보기: 고객 화면 끝까지 길게 펼침(안쪽 스크롤 없음). 페이지 하나로 같이 스크롤 */
+html body .st-key-customer-preview{position:static!important;height:auto!important}
 html body .st-key-customer-preview>[data-testid=stElementContainer]{position:relative;height:auto!important}
 html body .st-key-customer-preview>[data-testid=stElementContainer]::before{content:"";position:absolute;z-index:2;top:16px;left:50%;transform:translateX(-50%);width:66px;height:5px;border-radius:10px;background:#243541;pointer-events:none}
-html body iframe#pv{height:calc(100vh - 232px)!important;min-height:520px;max-width:430px;margin:0 auto;box-sizing:border-box;border:8px solid #243541!important;border-radius:38px;background:#f4f6fa;box-shadow:0 18px 45px #142c4930}
+html body iframe#pv{min-height:600px;max-width:430px;margin:0 auto;box-sizing:border-box;border:8px solid #243541!important;border-radius:38px;background:#f4f6fa;box-shadow:0 18px 45px #142c4930}
 
 /* 계산 기준표: 가운데 카드 옆 */
-html body .cf-railed{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(300px,20vw,380px);column-gap:18px;row-gap:0!important;align-items:start}
+html body .cf-railed{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(300px,20vw,380px);column-gap:18px;row-gap:0!important;align-items:start;align-content:start}
 html body .cf-railed>*{grid-column:1;min-width:0}
 html body .cf-railed>[data-testid=stLayoutWrapper]:not(:empty){margin-bottom:16px}
 html body .cf-railed>.cf-span{grid-column:1/-1}
@@ -145,4 +144,22 @@ html body .rent-fixed-resale-value{justify-content:flex-end!important;text-align
 /* 왼쪽: 스크롤바 숨김 (내용이 화면에 다 들어감) */
 html body [data-testid=stSidebar] *{scrollbar-width:none}
 html body [data-testid=stSidebar] ::-webkit-scrollbar{display:none}
-@media (min-width:1600px){html body iframe#pv{height:calc(100vh - 204px)!important}}
+
+/* 기준표: 바꿀 수 있는 것(파랑) / 정해진 것(회색) 구분 */
+#cf-basis .cf-basis-group{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 0 0;padding:8px 10px;border-radius:10px}
+#cf-basis .cf-basis-group b{font-size:13px;font-weight:800}
+#cf-basis .cf-basis-group small{font-size:11px;font-weight:700}
+#cf-basis .cf-basis-group.can{background:#e8f0ff;color:#1d4ed8}
+#cf-basis .cf-basis-group.fixed{background:#eef0f4;color:#5b6478;margin-top:14px}
+#cf-basis .cf-basis-card.can{border-top:0}
+#cf-basis .cf-basis-card.can th{background:#dfe9ff;color:#1d3f9e}
+#cf-basis .cf-basis-card.fixed{border-top:0}
+#cf-basis .cf-basis-card.fixed th{background:#eceff4;color:#5b6478}
+#cf-basis .cf-basis-card.fixed td{color:#4a5468}
+#cf-basis .cf-basis-card.fixed .cf-basis-h b{color:#4a5468}
+html.caprio-dark #cf-basis .cf-basis-group.can{background:#1b2a4d;color:#9cc0ff}
+html.caprio-dark #cf-basis .cf-basis-group.fixed{background:#262a33;color:#a3abbb}
+html.caprio-dark #cf-basis .cf-basis-card.can th{background:#20315a;color:#c9d9ff}
+html.caprio-dark #cf-basis .cf-basis-card.fixed th{background:#2a2e38;color:#aeb5c4}
+html.caprio-dark #cf-basis .cf-basis-card.fixed td,html.caprio-dark #cf-basis .cf-basis-card.fixed .cf-basis-h b{color:#b5bccb}
+@media (max-width:1599px){#cf-basis .cf-basis-body{grid-template-columns:1.25fr 1fr 1fr}#cf-basis .cf-basis-group{display:none}}

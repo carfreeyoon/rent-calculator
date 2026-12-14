@@ -85,15 +85,23 @@ SHEET_CSS = """
 .cf-top b{font-size:19px;font-weight:850}
 .cf-x{border:0;background:none;font-size:26px;line-height:1;color:#9aa5bb;cursor:pointer;padding:0 2px}
 .cf-sub{margin:6px 0 16px;font-size:13px;color:#6b7896}
-.cf-f{display:grid;grid-template-columns:1fr auto 88px 34px;align-items:center;gap:8px;padding:9px 0;font-size:14px}
-.cf-f span{font-weight:750;color:#22304f;display:grid;gap:2px}
-.cf-f small{font-size:11px;font-weight:600;color:#8a96ae}
-.cf-f em{font-style:normal;font-size:13px;color:#6b7896;text-align:right}
-html body .cf-sheet .cf-f input,html body .cf-sheet .cf-f b{width:100%!important;box-sizing:border-box!important;border:0!important;border-radius:12px!important;background:#f1f4fa!important;padding:13px 12px!important;font:inherit;font-size:15px!important;font-weight:800!important;color:#0f1d3d!important;-webkit-text-fill-color:#0f1d3d!important;text-align:center!important;box-shadow:none!important;min-height:0!important;height:auto!important}
-html body .cf-sheet .cf-f input:focus{outline:2px solid #2563eb!important;background:#fff!important}
-.cf-f i{font-style:normal;font-size:13px;color:#6b7896}
-html body .cf-sheet .cf-f.off b{color:#a3adc2!important;-webkit-text-fill-color:#a3adc2!important;font-weight:700!important;background:#f6f8fc!important}
-.cf-f.off span{color:#7d89a3}
+.cf-sheet{max-height:92vh;overflow:auto}
+.cf-g{padding:14px 0;border-top:1px solid #edf0f6}
+.cf-g:first-of-type{border-top:0}
+.cf-gh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cf-gh span{font-size:15px;font-weight:800;color:#0f1d3d;display:grid;gap:2px}
+.cf-gh small{font-size:11px;font-weight:600;color:#8a96ae}
+.cf-in{display:flex;align-items:center;gap:6px}
+html body .cf-sheet .cf-in input{width:84px!important;box-sizing:border-box!important;border:0!important;border-radius:10px!important;background:#f1f4fa!important;padding:9px 10px!important;font:inherit;font-size:16px!important;font-weight:800!important;color:#0f1d3d!important;-webkit-text-fill-color:#0f1d3d!important;text-align:right!important;box-shadow:none!important;min-height:0!important;height:auto!important}
+html body .cf-sheet .cf-in input:focus{outline:2px solid #2563eb!important;background:#fff!important}
+.cf-in i{font-style:normal;font-size:13px;color:#6b7896;min-width:28px}
+.cf-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cf-chips button{border:1.5px solid #e1e6f1;background:#fff;border-radius:12px;padding:8px 4px;font:inherit;cursor:pointer;display:grid;gap:1px;color:#22304f;transition:background .15s,border-color .15s}
+.cf-chips small{font-size:11px;font-weight:700;color:#7d89a3}
+.cf-chips b{font-size:14px;font-weight:800}
+.cf-chips button.on{background:#0a245d;border-color:#0a245d;color:#fff}
+.cf-chips button.on small{color:#b9c8ea}
+.cf-fixed{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:#f6f8fc;font-size:12px;line-height:1.5;color:#7d89a3}
 .cf-apply{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:#0a245d;color:#fff;font:inherit;font-size:16px;font-weight:850;padding:16px;cursor:pointer}
 .cf-apply:active{transform:scale(.99)}
 """

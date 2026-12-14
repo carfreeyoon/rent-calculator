@@ -59,7 +59,12 @@ def basis_tables(html, values, hero):
     if rates is None:
         return ""
     blocks = []
-    for d in rates.select("details"):
+    for i, d in enumerate(rates.select("details")):
+        kind = "can" if i < 2 else "fixed"
+        if i == 0:
+            blocks.append('<div class="cf-basis-group can"><b>바꿀 수 있는 기준</b><small>왼쪽 할부 조건에서 바꿔요</small></div>')
+        if i == 2:
+            blocks.append('<div class="cf-basis-group fixed"><b>정해진 기준</b><small>차량에 따라 정해져 못 바꿔요</small></div>')
         summary = d.select_one("summary")
         sub = summary.select_one("span")
         sub_text = sub.get_text(strip=True) if sub else ""
@@ -67,7 +72,7 @@ def basis_tables(html, values, hero):
             sub.extract()
         title = summary.get_text(strip=True)
         summary.extract()
-        blocks.append(f'<div class="cf-basis-card"><div class="cf-basis-h"><b>{title}</b>'
+        blocks.append(f'<div class="cf-basis-card {kind}"><div class="cf-basis-h"><b>{title}</b>'
                       + (f'<small>{sub_text}</small>' if sub_text else "") + f'</div>{d.decode_contents()}</div>')
     return "".join(blocks)
 
