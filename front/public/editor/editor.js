@@ -586,6 +586,13 @@
     buildBasisRail();
     const body = $('#cf-basis .cf-basis-body'); if (body && typeof html === 'string' && html) body.innerHTML = html;
   }
+  /* 왼쪽: 보이는 게 없는 칸(스타일만 든 칸)이 줄 간격만 차지하지 않게 접는다 */
+  function tidySidebar() {
+    $$('[data-testid=stSidebarUserContent] [data-testid=stElementContainer]').forEach((el) => {
+      if (el.innerText.trim() || $('input,button,img,hr,textarea,iframe', el)) return;
+      el.classList.add('cf-void');
+    });
+  }
   function syncViewBar() {
     $$('#cf-viewbar .st-key-cf-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === S.view_mode)));
     $$('#cf-viewbar .st-key-cf-ends button').forEach((b) => b.setAttribute('aria-checked', String(S.visible[b.dataset.k] !== false)));
@@ -882,7 +889,7 @@
     setVal('installment_resale_pct_input', '50');
     setVal('quick_months', ''); setVal('quick_mileage', '');
     setFinanceRadio('rent'); prepLabels();
-    bindInputs(); buildViewBar(); renderSorter(); compareWarning();
+    bindInputs(); buildViewBar(); renderSorter(); compareWarning(); tidySidebar();
     changed();
   }
 
