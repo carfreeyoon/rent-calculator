@@ -589,7 +589,19 @@
   }
   function setBasis(html) {
     buildBasisRail();
-    const body = $('#cf-basis .cf-basis-body'); if (body && typeof html === 'string' && html) body.innerHTML = html;
+    const body = $('#cf-basis .cf-basis-body'); if (!body || typeof html !== 'string' || !html) return;
+    if (body.innerHTML !== html) body.innerHTML = html;
+    try { localStorage.setItem('cf_basis_v1', html); } catch (_) {}
+  }
+  // 첫 화면: 지난번 기준표를 바로 띄우고, 로그인 확인과 동시에 미리보기를 먼저 받아 둔다
+  function earlyPreview() {
+    try { const c = localStorage.getItem('cf_basis_v1'); if (c) setBasis(c); else buildBasisRail(); } catch (_) { buildBasisRail(); }
+    const seq = pvSeq; const p = payload(); Object.assign(p, DEMO, { ...p, ...DEMO });
+    call('preview', { payload: p }).then((d) => {
+      setBasis(d.basis);
+      if (pvSeq !== seq) return;
+      const f = $('#pv'); f.onload = () => decorate(f); f.srcdoc = d.html;
+    }).catch(() => {});
   }
   /* 왼쪽: 보이는 게 없는 칸(스타일만 든 칸)이 줄 간격만 차지하지 않게 접는다 */
   function tidySidebar() {
@@ -874,7 +886,7 @@
     let data;
     try {
       if (ticket) { history.replaceState(null, '', location.pathname + (q ? '?q=' + encodeURIComponent(q) : '')); data = await call('login', { ticket }); }
-      else data = await call('me', null, 'GET');
+      else { earlyPreview(); data = await call('me', null, 'GET'); }
     } catch (e) { showGate(ticket ? e.message : ''); return; }
     start(data);
     if (q) loadLink(q);
