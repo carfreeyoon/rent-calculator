@@ -72,34 +72,34 @@
     }
     host.querySelectorAll('.cf-sheet-back').forEach(n => n.remove());
     back = host.createElement('div'); back.className = 'cf-sheet-back'; back.hidden = true;
-    const insBase = base.ins;
-    const r10 = v => Math.max(Math.round(v / 100000) * 100000, 0);
+    // 문구·값은 새 사이트(carfreeoh.gabia.io) '내 조건으로 직접 계산해요' 시트와 같게
     const CHIPS = {
-      rate: [['낮게', 4.5], ['보통', 5.8], ['높게', 7]],
-      ins: [['적게', r10(insBase * 0.75)], ['보통', insBase], ['넉넉히', r10(insBase * 1.25)]],
-      prepaid: [['없이', 0], ['조금', 5000000], ['많이', 10000000]].filter(c => c[1] < C.price),
-      resale: [['낮게', 40], ['보통', 50], ['높게', 60]],
+      rate: [[4.5, '4.5%', '낮게 잡기'], [5.8, '5.8%', '보통'], [7, '7%', '넉넉히 잡기']],
+      ins: [[600000, '60만', '낮게 잡기'], [800000, '80만', '보통'], [1000000, '100만', '넉넉히 잡기']],
+      prepaid: [[0, '0만', ''], [5000000, '500만', ''], [10000000, '1000만', '']],
+      resale: [[60, '60%', '잘 받으면'], [50, '50%', '보통'], [40, '40%', '덜 받으면']],
     };
-    const chipText = (f, v) => f === 'rate' || f === 'resale' ? v + '%' : (v === 0 ? '0원' : toMan(v) + '만');
-    const field = (f, title, sub, unit) => `<div class="cf-g" data-f="${f}">
-      <div class="cf-gh"><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><label class="cf-in"><input data-f="${f}" inputmode="decimal"><i>${unit}</i></label></div>
-      <div class="cf-chips">${CHIPS[f].map(([k, v]) => `<button type="button" data-v="${v}"><small>${k}</small><b>${chipText(f, v)}</b></button>`).join('')}</div></div>`;
-    back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="내 조건으로 다시 계산">
-    <div class="cf-top"><b>내 조건으로 다시 계산해요</b><button type="button" class="cf-x" aria-label="닫기">×</button></div>
-    <p class="cf-sub">고르거나 숫자를 바꾸면 할부 쪽 비용이 다시 계산돼요.</p>
-    ${field('rate', '할부 금리', '', '%')}
-    ${field('ins', '1년 보험료', C.insDefault && base.ins === C.insDefault ? `차량가 × ${C.insPct}% 기준` : '', '만원')}
-    ${field('prepaid', '처음에 낼 돈', '할부 선납금', '만원')}
-    ${field('resale', `${years} 뒤 팔 때 받는 돈`, '차량가 대비', '%')}
-    <p class="cf-fixed">자동차세 연 ${toMan(C.taxAnnual)}만원 · 취득세·공채 ${toMan(C.regTax)}만원은 차량 기준이라 그대로예요.</p>
-    <button type="button" class="cf-apply">이 조건으로 계산하기</button>
+    const field = (f, title, sub, unit) => `<label class="cf-g" data-f="${f}">
+      <span class="lb"><b>${title}</b><small>${sub}</small></span><span class="cf-in"><input data-f="${f}" inputmode="decimal"> ${unit}</span>
+      <span class="cf-chips">${CHIPS[f].map(([v, t, k]) => `<button type="button" data-v="${v}"><b>${t}</b>${k ? `<small>${k}</small>` : ''}</button>`).join('')}</span></label>`;
+    back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="내 조건으로 직접 계산해요">
+    <div class="cf-grab"></div><button type="button" class="cf-x" aria-label="닫기">✕</button>
+    <div class="cf-title">내 조건으로 직접 계산해요</div>
+    <p class="cf-sub">아는 것만 바꾸세요. 나머지는 평균값으로 계산해요.</p>
+    <div class="cf-fields">
+    ${field('rate', '할부 금리', '은행·캐피탈에서 안내받은 이자율', '%')}
+    ${field('ins', '1년 보험료', '차값으로 계산한 값이에요. 모르면 그대로 두세요', '만 원')}
+    ${field('prepaid', '처음에 낼 돈', '할부 선납금이에요. 없으면 0', '만 원')}
+    ${field('resale', `${years} 뒤 팔 때 받는 돈`, '처음 차값의 몇 %를 받을지예요', '%')}
+    </div>
+    <button type="button" class="cf-apply">이 조건으로 다시 계산</button>
   </div>`;
     host.body.appendChild(back);
     sheet = back.querySelector('.cf-sheet');
     back.addEventListener('click', e => { if (e.target === back || e.target.closest('.cf-x')) closeSheet(); });
     sheet.querySelector('.cf-apply').addEventListener('click', apply);
     sheet.addEventListener('click', e => {
-      const c = e.target.closest('.cf-chips button'); if (!c) return;
+      const c = e.target.closest('.cf-chips button'); if (!c) return; e.preventDefault();
       const g = c.closest('.cf-g'), f = g.dataset.f, inp = g.querySelector('input');
       inp.value = toField(f, Number(c.dataset.v)); mark(g);
     });

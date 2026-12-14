@@ -163,3 +163,4 @@ html.caprio-dark #cf-basis .cf-basis-card.can th{background:#20315a;color:#c9d9f
 html.caprio-dark #cf-basis .cf-basis-card.fixed th{background:#2a2e38;color:#aeb5c4}
 html.caprio-dark #cf-basis .cf-basis-card.fixed td,html.caprio-dark #cf-basis .cf-basis-card.fixed .cf-basis-h b{color:#b5bccb}
 @media (max-width:1599px){#cf-basis .cf-basis-body{grid-template-columns:1.25fr 1fr 1fr}#cf-basis .cf-basis-group{display:none}}
+html body .rent-fixed-resale-value,html.caprio-dark body .rent-fixed-resale-value{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
