@@ -44,7 +44,9 @@
     history: [], savedSig: null, savedCount: 0, pdf: null, pdfImg: null,
   };
 
+  let AUTH = Promise.resolve();
   async function call(op, body, method = 'POST') {
+    if (op !== 'login' && op !== 'me') { try { await AUTH; } catch (_) {} }
     const res = await fetch(API + op, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: method === 'POST' ? JSON.stringify(body || {}) : undefined });
     let data = {};
@@ -502,38 +504,45 @@
       });
     };
     // 미리보기 높이 = 고객 화면 전체 길이. 카드 뒤집기·섹션 켜고 끄기로 길이가 바뀌면 따라간다
-    const fit = () => { const h = Math.max(600, Math.ceil($('.app', doc)?.getBoundingClientRect().height || doc.body.scrollHeight) + 16);
+    const fit = () => { if (frame.dataset.hold) return; const h = Math.max(600, Math.ceil($('.app', doc)?.getBoundingClientRect().height || doc.body.scrollHeight) + 16);
       if (Math.abs((parseFloat(frame.style.height) || 0) - h) > 2) frame.style.setProperty('height', h + 'px', 'important'); };
     const watch = () => { fit(); try { new win.ResizeObserver(fit).observe($('.app', doc) || doc.body); } catch (_) {} setTimeout(fit, 400); setTimeout(fit, 1500); };
     if (doc.readyState === 'complete') { setTimeout(ready, 0); watch(); } else win.addEventListener('load', () => { setTimeout(ready, 0); watch(); });
   }
   function startDrag(e, sec, frame) {
+    // 미리보기는 고객 화면 길이만큼 펼쳐져 있고 스크롤은 바깥 페이지가 한다. 잡는 동안엔 높이를 고정해 화면이 접혀 보이지 않게
     e.preventDefault(); sec.draggable = false;
-    const doc = frame.contentDocument; const win = frame.contentWindow; const main = sec.parentElement;
+    const doc = frame.contentDocument; const main = sec.parentElement;
+    const sc = $('[data-testid=stMain]') || document.scrollingElement;
+    frame.dataset.hold = '1';
     const before = sec.getBoundingClientRect().top;
     doc.body.classList.add('cf-collapse'); sec.classList.add('cf-drag');
-    win.scrollBy(0, sec.getBoundingClientRect().top - before);
-    let lastY = e.clientY; let raf = 0;
+    sc.scrollBy(0, sec.getBoundingClientRect().top - before);
+    let y = e.clientY; let raf = 0;
     const movable = () => $$(':scope > .section[id]:not(#intro)', main);
-    const reorder = (y) => {
+    const reorder = () => {
       const others = movable().filter((s) => s !== sec);
       const target = others.find((s) => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
       if (target) { if (sec.nextElementSibling !== target) main.insertBefore(sec, target); }
       else { const last = others[others.length - 1]; if (last && last.nextElementSibling !== sec) last.after(sec); }
     };
-    const auto = () => { const edge = 70, h = win.innerHeight; let dy = 0;
-      if (lastY < edge) dy = -Math.ceil((edge - lastY) / 5); else if (lastY > h - edge) dy = Math.ceil((lastY - h + edge) / 5);
-      if (dy) { win.scrollBy(0, dy); reorder(lastY); } raf = requestAnimationFrame(auto); };
+    const auto = () => {
+      const top = frame.getBoundingClientRect().top, outer = top + y, h = window.innerHeight; let dy = 0;
+      if (outer < 150) dy = -Math.ceil((150 - outer) / 5); else if (outer > h - 70) dy = Math.ceil((outer - h + 70) / 5);
+      if (dy) { const was = sc.scrollTop; sc.scrollBy(0, dy); y += sc.scrollTop - was; reorder(); }
+      raf = requestAnimationFrame(auto);
+    };
     raf = requestAnimationFrame(auto);
-    const move = (ev) => { lastY = ev.clientY; reorder(ev.clientY); };
-    const outer = (ev) => { const r = frame.getBoundingClientRect(); move({ clientY: ev.clientY - r.top }); };
+    const move = (ev) => { y = ev.clientY; reorder(); };
+    const outer = (ev) => { y = ev.clientY - frame.getBoundingClientRect().top; reorder(); };
     const up = () => {
       cancelAnimationFrame(raf);
       doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up);
       window.removeEventListener('pointermove', outer); window.removeEventListener('pointerup', up);
       const top = sec.getBoundingClientRect().top;
       doc.body.classList.remove('cf-collapse'); sec.classList.remove('cf-drag');
-      win.scrollBy(0, sec.getBoundingClientRect().top - top);
+      sc.scrollBy(0, sec.getBoundingClientRect().top - top);
+      delete frame.dataset.hold;
       const order = movable().map((s) => s.id).filter((id) => id in LABELS);
       S.section_order = normalizeOrder(order);
       renderSorter(); changed(); saveSettings();
@@ -727,7 +736,14 @@
     return { section_order: normalizeOrder(S.section_order), visible_sections: S.visible, contact_name: S.contact_name,
       contact_phone: S.contact_phone, view_mode: S.view_mode };
   }
-  const saveSettings = debounce(() => { call('settings', settingsBody()).catch(() => {}); }, 800);
+  const ME_KEY = 'cf_me_v1';
+  const readMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (_) { return null; } };
+  const keepMe = (d) => { try { localStorage.setItem(ME_KEY, JSON.stringify(d)); } catch (_) {} };
+  const saveSettings = debounce(() => {
+    const body = settingsBody(); const me = readMe();
+    if (me && S.staff && me.staff && me.staff.staffId === S.staff.staffId) keepMe({ ...me, settings: { ...(me.settings || {}), ...body } });
+    call('settings', body).catch(() => {});
+  }, 800);
 
   async function save() {
     if (!S.quote) { toast('저장할 견적 데이터가 없습니다.', 'warn'); return; }
@@ -883,13 +899,27 @@
     bindTheme();
     const params = new URLSearchParams(location.search);
     const ticket = params.get('ticket'); const q = params.get('q');
-    let data;
+    // 지난번 로그인 정보로 화면을 먼저 띄우고, 확인은 뒤에서 (같은 영업자일 때만)
+    const cached = readMe();
+    const sameStaff = (id) => cached && cached.staff && id && String(cached.staff.staffId) === String(id);
+    let early = false;
+    if (ticket) {
+      history.replaceState(null, '', location.pathname + (q ? '?q=' + encodeURIComponent(q) : ''));
+      let tid = null;
+      try { tid = JSON.parse(decodeURIComponent(escape(atob(ticket.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))))).staffId; } catch (_) {}
+      const login = call('login', { ticket }); AUTH = login; earlyPreview();
+      if (sameStaff(tid)) { early = true; start(cached); if (q) loadLink(q); }
+      try { const data = await login; keepMe(data); if (!early) { start(data); if (q) loadLink(q); } }
+      catch (e) { showGate(e.message); }
+      return;
+    }
+    earlyPreview();
+    if (cached && cached.staff) { early = true; start(cached); if (q) loadLink(q); }
     try {
-      if (ticket) { history.replaceState(null, '', location.pathname + (q ? '?q=' + encodeURIComponent(q) : '')); data = await call('login', { ticket }); }
-      else { earlyPreview(); data = await call('me', null, 'GET'); }
-    } catch (e) { showGate(ticket ? e.message : ''); return; }
-    start(data);
-    if (q) loadLink(q);
+      const data = await call('me', null, 'GET'); keepMe(data);
+      if (!early) { start(data); if (q) loadLink(q); }
+      else if (String(data.staff.staffId) !== String(cached.staff.staffId)) location.reload();
+    } catch (e) { showGate(''); }
   }
   function start({ staff, settings }) {
     S.staff = staff; settings = settings || {};
