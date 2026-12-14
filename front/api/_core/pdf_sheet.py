@@ -76,7 +76,7 @@ body.lease{--fin:#6a3fd6;--fin-bg:#f1ebff}
 .fit li{padding:2px 0 2px 18px!important}
 .fit li b{display:block;font-size:12px;font-weight:800;color:#111;line-height:1.35}
 .fit li span{display:block;font-size:10.5px;font-weight:500;color:#4b5058;line-height:1.35}
-.fit .m b{color:#111;margin-right:5px}
+.fit .m b{color:#15181f;margin-right:6px;font-weight:800}
 table.diff{margin-top:4px;font-size:11.5px}
 table.diff th{text-align:left;width:auto;font-size:12px;padding:0 8px 5px 0}
 table.diff td{text-align:left;font-weight:600;color:#33373d;padding:7px 8px 2px 0;vertical-align:top;line-height:1.45;width:35%}
@@ -98,7 +98,8 @@ table.diff tr.tip td{border-top:0;padding:2px 0 7px;font-size:10.5px;color:#8a8f
 .fit li{font-size:12px;font-weight:600;color:#33373d;padding:3px 0 3px 20px;position:relative}
 .fit li:before{content:"✓";position:absolute;left:0;font-weight:800}
 .fit .inst li:before{color:#f2682f}.fit .fin li:before{color:var(--fin)}
-.fit .m{font-size:10.5px;color:#6b7079;margin-top:5px;line-height:1.45}
+.fit .box{position:relative;padding-bottom:50px!important}
+.fit .m{position:absolute;left:14px;right:14px;bottom:12px;font-size:11px;color:#374151;font-weight:600;margin:0;line-height:1.5;padding:7px 11px;border-radius:10px;background:#fff}
 .sec{font-size:13.5px;color:#111;font-weight:800;margin:13px 0 5px;letter-spacing:-.03em}
 .gal2{display:flex;gap:8px}
 .gal2 img{flex:1;width:0;height:22mm;object-fit:cover;border-radius:12px}
@@ -116,7 +117,7 @@ FIT = {  # 고객 화면 사이트 '두 장 카드'와 같은 글 (customer_v2.S
                           ("사고가 걱정될 때", "내 보험료는 할증이 없어요"), ("감가가 걱정될 때", "감가 걱정 없이 반납할 수 있어요")],
              "'하·허·호' 렌터카 번호판을 달아요"),
     "lease": ("리스가 맞아요", [("목돈이 부담될 때", "취등록세를 처음에 한 번에 내지 않고 리스료에 나눠 내요"),
-                           ("몇 년 타고 바꿀 때", "정해 둔 금액으로 반납하면 끝, 중고 시세가 떨어져도 내 손해가 아니에요"),
+                           ("몇 년 타고 바꿀 때", "정해 둔 금액으로 반납하면 끝,\n중고 시세가 떨어져도 내 손해가 아니에요"),
                            ("사업자라면", "리스료 한 줄로 비용처리, 팔 때 내는 부가세도 없어요")],
               "약정거리를 넘거나 중간에 해지하면 추가금이 있어요"),
 }
@@ -280,7 +281,7 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     doc_no = now.strftime("C-%y%m%d-%H%M")
     fin_key = "lease" if lease else "rent"
     fit = "".join(
-        f'<div class="box {cls}"><h4 class="c-{cls}">{_e(FIT[key][0])}</h4><ul>' + "".join(f"<li><b>{_e(a)}</b><span>{_e(b)}</span></li>" for a, b in FIT[key][1])
+        f'<div class="box {cls}"><h4 class="c-{cls}">{_e(FIT[key][0])}</h4><ul>' + "".join(f"<li><b>{_e(a)}</b><span>{_e(b).replace(chr(10), '<br>')}</span></li>" for a, b in FIT[key][1])
         + f'</ul><div class="m"><b>대신</b>{_e(FIT[key][2])}</div></div>'
         for key, cls in [("inst", "inst"), (fin_key, "fin")])
     br = lambda t: _e(t).replace("\n", "<br>")
