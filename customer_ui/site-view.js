@@ -198,6 +198,8 @@
     if (window.__svPreview) op.classList.add('pv');
     document.body.appendChild(op);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { op.remove(); return; }
+    const snd = document.getElementById('sv-op-snd');
+    if (snd) { try { snd.currentTime = 0; snd.play().catch(() => {}); } catch (_) {} }
     const T = []; let done = false;
     const go = () => { if (done) return; done = true; T.forEach(clearTimeout); op.classList.add('split', 'go'); setTimeout(() => op.remove(), 700); };
     requestAnimationFrame(() => requestAnimationFrame(() => op.classList.add('in')));
