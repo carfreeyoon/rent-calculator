@@ -1,7 +1,7 @@
 """CRM 확인증 검증 + 영업자 세션 쿠키 + 영업자 설정 저장 (Vercel용, streamlit 없음)."""
 import base64, hashlib, hmac, json, os, re, time
 
-SETTING_KEYS = ("section_order", "visible_sections", "contact_name", "contact_phone", "view_mode", "show_return", "show_takeover")
+SETTING_KEYS = ("section_order", "visible_sections", "contact_name", "contact_phone", "view_mode", "show_return", "show_takeover", "layouts")
 _seen = {}
 
 
