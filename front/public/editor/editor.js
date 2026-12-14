@@ -467,7 +467,8 @@
   body.cf-collapse main>section.section>*:not(.head):not(.pv-grip):not(.pv-sw){display:none!important}
   body.cf-collapse main>section.section .head{margin-bottom:0!important}
   body.cf-collapse main>section.intro{display:none!important}
-  .app{border:0!important;border-radius:0!important;margin:0 auto!important;box-shadow:none!important;min-height:100vh}
+  .app{border:0!important;border-radius:0!important;margin:0 auto!important;box-shadow:none!important;min-height:0!important}
+  html,body{overflow:hidden!important}
   .brand:before{display:none!important}
   html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
   .cf-drag{box-shadow:0 14px 30px #1543a740!important;outline:2px solid #2563eb;z-index:20;background:#fff!important;opacity:1!important}
@@ -500,7 +501,11 @@
         g.addEventListener('pointerdown', (e) => startDrag(e, sec, frame));
       });
     };
-    if (doc.readyState === 'complete') setTimeout(ready, 0); else win.addEventListener('load', () => setTimeout(ready, 0));
+    // 미리보기 높이 = 고객 화면 전체 길이. 카드 뒤집기·섹션 켜고 끄기로 길이가 바뀌면 따라간다
+    const fit = () => { const h = Math.max(600, Math.ceil($('.app', doc)?.getBoundingClientRect().height || doc.body.scrollHeight) + 16);
+      if (Math.abs((parseFloat(frame.style.height) || 0) - h) > 2) frame.style.setProperty('height', h + 'px', 'important'); };
+    const watch = () => { fit(); try { new win.ResizeObserver(fit).observe($('.app', doc) || doc.body); } catch (_) {} setTimeout(fit, 400); setTimeout(fit, 1500); };
+    if (doc.readyState === 'complete') { setTimeout(ready, 0); watch(); } else win.addEventListener('load', () => { setTimeout(ready, 0); watch(); });
   }
   function startDrag(e, sec, frame) {
     e.preventDefault(); sec.draggable = false;
