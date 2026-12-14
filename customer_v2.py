@@ -233,7 +233,7 @@ def build_customer_html(*, preview=False, **v):
     def fragment(node, markup):
         node.clear()
         node.append(BeautifulSoup(markup, 'html.parser'))
-    logo = 'data:image/png;base64,' + base64.b64encode((ROOT / 'carfreeoh-logo-transparent.png').read_bytes()).decode()
+    logo = 'data:image/png;base64,' + base64.b64encode((ROOT / 'carfreeoh-logo-web.png').read_bytes()).decode()
     for img in soup.select('img'):
         img['src'] = logo
     soup.select_one('link[rel="stylesheet"]').decompose()
