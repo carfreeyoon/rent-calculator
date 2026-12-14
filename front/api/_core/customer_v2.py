@@ -733,22 +733,25 @@ def _apply_quick_view(soup, name, fin_word, months, main):
         + '<button type="button" class="q-try-btn try-open">금리·보험료 직접 입력하기</button>'
         + '<button type="button" class="q-cta" data-flip="front"><i>↺</i>결과로 돌아가기</button>'
         + '</div></div></div>', 'html.parser')
-    intro = main.select_one('#intro')
-    if intro is not None:
-        intro.insert_after(card)
+    # 고객 화면 구성에서 정한 순서를 따른다: 결과 카드는 반납·인수 비교가 있던 자리에
+    first = next((c for c in main.find_all(recursive=False) if c.get('id') in has), None)
+    if first is not None:
+        first.insert_before(card)
     else:
-        main.insert(0, card)
+        intro = main.select_one('#intro')
+        intro.insert_after(card) if intro is not None else main.insert(0, card)
     # 반납·인수 비교는 카드 뒷면에 나온다. 원본은 계산(조건 바꾸기)이 계속 고칠 수 있게 숨겨 둔다
     src = BeautifulSoup('<div class="q-src" aria-hidden="true"></div>', 'html.parser').div
     main.append(src)
     for sid in has:
         src.append(main.select_one('#' + sid).extract())
-    why_ids = [sid for sid in ('installment', 'rates') if main.select_one('#' + sid)]
+    why_ids = [sid for sid in ('installment', 'rates')
+               if main.select_one('#' + sid) is not None and 'pv-off' not in (main.select_one('#' + sid).get('class') or [])]
     if why_ids:
         why = BeautifulSoup('<details class="why"><summary>왜 이렇게 나왔나요? <span>계산 과정 보기</span></summary></details>', 'html.parser').details
-        common = main.select_one('#common')
-        anchor = common if common is not None else main.select_one('#quick-flip')
-        anchor.insert_after(why)
+        # 할부 조건·계산 기준 중 먼저 오는 자리에 접힌 '계산 과정 보기'를 둔다
+        first_why = next((c for c in main.find_all(recursive=False) if c.get('id') in why_ids), None)
+        first_why.insert_before(why)
         for sid in why_ids:
             why.append(main.select_one('#' + sid).extract())
     script = soup.new_tag('script')
