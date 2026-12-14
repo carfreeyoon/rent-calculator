@@ -12,10 +12,10 @@
     const eq = r > 0 ? loan * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : loan / n;
     const interest = Math.trunc(eq * n - loan);
     const totalIns = Math.trunc(q.ins / 12 * n);
-    const sell = Math.trunc(C.price * (q.resale / 100) * C.corp);
+    const sell = Math.trunc(C.price * (q.resale / 100) * (q.corp ?? C.corp));
     const instTake = q.prepaid + monthly * n + interest + C.regTax + C.totalTax + totalIns;
     const finRet = C.rentMonthly * n + C.rentDeposit + (C.lease ? totalIns + (C.taxIncluded ? 0 : C.totalTax) : 0);
-    return {monthly, interest, totalIns, sell, instTake, instRet: instTake - sell, finRet, finTake: finRet + C.takeoverPrice + C.takeoverTax};
+    return {monthly, interest, totalIns, sell, plainSell: Math.trunc(C.price * (q.resale / 100)), instTake, instRet: instTake - sell, finRet, finTake: finRet + C.takeoverPrice + C.takeoverTax};
   }
   const TIP = {
     '할부이자': () => `연 ${p.rate}%로 ${C.months}개월 낸 이자예요.`,
@@ -142,6 +142,11 @@
     });
   }
   function put(b, val) { if (b && b.textContent !== val) { b.textContent = val; b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } }
+  // 사이트 화면(site-view.js)이 같은 계산을 쓰도록 연다. 사업자 체크는 corp만 바꾼다
+  window.CF_CALC = {
+    get: () => ({ v: calc(p), p: { ...p }, C }),
+    setCorp: (on) => { p = { ...p, corp: on ? 0.9 : 1 }; render(); },
+  };
   function render() {
     const v = calc(p), changed = Object.keys(base).some(k => p[k] !== base[k]);
     document.querySelectorAll('.custom-flag').forEach(f => f.hidden = !changed);
@@ -158,6 +163,7 @@
       const diff = sec.querySelector('.difference');
       if (diff) diff.innerHTML = inst === fin ? '두 방식의 총 투입 비용이 같아요.' : `${inst < fin ? '할부' : C.finName}가 <strong>${won(Math.abs(inst - fin))}</strong> 적게 들어요.`;
     });
+    document.dispatchEvent(new CustomEvent('cf-recalc'));
     const facts = document.querySelectorAll('#installment .facts b');
     if (facts.length >= 5) { facts[1].textContent = won(p.prepaid); facts[2].textContent = p.rate + '%'; facts[3].textContent = won(p.ins); facts[4].textContent = p.resale + '%'; }
   }
@@ -167,6 +173,6 @@
     if (b) { e.preventDefault(); e.stopPropagation(); showTip(b); return; }
     if (!e.target.closest('.tip-bubble')) hideTip();
     if (e.target.closest('.try-open')) openSheet();
-    if (e.target.closest('.try-reset')) { p = {...base}; render(); }
+    if (e.target.closest('.try-reset')) { p = {...base, corp: p.corp}; render(); }
   });
 })();

@@ -59,7 +59,7 @@ def basis_tables(html, values, hero):
     if rates is None:
         return ""
     blocks = []
-    for i, d in enumerate(rates.select("details")):
+    for i, d in enumerate([x for x in rates.select("details") if "sv-rates" not in (x.get("class") or [])]):
         kind = "can" if i < 2 else "fixed"
         if i == 0:
             blocks.append('<div class="cf-basis-group can"><b>바꿀 수 있는 기준</b><small>왼쪽 할부 조건에서 바꿔요</small></div>')

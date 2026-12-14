@@ -408,14 +408,16 @@
   }
   /* 꼼꼼한·바쁜 고객용은 화면 구성(순서·켜고 끄기)을 따로 가진다 */
   const QUICK_ORDER = ['return', 'takeover', 'common', 'installment', 'rates', 'methods', 'guide', 'outro'];
+  const SITE_ORDER = ['return', 'takeover', 'common', 'guide', 'methods', 'rates', 'installment', 'outro'];
   const curLayout = () => ({ order: normalizeOrder(S.section_order), visible: { ...S.visible } });
   function layoutOf(mode) {
     const L = S.layouts[mode];
     if (L && Array.isArray(L.order)) return L;
+    if (mode === 'site') return { order: SITE_ORDER.slice(), visible: { ...DEFAULT_VISIBLE, installment_condition: false } };
     return mode === 'quick' ? { order: QUICK_ORDER.slice(), visible: { ...S.visible } } : { order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE } };
   }
   function switchView(mode) {
-    mode = mode === 'quick' ? 'quick' : 'detail';
+    mode = ['quick', 'site'].includes(mode) ? mode : 'detail';
     if (mode === S.view_mode) return;
     S.layouts[S.view_mode] = curLayout();
     const L = layoutOf(mode);
@@ -577,7 +579,7 @@
     segBtns.forEach((b) => b.remove());
     const segBox = segProto.parentElement || $('[data-testid=stButtonGroup] > div', a);
     const host = $$('[data-testid=stButtonGroup] > div', a)[0];
-    [['detail', '🔍', '꼼꼼한 고객용'], ['quick', '⚡', '바쁜 고객용']].forEach(([v, ico, label]) => {
+    [['detail', '🔍', '꼼꼼해요'], ['quick', '⚡', '바빠요'], ['site', '🌐', '사이트']].forEach(([v, ico, label]) => {
       const b = segProto.cloneNode(true); b.dataset.v = v; $('[data-testid=stIconEmoji]', b).textContent = ico; $('p', b).textContent = label;
       b.addEventListener('click', () => { switchView(v); syncViewBar(); changed(); saveSettings(); }); host.appendChild(b);
     });
@@ -639,7 +641,7 @@
     const box = K('ed-step-compose');
     if (box) {
       const h = [...box.querySelectorAll('*')].find((n) => n.childElementCount === 0 && /^고객 화면 구성/.test(n.textContent.trim()));
-      if (h) h.textContent = '고객 화면 구성 · ' + (S.view_mode === 'quick' ? '바쁜 고객용' : '꼼꼼한 고객용');
+      if (h) h.textContent = '고객 화면 구성 · ' + ({ quick: '바빠요', site: '사이트' }[S.view_mode] || '꼼꼼해요');
     }
   }
   function syncViewBar() {
@@ -850,7 +852,7 @@
       // 그 링크를 만들 때의 화면 구성도 그대로
       if (p.visible_sections && typeof p.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...p.visible_sections };
       if (Array.isArray(p.section_order)) S.section_order = normalizeOrder(p.section_order);
-      if (p.view_mode) S.view_mode = p.view_mode === 'quick' ? 'quick' : 'detail';
+      if (p.view_mode) S.view_mode = ['quick', 'site'].includes(p.view_mode) ? p.view_mode : 'detail';
       setFinanceRadio(S.finance_mode); renderSorter(); syncViewBar(); compareWarning();
       S.savedSig = null; changed();
       toast('불러왔어요. 고치고 저장하면 새 링크가 만들어져요');
@@ -952,14 +954,14 @@
     S.contact_phone = formatPhone(settings.contact_phone || staff.phone);
     if (Array.isArray(settings.section_order)) S.section_order = normalizeOrder(settings.section_order);
     if (settings.visible_sections && typeof settings.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...settings.visible_sections };
-    if (settings.view_mode === 'quick') S.view_mode = 'quick';
+    if (['quick', 'site'].includes(settings.view_mode)) S.view_mode = settings.view_mode;
     if (settings.layouts && typeof settings.layouts === 'object') {
       S.layouts = { ...settings.layouts };
       const L = S.layouts[S.view_mode];
       if (L && Array.isArray(L.order)) { S.section_order = normalizeOrder(L.order); S.visible = { ...DEFAULT_VISIBLE, ...(L.visible || {}) }; }
-    } else if (S.view_mode === 'quick') {
-      // 따로 저장하기 전 설정: 저장돼 있던 구성은 꼼꼼한 고객용 것으로 두고, 바쁜 고객용은 기본 배치
-      S.layouts.detail = curLayout(); S.section_order = QUICK_ORDER.slice();
+    } else if (S.view_mode !== 'detail') {
+      // 따로 저장하기 전 설정: 저장돼 있던 구성은 꼼꼼해요 것으로 두고, 지금 화면은 기본 배치
+      S.layouts.detail = curLayout(); const L = layoutOf(S.view_mode); S.section_order = L.order.slice(); S.visible = { ...DEFAULT_VISIBLE, ...L.visible };
     }
     // 처음 값 (스트림릿 기본값과 같게)
     setVal('contact_name', S.contact_name); setVal('contact_phone', S.contact_phone);
