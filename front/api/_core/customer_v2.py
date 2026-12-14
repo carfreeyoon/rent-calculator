@@ -852,21 +852,15 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
     methods = live('methods')
     if methods is not None and not lease:
         row = lambda k, a, b: f'<span class="k">{k}</span><p class="a">{a}</p><p class="b">{b}</p>'
-        two = lambda tag, t, a, b, tip, note='': (f'<div class="rv it"><span class="tag">{tag}</span><b class="t">{t}</b><div class="two"><div><i>할부</i>{a}</div>'
-                                                  f'<div class="r"><i>렌트</i>{b}</div></div>{f"<p class=tip>{tip}</p>" if tip else ""}'
-                                                  f'{f"<p class=note><i>i</i>{note}</p>" if note else ""}</div>')
+        two = lambda tag, t, a, b, tip, note='': (f'<details class="rv it sv-fold"><summary><span class="tag">{tag}</span><b class="t">{t}</b><i class="sv-chev" aria-hidden="true"></i></summary>'
+                                                  f'<div class="two"><div><i>할부</i>{a}</div><div class="r"><i>렌트</i>{b}</div></div>{f"<p class=tip>{tip}</p>" if tip else ""}'
+                                                  f'{f"<p class=note><i>i</i>{note}</p>" if note else ""}</details>')
         methods.clear()
         methods['class'] = ['section', 'sv-blk']
         methods.append(frag(
             '<p class="sv-eye">고민 카드</p><h3 class="sv-h">할부랑 렌트,<br>뭐가 다를까요?</h3>'
             '<p class="sl">하·허·호 번호판 때문에 망설여지나요?<br>사실 그것보다 훨씬 많은 게 달라요.</p>'
-            '<div class="rv hero"><small>결론부터</small><p class="big">정답은 없어요.<br><em>내 상황</em>에 맞는 쪽이 있을 뿐이에요.</p>'
-            '<div class="vs"><span></span><b class="h a">할부</b><b class="h b">렌트</b>'
-            + row('대출 한도', '부채로 잡혀요', '안 잡혀요') + row('처음 드는 돈', '취등록세 등 목돈', '0원부터 (무보증)')
-            + row('세금·보험', '매년 따로', '월 납입금에 포함') + row('사고 나면', '다음 해 할증', '내 차 수리는 면책금만')
-            + row('주행거리', '제한 없어요', '넘으면 추가금') + row('중간에 바꾸면', '팔면 끝', '위약금 있어요')
-            + row('번호판', '일반', '하·허·호') + row('다 타고 나면', '계속 내 차', '반납 또는 인수') + '</div></div>'
-            '<h3 class="rv">표로만 보면 잘 와닿지 않죠?</h3><p class="sl rv">항목별로 하나씩 풀어볼게요.</p>'
+'<div class="sv-fold-bar"><span>항목별로 하나씩</span><button type="button" class="sv-fold-all">모두 펼치기</button></div>'
             + two('재무·신용', '대출 계획이 있다면', '부채로 잡혀요<br>재산세·건보료가 오를 수 있어요', '부채·자산으로 잡히지 않아요',
                   '대출 계획이 없다면 <span class="hl">이 차이는 크지 않아요.</span><br>곧 대출을 받을 예정이라면 한 번 더 따져 보세요.')
             + two('비용', '처음 드는 돈과 매년 챙길 것', '취등록세 목돈<br>세금·보험은 매년 따로', '0원부터 시작<br>세금·보험은 월 납입금에',
@@ -925,6 +919,21 @@ body{background:#e9e9ec}
 .sv-app .sv-rates details{margin-top:12px;border-top:1px solid #eceef1}
 .sv-app .sv-rates details summary{font-size:14px;padding:12px 0}
 .sv-app .cf4-duo2{margin-top:18px}
+.sv-app .sv-fold-bar{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 0}
+.sv-app .sv-fold-bar span{font-size:14px;font-weight:700;color:#75757e}
+.sv-app .sv-fold-all{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:#185bf0;cursor:pointer;padding:4px 2px}
+.sv-app details.sv-fold{padding:0;margin-top:10px}
+.sv-app details.sv-fold>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:18px 20px}
+.sv-app details.sv-fold>summary::-webkit-details-marker{display:none}
+.sv-app .section details.sv-fold>summary:after{content:none;display:none}
+.sv-app details.sv-fold>summary,.sv-app details.sv-fold>summary .t{color:#141416}
+.sv-app details.sv-fold>summary .t{margin:0!important;font-size:16px}
+.sv-app details.sv-fold .sv-chev{width:9px;height:9px;border-right:2px solid #8b8f99;border-bottom:2px solid #8b8f99;transform:rotate(45deg);margin:-4px 4px 0;transition:transform .25s}
+.sv-app details.sv-fold[open] .sv-chev{transform:rotate(-135deg);margin-top:4px}
+.sv-app details.sv-fold>.two,.sv-app details.sv-fold>.tip,.sv-app details.sv-fold>.note{margin-left:20px;margin-right:20px}
+.sv-app details.sv-fold>.two{margin-top:0}
+.sv-app details.sv-fold[open]{padding-bottom:20px}
+.sv-app details.sv-fold[open] .two div{opacity:1;transform:none}
 .sv-app .comparison-opening{display:none}
 .sv-app main.sv>.section.intro.sv-intro{background:none!important;color:#141416;padding:18px 0 0!important;margin:0 0 22px!important;border-radius:0!important;box-shadow:none!important}
 .sv-app .pv-replay{display:none!important}

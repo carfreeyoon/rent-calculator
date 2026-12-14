@@ -69,6 +69,13 @@
   }
   document.querySelectorAll('main.sv .vs > *').forEach((c, i) => { c.style.transitionDelay = (Math.floor(i / 3) * 60) + 'ms'; });
 
+  /* ---------- 항목별 풀이: 접어 두고, 눌러서 펼침. '모두 펼치기'로 한 번에 ---------- */
+  const folds = [...document.querySelectorAll('main.sv details.sv-fold')];
+  const allBtn = document.querySelector('main.sv .sv-fold-all');
+  const syncAll = () => { if (allBtn) allBtn.textContent = folds.length && folds.every((d) => d.open) ? '모두 접기' : '모두 펼치기'; };
+  folds.forEach((d) => d.addEventListener('toggle', syncAll));
+  if (allBtn) allBtn.addEventListener('click', () => { const open = !folds.every((d) => d.open); folds.forEach((d) => { d.open = open; }); syncAll(); });
+
   /* ---------- 장기렌트, 나에게 맞을까요? 두 장 카드 (cf-v4.js v17 그대로) ---------- */
   const duo = document.querySelector('main.sv .cf4-duo2');
   if (duo) {
