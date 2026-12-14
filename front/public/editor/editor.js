@@ -580,7 +580,7 @@
     const col = step.closest('[data-testid=stColumn]'); const box = col && col.querySelector(':scope>[data-testid=stVerticalBlock]');
     if (!box) return;
     const rail = document.createElement('aside'); rail.id = 'cf-basis';
-    rail.innerHTML = '<div class="cf-basis-top"><b>계산 기준표</b><small>초록 = 지금 견적</small></div><div class="cf-basis-body"></div>';
+    rail.innerHTML = '<div class="cf-basis-top"><b>계산 기준표</b><small>초록 = 현재 할부 조건</small></div><div class="cf-basis-body"></div>';
     box.appendChild(rail); box.classList.add('cf-railed');
     const kids = [...box.children]; const hero = K('ed-hero'); const top = kids.findIndex((k) => hero && k.contains(hero));
     if (top >= 0) kids[top].classList.add('cf-span');
