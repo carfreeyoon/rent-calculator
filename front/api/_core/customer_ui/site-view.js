@@ -47,11 +47,59 @@
       const rows = [
         ['월 납입', M(v.monthly), M(C.rentMonthly)],
         ['보험·세금', M(v.totalIns + C.totalTax), C.lease ? (insTax ? M(insTax) : '포함') : '포함'],
-        ['취득세·이자', M(C.regTax + v.interest), '포함'],
+        ['취득세', M(C.regTax), C.lease ? '리스료에' : '포함'],
+        ['할부이자', M(v.interest), '없음'],
         k === 'ret' ? ['만기 때', '팔면 −' + M(v.sell), '반납'] : ['만기 때', '계속 내 차', '인수 ' + M(C.takeoverPrice + C.takeoverTax)],
       ];
       card.querySelector('.mini').innerHTML = rows.map((r) => `<dt>${r[0]}</dt><dd class="a">${r[1]}</dd><dd class="b">${r[2]}</dd>`).join('');
+      // 뒷면: 새 사이트 숫자표 (세부항목 | 할부 구매 | 장기렌트·리스)
+      const finName = C.lease ? '리스' : '장기렌트', n = C.months;
+      const sellA = k === 'ret' ? '−' + M(v.sell) : '0원', sellB = k === 'ret' ? '반납' : '+' + M(C.takeoverPrice + C.takeoverTax);
+      const instTot = k === 'ret' ? v.instRet : v.instTake, finTot = k === 'ret' ? v.finRet : v.finTake;
+      const ln = (cls, a, b, c) => `<div class="ln ${cls}"><span>${a}</span><span>${b}</span><span>${c}</span></div>`;
+      const left = [['할부이자', M(v.interest)], ['보험료', M(v.totalIns)], ['취등록세', M(C.regTax)], ['자동차세', M(C.totalTax)]];
+      const body = C.lease
+        ? ln('', '할부이자', M(v.interest), '없음') + ln('', '보험료', M(v.totalIns), M(v.totalIns)) + ln('', '취등록세', M(C.regTax), '리스료에 포함')
+          + ln('', '자동차세', M(C.totalTax), C.taxIncluded ? '리스료에 포함' : M(C.totalTax))
+        : `<div class="mg"><div>${left.map(([a, b]) => `<div class="ln"><span>${a}</span><span>${b}</span></div>`).join('')}</div><div class="inc">월 렌트료에<br>모두 포함</div></div>`;
+      card.querySelector('.sv-tbl').innerHTML = ln('th', '세부항목', '할부 구매', finName)
+        + ln('', '선납금', won(p.prepaid) + '원', won(C.rentDeposit || 0) + '원')
+        + ln('', k === 'ret' ? '월납금(이자 별도)' : '월납금(이자 별도)', '월 ' + (v.monthly / 10000).toFixed(1) + '만', '월 ' + (C.rentMonthly / 10000).toFixed(1) + '만')
+        + body
+        + ln('sell', k === 'ret' ? '차량매각' : '만기 인수금', sellA, sellB)
+        + ln('tot', '월환산', '월 ' + (instTot / n / 10000).toFixed(1) + '만', '월 ' + (finTot / n / 10000).toFixed(1) + '만')
+        + ln('tot', '총비용', M(instTot), M(finTot));
+      const bt = card.querySelector('.bt'); const winName = win === 'a' ? '할부가' : (C.lease ? '리스가' : '장기렌트가');
+      bt.innerHTML = `${winName} 총 <em class="${win}">${won(Math.abs(a - b))}만원</em> 가벼워요`;
+      fitCC();
     };
+    /* 앞면 요약 ↔ 뒷면 숫자표: 버튼·옆으로 밀기 (새 사이트 261211 코드 그대로) */
+    const cc = card.querySelector('.cf4-cc'), F = cc.querySelector('.front'), B = cc.querySelector('.back');
+    const dots = card.querySelector('.cf-cc-dots');
+    function fitCC() { cc.style.height = (cc.classList.contains('on') ? B : F).scrollHeight + 'px'; }
+    const turn = () => { cc.classList.toggle('on'); const on = cc.classList.contains('on'); dots.children[0].classList.toggle('on', !on); dots.children[1].classList.toggle('on', on); fitCC(); };
+    cc.querySelectorAll('.turn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); turn(); }));
+    [...dots.children].forEach((d, i) => d.addEventListener('click', () => { if (cc.classList.contains('on') !== (i === 1)) turn(); }));
+    let x0 = null, y0 = 0, dx = 0, drag = false;
+    const W = () => cc.getBoundingClientRect().width + 12;
+    const put = (d) => { const on = cc.classList.contains('on'); const base = on ? -W() : 0; let t = base + d; if (t > 0) t *= .3; if (t < -W()) t = -W() + (t + W()) * .3; F.style.transform = `translateX(${t}px)`; B.style.transform = `translateX(${t + W()}px)`; };
+    const clear = () => { F.style.transform = B.style.transform = ''; cc.classList.remove('cf-drag'); };
+    cc.addEventListener('touchstart', (e) => { cc.classList.remove('cf-nudge'); if (e.touches.length > 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; drag = false; }, { passive: true });
+    cc.addEventListener('touchmove', (e) => {
+      if (x0 === null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+      if (!drag) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { drag = true; cc.classList.add('cf-drag'); } else if (Math.abs(dy) > 10) { x0 = null; return; } else return; }
+      e.preventDefault(); put(dx);
+    }, { passive: false });
+    const end = () => { if (x0 === null) return; x0 = null; if (!drag) return; const on = cc.classList.contains('on'); clear(); if ((!on && dx < -50) || (on && dx > 50)) turn(); };
+    cc.addEventListener('touchend', end); cc.addEventListener('touchcancel', end);
+    addEventListener('resize', fitCC);
+    try { new ResizeObserver(fitCC).observe(F); new ResizeObserver(fitCC).observe(B); } catch (_) {}
+    if (!calm) {
+      const io2 = new IntersectionObserver((es) => { if (!es[0].isIntersecting || cc.classList.contains('on')) return; io2.disconnect();
+        setTimeout(() => { if (cc.classList.contains('on')) return; cc.classList.add('cf-nudge'); setTimeout(() => cc.classList.remove('cf-nudge'), 1100); }, 2200); }, { threshold: .6 });
+      io2.observe(cc);
+    }
+    fitCC();
     card.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => show(b.dataset.k); });
     bi.onchange = () => { window.CF_CALC && window.CF_CALC.setCorp(bi.checked); };
     document.addEventListener('cf-recalc', () => { if (shown) show(cur); });
@@ -60,12 +108,35 @@
     setTimeout(go, 1500);
   }
 
-  /* ---------- 읽기 모션: 보이면 나타남 ---------- */
+  /* ---------- 읽기 모션: 내릴 때마다 나타남, 지나가면 위로 사라짐 (고민 카드 그대로) ---------- */
   const rvs = [...document.querySelectorAll('main.sv .rv')];
   if (calm) rvs.forEach((el) => el.classList.add('in'));
   else {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { const t = e.target; if (e.intersectionRatio >= 0.15) { t.classList.add('in'); t.classList.remove('up'); } }), { threshold: [0, 0.15], rootMargin: '0px 0px -6% 0px' });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { const t = e.target;
+      if (e.intersectionRatio >= 0.15) { t.classList.add('in'); t.classList.remove('up'); }
+      else if (!e.isIntersecting) { if (e.boundingClientRect.top < (e.rootBounds ? e.rootBounds.top : 0)) { t.classList.add('up'); t.classList.remove('in'); } else t.classList.remove('in', 'up'); }
+    }), { threshold: [0, 0.15], rootMargin: '0px 0px -6% 0px' });
     rvs.forEach((el) => io.observe(el));
+  }
+
+  /* ---------- 어디까지 읽었는지: 맨 위 얇은 막대 (고민 카드 rd-bar) ---------- */
+  const prog = document.querySelector('main.sv .sv-prog b');
+  if (prog) {
+    const onScroll = () => { const se = document.scrollingElement || document.documentElement; prog.style.width = Math.min(100, se.scrollTop / Math.max(1, se.scrollHeight - innerHeight) * 100) + '%'; };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+
+  /* ---------- 인사: '할부로 살까, 렌트로 탈까?' ↔ '○○님을 위해 준비했어요' 천천히 번갈아 ---------- */
+  const rot = document.querySelector('main.sv .sv-rot');
+  if (rot && !calm) {
+    const ph = [...rot.querySelectorAll('.sv-ph')]; let i = 0;
+    setInterval(() => {
+      if (document.hidden) return;
+      const a = ph[i], b = ph[(i + 1) % ph.length];
+      a.classList.add('out'); a.classList.remove('on');
+      setTimeout(() => { a.classList.add('rs'); a.classList.remove('out'); void a.offsetWidth; a.classList.remove('rs'); }, 700); setTimeout(() => b.classList.add('on'), 380);
+      i = (i + 1) % ph.length;
+    }, 4200);
   }
   document.querySelectorAll('main.sv .vs > *').forEach((c, i) => { c.style.transitionDelay = (Math.floor(i / 3) * 60) + 'ms'; });
 
