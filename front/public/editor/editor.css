@@ -83,3 +83,50 @@ html body div[data-baseweb="textarea"]:focus-within {
 /* 카톡 문구 복사: 다크 모드에서도 노란 바탕에 검은 글씨 */
 html body button.cf-kakao,html.caprio-dark body button.cf-kakao{background:#fee500!important;border:1px solid #f2d900!important;color:#191919!important;-webkit-text-fill-color:#191919!important}
 html body button.cf-kakao.done,html.caprio-dark body button.cf-kakao.done{background:#dcfce7!important;border-color:#86efac!important}
+
+
+/* 미리보기: 전체를 내려도 화면에 붙어 있고, 폰 안에서만 스크롤. 폰 테두리는 바깥에 고정 */
+html body .stColumn:has(.st-key-customer-preview)>[data-testid=stVerticalBlock]{position:sticky!important;top:84px;height:auto!important;flex:0 0 auto!important;align-self:flex-start}
+html body .st-key-customer-preview{position:static!important}
+html body .st-key-customer-preview>[data-testid=stElementContainer]{position:relative;height:auto!important}
+html body .st-key-customer-preview>[data-testid=stElementContainer]::before{content:"";position:absolute;z-index:2;top:16px;left:50%;transform:translateX(-50%);width:66px;height:5px;border-radius:10px;background:#243541;pointer-events:none}
+html body iframe#pv{height:calc(100vh - 232px)!important;min-height:520px;max-width:430px;margin:0 auto;box-sizing:border-box;border:8px solid #243541!important;border-radius:38px;background:#f4f6fa;box-shadow:0 18px 45px #142c4930}
+
+/* 계산 기준표: 가운데 카드 옆 */
+html body .cf-railed{display:grid!important;grid-template-columns:minmax(0,1fr) 272px;column-gap:18px;row-gap:0!important;align-items:start}
+html body .cf-railed>*{grid-column:1;min-width:0}
+html body .cf-railed>[data-testid=stLayoutWrapper]:not(:empty){margin-bottom:16px}
+html body .cf-railed>.cf-span{grid-column:1/-1}
+html body .cf-railed>#cf-basis{grid-column:2;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;scrollbar-width:thin}
+#cf-basis{background:#fff;border:1px solid #dbe1ee;border-radius:16px;padding:14px 12px 6px;font-size:12px;color:#102655;letter-spacing:-.02em}
+#cf-basis .cf-basis-top{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+#cf-basis .cf-basis-top b{font-size:15px;font-weight:800}
+#cf-basis .cf-basis-top small{font-size:11px;color:#2f7d4a;font-weight:700}
+#cf-basis .cf-basis-card{border-top:1px solid #e5e9f2;padding:12px 0 8px}
+#cf-basis .cf-basis-h{display:flex;align-items:baseline;gap:6px;margin:0 2px 8px}
+#cf-basis .cf-basis-h b{font-size:13px;font-weight:800}
+#cf-basis .cf-basis-h small{font-size:10px;color:#64769d}
+#cf-basis table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.35;text-align:center;margin-bottom:8px}
+#cf-basis th,#cf-basis td{border:1px solid #e1e6f1;padding:6px 3px}
+#cf-basis th{background:#e9eefa;color:#173371;font-weight:800}
+#cf-basis td:first-child{font-weight:700}
+#cf-basis tr.selected{background:#e5f3e8}
+#cf-basis td.pick{background:#a7dbb5;color:#0f4d24;font-weight:900}
+#cf-basis .note{font-size:10px;color:#7482a1;margin:0 2px 6px}
+html.caprio-dark #cf-basis{background:#171a23;border-color:#2c3242;color:#dfe5f3}
+html.caprio-dark #cf-basis .cf-basis-card{border-color:#2c3242}
+html.caprio-dark #cf-basis th{background:#232a3b;color:#c9d4ee}
+html.caprio-dark #cf-basis th,html.caprio-dark #cf-basis td{border-color:#2f3647}
+html.caprio-dark #cf-basis tr.selected{background:#1c3626}
+html.caprio-dark #cf-basis td.pick{background:#2f6b43;color:#eafff0}
+html.caprio-dark #cf-basis .cf-basis-top small{color:#7fd39a}
+/* 좁은 화면(1400px 아래): 카드가 너무 좁아지지 않게 기준표를 맨 위 진행 카드 바로 아래에 가로로 */
+@media (max-width:1399px){
+  html body .cf-railed{display:flex!important;flex-direction:column;align-items:stretch}
+  html body .cf-railed>.cf-after{order:2}
+  html body .cf-railed>#cf-basis{order:1;position:static;max-height:none;margin-bottom:16px}
+  #cf-basis .cf-basis-body{display:grid;grid-template-columns:1.25fr 1fr 1fr;column-gap:10px}
+  #cf-basis .cf-basis-card{min-width:0}
+  #cf-basis table{font-size:10px}
+  #cf-basis th,#cf-basis td{padding:5px 2px}
+}

@@ -33,14 +33,43 @@ def kakao_message(url, customer_name, finance_mode):
             f"카라이프에 자유를 더하다, 카프리오!\n\n{url}")
 
 
-def render_preview(payload):
+def render_preview(payload, with_basis=False):
     """스트림릿 영업자 화면과 같은 폰 모양 미리보기(preview=True)."""
     import customer_v2
     from photos import vehicle_photo
     values = quote_core.compute(payload)
     values.update(customer_v2.presentation_settings(payload))
     hero = vehicle_photo(values["car_name"])
-    return customer_v2.build_customer_html(preview=True, car_image=hero, **values)
+    html = customer_v2.build_customer_html(preview=True, car_image=hero, **values)
+    if not with_basis:
+        return html
+    return html, basis_tables(html, values, hero)
+
+
+def basis_tables(html, values, hero):
+    """영업자 화면 옆에 늘 펼쳐 둘 '계산에 사용한 기준' 세 표. 고객 화면과 같은 표, 같은 초록 표시."""
+    import customer_v2
+    from bs4 import BeautifulSoup
+    rates = BeautifulSoup(html, "html.parser").select_one("#rates")
+    if rates is None or "pv-off" in (rates.get("class") or []):
+        shown = dict(values)
+        shown["visible_sections"] = {**(values.get("visible_sections") or {}), "rate_table": True}
+        full = customer_v2.build_customer_html(preview=True, car_image=hero, **shown)
+        rates = BeautifulSoup(full, "html.parser").select_one("#rates")
+    if rates is None:
+        return ""
+    blocks = []
+    for d in rates.select("details"):
+        summary = d.select_one("summary")
+        sub = summary.select_one("span")
+        sub_text = sub.get_text(strip=True) if sub else ""
+        if sub:
+            sub.extract()
+        title = summary.get_text(strip=True)
+        summary.extract()
+        blocks.append(f'<div class="cf-basis-card"><div class="cf-basis-h"><b>{title}</b>'
+                      + (f'<small>{sub_text}</small>' if sub_text else "") + f'</div>{d.decode_contents()}</div>')
+    return "".join(blocks)
 
 
 # 스트림릿 고객 화면(app.py IS_CLIENT_VIEW)이 링크에 값이 없을 때 쓰는 기본값과 똑같이
@@ -230,8 +259,8 @@ class handler(BaseHTTPRequestHandler):
 
         if op == "preview":
             started = time.time()
-            html = render_preview(data.get("payload") or {})
-            return self._send(200, {"html": html, "ms": int((time.time() - started) * 1000)})
+            html, basis = render_preview(data.get("payload") or {}, with_basis=True)
+            return self._send(200, {"html": html, "basis": basis, "ms": int((time.time() - started) * 1000)})
 
         if op == "guide":
             return self._send(200, guide_data(data.get("ctx") or {}))

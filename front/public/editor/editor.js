@@ -453,6 +453,7 @@
       const f = $('#pv');
       f.onload = () => decorate(f);
       f.srcdoc = d.html;
+      setBasis(d.basis);
     } catch (e) { if (e.status === 401) relogin(); }
   }, 250);
 
@@ -466,6 +467,9 @@
   body.cf-collapse main>section.section>*:not(.head):not(.pv-grip):not(.pv-sw){display:none!important}
   body.cf-collapse main>section.section .head{margin-bottom:0!important}
   body.cf-collapse main>section.intro{display:none!important}
+  .app{border:0!important;border-radius:0!important;margin:0 auto!important;box-shadow:none!important;min-height:100vh}
+  .brand:before{display:none!important}
+  html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
   .cf-drag{box-shadow:0 14px 30px #1543a740!important;outline:2px solid #2563eb;z-index:20;background:#fff!important;opacity:1!important}
   .pv-grip{touch-action:none}
   .intro .pv-sw.cf-intro-sw{top:12px;right:132px;opacity:1}
@@ -564,6 +568,23 @@
     bar.append(a, p);
     const pv = K('customer-preview'); pv && pv.parentElement.insertBefore(bar, pv);
     syncViewBar();
+  }
+  /* 계산 기준표: 가운데 카드 옆에 늘 펼쳐 둔다. 고객 화면 '계산에 사용한 기준'과 같은 표, 초록이 지금 견적 */
+  function buildBasisRail() {
+    const step = K('ed-step-quote'); if (!step || $('#cf-basis')) return;
+    const col = step.closest('[data-testid=stColumn]'); const box = col && col.querySelector(':scope>[data-testid=stVerticalBlock]');
+    if (!box) return;
+    const rail = document.createElement('aside'); rail.id = 'cf-basis';
+    rail.innerHTML = '<div class="cf-basis-top"><b>계산 기준표</b><small>초록 = 지금 견적</small></div><div class="cf-basis-body"></div>';
+    box.appendChild(rail); box.classList.add('cf-railed');
+    const kids = [...box.children]; const hero = K('ed-hero'); const top = kids.findIndex((k) => hero && k.contains(hero));
+    if (top >= 0) kids[top].classList.add('cf-span');
+    kids.forEach((k, i) => { if (k !== rail) { k.style.gridRow = String(i + 1); k.classList.toggle('cf-after', i > top); } });
+    rail.style.gridRow = `${top + 2} / ${kids.length}`;
+  }
+  function setBasis(html) {
+    buildBasisRail();
+    const body = $('#cf-basis .cf-basis-body'); if (body && typeof html === 'string' && html) body.innerHTML = html;
   }
   function syncViewBar() {
     $$('#cf-viewbar .st-key-cf-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === S.view_mode)));
