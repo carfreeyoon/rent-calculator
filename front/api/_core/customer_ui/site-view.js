@@ -21,7 +21,7 @@
     const show = (k) => {
       if (!window.CF_CALC) return;
       const { v, p, C } = window.CF_CALC.get();
-      cur = k; bz.hidden = k === 'own';
+      cur = k; bz.style.visibility = k === 'own' ? 'hidden' : '';
       const corp = (p.corp ?? C.corp) < 1; bi.checked = corp; bz.classList.toggle('on', corp && k === 'ret');
       const fin = C.finWord || '렌트';
       const a = Math.round((k === 'ret' ? v.instRet : v.instTake) / 10000), b = Math.round((k === 'ret' ? v.finRet : v.finTake) / 10000);
@@ -51,55 +51,12 @@
         ['할부이자', M(v.interest), '없음'],
         k === 'ret' ? ['만기 때', '팔면 −' + M(v.sell), '반납'] : ['만기 때', '계속 내 차', '인수 ' + M(C.takeoverPrice + C.takeoverTax)],
       ];
-      card.querySelector('.mini').innerHTML = rows.map((r) => `<dt>${r[0]}</dt><dd class="a">${r[1]}</dd><dd class="b">${r[2]}</dd>`).join('');
-      // 뒷면: 새 사이트 숫자표 (세부항목 | 할부 구매 | 장기렌트·리스)
-      const finName = C.lease ? '리스' : '장기렌트', n = C.months;
-      const sellA = k === 'ret' ? '−' + M(v.sell) : '0원', sellB = k === 'ret' ? '반납' : '+' + M(C.takeoverPrice + C.takeoverTax);
-      const instTot = k === 'ret' ? v.instRet : v.instTake, finTot = k === 'ret' ? v.finRet : v.finTake;
-      const ln = (cls, a, b, c) => `<div class="ln ${cls}"><span>${a}</span><span>${b}</span><span>${c}</span></div>`;
-      const left = [['할부이자', M(v.interest)], ['보험료', M(v.totalIns)], ['취등록세', M(C.regTax)], ['자동차세', M(C.totalTax)]];
-      const body = C.lease
-        ? ln('', '할부이자', M(v.interest), '없음') + ln('', '보험료', M(v.totalIns), M(v.totalIns)) + ln('', '취등록세', M(C.regTax), '리스료에 포함')
-          + ln('', '자동차세', M(C.totalTax), C.taxIncluded ? '리스료에 포함' : M(C.totalTax))
-        : `<div class="mg"><div>${left.map(([a, b]) => `<div class="ln"><span>${a}</span><span>${b}</span></div>`).join('')}</div><div class="inc">월 렌트료에<br>모두 포함</div></div>`;
-      card.querySelector('.sv-tbl').innerHTML = ln('th', '세부항목', '할부 구매', finName)
-        + ln('', '선납금', won(p.prepaid) + '원', won(C.rentDeposit || 0) + '원')
-        + ln('', k === 'ret' ? '월납금(이자 별도)' : '월납금(이자 별도)', '월 ' + (v.monthly / 10000).toFixed(1) + '만', '월 ' + (C.rentMonthly / 10000).toFixed(1) + '만')
-        + body
-        + ln('sell', k === 'ret' ? '차량매각' : '만기 인수금', sellA, sellB)
-        + ln('tot', '월환산', '월 ' + (instTot / n / 10000).toFixed(1) + '만', '월 ' + (finTot / n / 10000).toFixed(1) + '만')
-        + ln('tot', '총비용', M(instTot), M(finTot));
-      const bt = card.querySelector('.bt'); const winName = win === 'a' ? '할부가' : (C.lease ? '리스가' : '장기렌트가');
-      bt.innerHTML = `${winName} 총 <em class="${win}">${won(Math.abs(a - b))}만원</em> 가벼워요`;
-      fitCC();
+      // 월 환산 (사이트 숫자표의 '월환산'): 총비용 ÷ 개월
+      const n = C.months, instTot = k === 'ret' ? v.instRet : v.instTake, finTot = k === 'ret' ? v.finRet : v.finTake;
+      rows.push(['월 환산', '월 ' + (instTot / n / 10000).toFixed(1) + '만', '월 ' + (finTot / n / 10000).toFixed(1) + '만']);
+      card.querySelector('.mini').innerHTML = `<dt class="hd"></dt><dd class="a hd">할부</dd><dd class="b hd">${fin}</dd>`
+        + rows.map((r, i) => (i === rows.length - 1 ? '<i class="sep"></i>' : '') + `<dt${i === rows.length - 1 ? ' class="mo"' : ''}>${r[0]}</dt><dd class="a${i === rows.length - 1 ? ' mo' : ''}">${r[1]}</dd><dd class="b${i === rows.length - 1 ? ' mo' : ''}">${r[2]}</dd>`).join('');
     };
-    /* 앞면 요약 ↔ 뒷면 숫자표: 버튼·옆으로 밀기 (새 사이트 261211 코드 그대로) */
-    const cc = card.querySelector('.cf4-cc'), F = cc.querySelector('.front'), B = cc.querySelector('.back');
-    const dots = card.querySelector('.cf-cc-dots');
-    function fitCC() { cc.style.height = (cc.classList.contains('on') ? B : F).scrollHeight + 'px'; }
-    const turn = () => { cc.classList.toggle('on'); const on = cc.classList.contains('on'); dots.children[0].classList.toggle('on', !on); dots.children[1].classList.toggle('on', on); fitCC(); };
-    cc.querySelectorAll('.turn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); turn(); }));
-    [...dots.children].forEach((d, i) => d.addEventListener('click', () => { if (cc.classList.contains('on') !== (i === 1)) turn(); }));
-    let x0 = null, y0 = 0, dx = 0, drag = false;
-    const W = () => cc.getBoundingClientRect().width + 12;
-    const put = (d) => { const on = cc.classList.contains('on'); const base = on ? -W() : 0; let t = base + d; if (t > 0) t *= .3; if (t < -W()) t = -W() + (t + W()) * .3; F.style.transform = `translateX(${t}px)`; B.style.transform = `translateX(${t + W()}px)`; };
-    const clear = () => { F.style.transform = B.style.transform = ''; cc.classList.remove('cf-drag'); };
-    cc.addEventListener('touchstart', (e) => { cc.classList.remove('cf-nudge'); if (e.touches.length > 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; drag = false; }, { passive: true });
-    cc.addEventListener('touchmove', (e) => {
-      if (x0 === null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-      if (!drag) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { drag = true; cc.classList.add('cf-drag'); } else if (Math.abs(dy) > 10) { x0 = null; return; } else return; }
-      e.preventDefault(); put(dx);
-    }, { passive: false });
-    const end = () => { if (x0 === null) return; x0 = null; if (!drag) return; const on = cc.classList.contains('on'); clear(); if ((!on && dx < -50) || (on && dx > 50)) turn(); };
-    cc.addEventListener('touchend', end); cc.addEventListener('touchcancel', end);
-    addEventListener('resize', fitCC);
-    try { new ResizeObserver(fitCC).observe(F); new ResizeObserver(fitCC).observe(B); } catch (_) {}
-    if (!calm) {
-      const io2 = new IntersectionObserver((es) => { if (!es[0].isIntersecting || cc.classList.contains('on')) return; io2.disconnect();
-        setTimeout(() => { if (cc.classList.contains('on')) return; cc.classList.add('cf-nudge'); setTimeout(() => cc.classList.remove('cf-nudge'), 1100); }, 2200); }, { threshold: .6 });
-      io2.observe(cc);
-    }
-    fitCC();
     card.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => show(b.dataset.k); });
     bi.onchange = () => { window.CF_CALC && window.CF_CALC.setCorp(bi.checked); };
     document.addEventListener('cf-recalc', () => { if (shown) show(cur); });
