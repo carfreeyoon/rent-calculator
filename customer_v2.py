@@ -945,9 +945,6 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                '<span class="m"><span>준비했어요</span></span></p></div>'
                f'<div class="k a"><b>할부로<br>살까,</b><img alt="" src="{img("site-duo-inst.webp")}"></div>'
                f'<div class="k b{" lease" if lease else ""}"><b>{fin_word}로<br>탈까?</b><img alt="" src="{img("site-duo-lease.webp" if lease else "site-duo-rent.webp")}"></div></div>')
-    # 효과음 '또로롱' (카드가 벌어지며 인사가 뜰 때). 브라우저가 막으면 조용히 넘어감
-    snd = soup.new_tag('audio', attrs={'id': 'sv-op-snd', 'preload': 'auto', 'src': 'data:audio/mpeg;base64,' + base64.b64encode((ROOT / 'site-opening.mp3').read_bytes()).decode()})
-    soup.body.append(snd)
     op_tpl = soup.new_tag('template', attrs={'id': 'sv-op'})
     op_tpl.append(frag(op_html))
     soup.body.append(op_tpl)
