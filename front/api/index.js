@@ -4,20 +4,22 @@ const path = require('path');
 const TEMPLATE = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8');
 const APP = (process.env.STREAMLIT_BASE || 'https://carfreeoh-rentcalculator.streamlit.app').replace(/\/$/, '');
 
-async function financeMode(q) {
+async function linkInfo(q) {
   // 긴 값은 링크 안에 견적이 들어 있는 형식(base64 JSON), 짧은 값은 DB 코드
+  // mode: rent/lease, site: 사이트 보기로 만든 링크(자체 오프닝이 있어 앞문 인트로를 건너뜀)
+  const pick = (m, v) => ({ mode: m === 'lease' ? 'lease' : 'rent', site: v === 'site' });
   try {
     if (q.length > 24) {
       const json = JSON.parse(Buffer.from(q.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-      return json.finance_mode === 'lease' ? 'lease' : 'rent';
+      return pick(json.finance_mode, json.view_mode);
     }
-    if (!process.env.NEON_DATABASE_URL || !/^[A-Z0-9]{4,12}$/.test(q)) return 'rent';
+    if (!process.env.NEON_DATABASE_URL || !/^[A-Z0-9]{4,12}$/.test(q)) return pick();
     const { neon } = require('@neondatabase/serverless');
     const sql = neon(process.env.NEON_DATABASE_URL);
-    const rows = await sql`SELECT payload->>'finance_mode' AS m FROM public.share_links WHERE code = ${q} LIMIT 1`;
-    return rows[0] && rows[0].m === 'lease' ? 'lease' : 'rent';
+    const rows = await sql`SELECT payload->>'finance_mode' AS m, payload->>'view_mode' AS v FROM public.share_links WHERE code = ${q} LIMIT 1`;
+    return rows[0] ? pick(rows[0].m, rows[0].v) : pick();
   } catch (e) {
-    return 'rent';
+    return pick();
   }
 }
 
@@ -40,7 +42,7 @@ module.exports = async (req, res) => {
     res.setHeader('Location', oldScreen ? APP + url.search : '/editor' + url.search);
     return res.end();
   }
-  const mode = await financeMode(q);
+  const { mode, site } = await linkInfo(q);
   const fin = mode === 'lease' ? '리스' : '렌트';
   const origin = `https://${req.headers.host}`;
   // 비교표는 버셀이 바로 그린다(스트림릿을 거치지 않음). 버셀이 못 그리면 그 주소가 스트림릿으로 넘긴다
@@ -52,7 +54,9 @@ module.exports = async (req, res) => {
     .split('@@URL@@').join(esc(origin + url.pathname + url.search))
     .split('@@APPORIGIN@@').join(origin)
     .split('@@APPSRC@@').join(esc(appSrc))
-    .split('@@FIN@@').join(`${fin}일까?`);
+    .split('@@FIN@@').join(`${fin}일까?`)
+    // 사이트 보기 링크: 비교표 안에 새 오프닝(두 장 카드)이 있어서 앞문 인트로(아이폰)는 띄우지 않는다
+    .replace('</head>', site ? '<style>#view{display:none!important}</style></head>' : '</head>');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
   res.end(html);
