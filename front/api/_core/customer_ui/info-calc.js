@@ -85,7 +85,7 @@
     back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="내 조건으로 직접 계산해요">
     <div class="cf-grab"></div><button type="button" class="cf-x" aria-label="닫기">✕</button>
     <div class="cf-title">내 조건으로 직접 계산해요</div>
-    <p class="cf-sub">아는 것만 바꾸세요. 나머지는 평균값으로 계산해요.</p>
+    <p class="cf-sub">내 조건 중 아는 것만 바꿔 주세요. 나머지는 평균값으로 계산해 드려요.</p>
     <div class="cf-fields">
     ${field('rate', '할부 금리', '은행·캐피탈에서 안내받은 이자율', '%')}
     ${field('ins', '1년 보험료', '차값으로 계산한 값이에요. 모르면 그대로 두세요', '만 원')}
