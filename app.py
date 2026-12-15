@@ -4924,20 +4924,8 @@ with editor_column:
     reg_tax = calc_registration_tax(installment_car_price)
     finance_reg_tax = calc_registration_tax(finance_car_price)
 
-    if "전기" in cc_text:
-        tax_annual = 130000
-    elif "1000" in cc_text:
-        tax_annual = 104000
-    elif "1600" in cc_text:
-        tax_annual = 291200
-    elif "2000" in cc_text:
-        tax_annual = 520000
-    elif "2500" in cc_text:
-        tax_annual = 650000
-    elif "3000" in cc_text:
-        tax_annual = 780000
-    else:
-        tax_annual = 130000
+    from quote_core import annual_car_tax  # 배기량 숫자로 구간을 찾는다 (숫자만 오면 전기차 세액으로 잡히던 문제)
+    tax_annual = annual_car_tax(cc_text, globals().get("cc_raw_text", ""), globals().get("fuel_text", ""))
 
     loan_amount = installment_car_price - installment_prepaid
     r = (installment_rate / 100) / 12

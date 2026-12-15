@@ -145,6 +145,8 @@ def parse_quote(raw_text):
         cc_text = "2000CC이하"
     elif cc_num and cc_num <= 2500:
         cc_text = "2500CC이하"
+    elif cc_num and cc_num <= 3000:
+        cc_text = "3000CC이하"
     elif cc_num:
         cc_text = "3000CC초과"
     else:
@@ -213,9 +215,31 @@ def registration_tax(price, passenger_count, car_shape):
     return max(0, int(raw))
 
 
-def annual_car_tax(cc_text):
-    for key, value in (("전기", 130000), ("1000", 104000), ("1600", 291200), ("2000", 520000), ("2500", 650000), ("3000", 780000)):
-        if key in cc_text:
+def annual_car_tax(cc_text, cc_raw="", fuel=""):
+    """연 자동차세(교육세 포함). 배기량 숫자가 있으면 숫자로, 없으면 구간 이름으로 찾는다.
+    예전엔 '1598'처럼 숫자만 오면 어느 구간에도 안 걸려 전기차 세액(13만)으로 잡혔다."""
+    fuel = str(fuel or "")
+    ev_only = any(k in fuel for k in ("전기", "수소")) and not any(g in fuel for g in ("휘발유", "가솔린", "경유", "디젤", "LPG", "LPi", "하이브리드"))
+    if "전기차" in str(cc_text or "") or ev_only:
+        return 130000
+    num = 0
+    for src in (cc_raw, cc_text):
+        m = re.search(r"([0-9][0-9,]{2,})", str(src or ""))
+        if m:
+            n = int(m.group(1).replace(",", ""))
+            if 500 <= n <= 9000 and not re.search(r"CC(이하|초과)", str(src), re.IGNORECASE):
+                num = n
+                break
+    if num:
+        for limit, tax in ((1000, 104000), (1600, 291200), (2000, 520000), (2500, 650000), (3000, 780000)):
+            if num <= limit:
+                return tax
+        return num * 260
+    text = str(cc_text or "")
+    if "초과" in text:
+        return 780000
+    for key, value in (("1000", 104000), ("1600", 291200), ("2000", 520000), ("2500", 650000), ("3000", 780000)):
+        if key in text:
             return value
     return 130000
 
@@ -236,7 +260,7 @@ def compute(payload):
     rent_resale = _float(q["rent_resale_pct"], 58)
 
     reg_tax = registration_tax(installment_car_price, passenger, shape)
-    tax_annual = annual_car_tax(str(q["cc_text"] or ""))
+    tax_annual = annual_car_tax(str(q["cc_text"] or ""), q.get("cc_raw_text") or "", q.get("fuel_text") or "")
     loan = installment_car_price - prepaid
     r = rate / 100 / 12
     inst_monthly_pay = int(loan / months)
