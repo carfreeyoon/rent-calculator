@@ -35,7 +35,7 @@ async function main() {
   const head = await fetch(api('&len=1')).then((r) => r.json());
   if (!head.length) throw new Error('length');
   const doc = await pdfjsLib.getDocument({
-    range: new Chunks(head.length, null), length: head.length, rangeChunkSize: 1 << 20,
+    range: new Chunks(head.length, null), length: head.length, rangeChunkSize: 2 << 20,
     disableAutoFetch: true, disableStream: true, isEvalSupported: false,
     cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/',
   }).promise;

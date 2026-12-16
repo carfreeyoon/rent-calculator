@@ -11,6 +11,12 @@
    "includeFiles": "api/_fonts/**",
    "maxDuration": 30,
    "memory": 2048
+  },
+  "api/catalog.js": {
+   "maxDuration": 20,
+   "regions": [
+    "icn1"
+   ]
   }
  },
  "redirects": [
