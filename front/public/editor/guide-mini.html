@@ -60,7 +60,7 @@ const SCENES = KIND === 'cat' ? [
   { cap: '② 월납입 줄어요', html: `<div class="mon"><small>렌트 월 납입</small><div class="old">825,330원</div><div class="num" data-count="825330,802697">825,330원</div><span class="cut">월 22,633원 ↓</span></div>` },
   { cap: '③ 고객 화면', cls: 'ph', html: `<div class="card"><img src="cg-car.png" alt=""><span class="tag">비교한 차</span><b>제네시스 G80</b><dl><div><dt>차량가</dt><dd><s>60,630,000원</s></dd></div><div><dt>렌트 월</dt><dd>802,697원</dd></div></dl><span class="chip" data-pop>렌트 200만 원 할인</span></div>` },
 ];
-const N = SCENES.length, SEC = 2, T = N * SEC, P = 100 / N;   // 장면당 2초
+const N = SCENES.length, T = 4, SEC = T / N, P = 100 / N;   // 한 바퀴 4초
 const cg = document.getElementById('cg'); cg.style.setProperty('--T', T + 's');
 const pct = (x) => (x * P / 100).toFixed(2) + '%';         // 장면 안 비율(0~100) → 전체 비율
 let css = '';
@@ -103,7 +103,7 @@ SCENES.forEach((s, i) => {
     css += `#s${i} .old,#s${i} .cut{animation:od${i} var(--T) infinite ${d}}@keyframes od${i}{0%,${pct(30)}{opacity:0}${pct(40)},${pct(100)}{opacity:1}100%{opacity:0}}`;
     const [a, b] = cnt.dataset.count.split(',').map(Number);
     const tick = () => {                                     // 장면 시간에 맞춰 숫자가 내려간다
-      const now = window.__T != null ? window.__T : performance.now() / 1000 - T0, t = ((now - i * SEC) % T + T) % T, k = Math.min(1, Math.max(0, (t - 0.5) / 0.9));
+      const now = window.__T != null ? window.__T : performance.now() / 1000 - T0, t = ((now - i * SEC) % T + T) % T, k = Math.min(1, Math.max(0, (t - SEC * 0.25) / (SEC * 0.45)));
       cnt.textContent = Math.round(a - (a - b) * (1 - Math.pow(1 - k, 3))).toLocaleString('ko-KR') + '원';
       requestAnimationFrame(tick);
     };
