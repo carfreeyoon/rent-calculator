@@ -308,6 +308,10 @@
     }
     $('.st-key-quick-prep-toggle button').addEventListener('click', (e) => { e.preventDefault(); togglePrep(); });
     $('.st-key-quick-apply button').addEventListener('click', (e) => { e.preventDefault(); applyQuick(); });
+    // 할부·렌트 차량가 칸은 숨김: 카트너 견적 차값을 그대로 쓴다. 적용 버튼만 오른쪽에 남김
+    { const row = K('quick_installment_car_price') && K('quick_installment_car_price').closest('[data-testid=stHorizontalBlock]');
+      if (row) { [...row.children].forEach((c) => { if (!c.querySelector('.st-key-quick-apply')) c.style.display = 'none'; else { c.style.flex = '0 0 auto'; c.style.width = 'auto'; c.style.minWidth = '120px'; } });
+        row.style.justifyContent = 'flex-end'; } }
 
     // 보내기
     $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); save(); });
