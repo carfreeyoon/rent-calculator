@@ -1,0 +1,76 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4,user-scalable=yes">
+<title>카탈로그</title>
+<style>
+html,body{margin:0;background:#3a3d42;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#pages{padding:10px 0 40px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pg{position:relative;width:calc(100vw - 16px);max-width:900px;background:#fff;box-shadow:0 2px 8px #0005}
+.pg canvas{display:block;width:100%;height:100%}
+#msg{position:fixed;inset:0;display:grid;place-items:center;color:#e5e7eb;font-size:14px;text-align:center;pointer-events:none}
+#msg i{display:block;width:28px;height:28px;margin:0 auto 12px;border:3px solid #ffffff33;border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head><body>
+<div id="msg"><div><i></i>카탈로그 불러오는 중</div></div>
+<div id="pages"></div>
+<script type="module">
+import * as pdfjsLib from '/pdfjs/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
+const src = new URLSearchParams(location.search).get('u') || '';
+const api = (extra) => `/api/catalog?u=${encodeURIComponent(src)}${extra}`;
+const tell = (m) => { try { parent.postMessage({ cfCatalog: true, ...m }, location.origin); } catch (_) {} };
+const msg = document.getElementById('msg');
+const fail = () => { msg.innerHTML = '<div>카탈로그를 열지 못했어요</div>'; tell({ type: 'error' }); };
+
+// 카탈로그를 통째로 받지 않고, 보는 페이지에 필요한 조각만 저희 서버를 거쳐 받는다
+class Chunks extends pdfjsLib.PDFDataRangeTransport {
+  requestDataRange(begin, end) {
+    const get = (n) => fetch(api(`&s=${begin}&e=${end - 1}`)).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+      .then((b) => this.onDataRange(begin, new Uint8Array(b)))
+      .catch(() => (n > 0 ? setTimeout(() => get(n - 1), 600) : fail()));
+    get(2);
+  }
+}
+
+async function main() {
+  const head = await fetch(api('&len=1')).then((r) => r.json());
+  if (!head.length) throw new Error('length');
+  const doc = await pdfjsLib.getDocument({
+    range: new Chunks(head.length, null), length: head.length, rangeChunkSize: 1 << 20,
+    disableAutoFetch: true, disableStream: true, isEvalSupported: false,
+    cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/',
+  }).promise;
+  const box = document.getElementById('pages');
+  const first = await doc.getPage(1); const vp1 = first.getViewport({ scale: 1 });
+  const slots = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const d = document.createElement('div'); d.className = 'pg'; d.dataset.n = i;
+    d.style.aspectRatio = `${vp1.width} / ${vp1.height}`; box.appendChild(d); slots.push(d);
+  }
+  tell({ type: 'pages', total: doc.numPages, cur: 1 });
+  // 화면 해상도에 맞춰 선명하게 그리고(확대 여유 1.5배), 멀어진 페이지는 지워 메모리를 아낀다
+  const drawn = new Map();
+  const draw = async (d) => {
+    const n = +d.dataset.n; if (drawn.has(n)) return; drawn.set(n, 'busy');
+    try {
+      const page = await doc.getPage(n); const base = page.getViewport({ scale: 1 });
+      d.style.aspectRatio = `${base.width} / ${base.height}`;
+      const scale = Math.min(4, (window.devicePixelRatio || 1) * 1.5) * d.clientWidth / base.width;
+      const vp = page.getViewport({ scale });
+      const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      d.replaceChildren(c); drawn.set(n, c); msg.style.display = 'none';
+    } catch (e) { drawn.delete(n); }
+  };
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) draw(e.target); }), { rootMargin: '600px 0px' });
+  slots.forEach((d) => io.observe(d));
+  // 지금 보는 페이지 번호를 알려주고, 3장 넘게 떨어진 페이지는 지운다
+  let cur = 1, raf = 0;
+  const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+    const mid = innerHeight * 0.4; const hit = slots.find((d) => d.getBoundingClientRect().bottom > mid) || slots[slots.length - 1];
+    const n = +hit.dataset.n; if (n === cur) return; cur = n; tell({ type: 'pages', total: doc.numPages, cur: n });
+    for (const [k, c] of drawn) if (Math.abs(k - n) > 3 && c instanceof HTMLCanvasElement) { c.width = c.height = 0; c.remove(); drawn.delete(k); }
+  }); };
+  addEventListener('scroll', onScroll, { passive: true });
+}
+main().catch(fail);
+</script></body></html>
