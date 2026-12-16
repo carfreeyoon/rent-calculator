@@ -777,6 +777,7 @@
       const im = $('img', col); im.src = 'data:image/png;base64,' + pages[i]; im.removeAttribute('srcset');
       const cap = $('[data-testid=stCaptionContainer] p', col); if (cap && !perPage) cap.textContent = `${i + 1} / ${pages.length}장`;
       if (perPage) {
+        if (!$('button', col)) { const src = cols.find((c) => c && $('[data-testid=stDownloadButton]', c)); const b0 = src && $('[data-testid=stDownloadButton]', src).closest('.stElementContainer'); if (b0) col.querySelector('[data-testid=stVerticalBlock]').appendChild(b0.cloneNode(true)); }
         const btn = $('button', col); const name = ['앞장', '뒷장'][i] || `${i + 1}장`;
         if (btn) { $('p', btn).textContent = `🖼️ ${name} 받기`; btn.addEventListener('click', () => download(pages[i], `${pdfName().replace(/\.pdf$/, '')}_${name}.png`, 'image/png')); }
       }
