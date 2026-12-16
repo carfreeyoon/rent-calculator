@@ -857,16 +857,25 @@
     w.innerHTML = `<div class="cp-box" role="dialog" aria-modal="true" aria-labelledby="cp-t"><button type="button" class="cp-x" aria-label="닫기">✕</button>
       <h3 id="cp-t">보내기 전에 하나만 더 넣어 볼까요?</h3><p>넣으면 고객님이 더 좋아하실 거예요!</p>
       <div class="cp-cols">
-        <section><div class="cp-h">할인</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=disc" title="할인 넣는 법" scrolling="no"></iframe>
+        <section><div class="cp-h">할인</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=disc&wait=1" title="할인 넣는 법" scrolling="no"></iframe>
           <label class="cp-lab" for="cp-rd">${fin} 할인</label><input id="cp-rd" class="cp-in" inputmode="numeric" placeholder="0" value="${q.rent_discount ? won(q.rent_discount) : ''}">
           <label class="cp-lab" for="cp-id">할부 할인 <small>(선택)</small></label><input id="cp-id" class="cp-in" inputmode="numeric" placeholder="0" value="${q.installment_discount ? won(q.installment_discount) : ''}">
           <div class="cp-live"></div></section>
-        <section><div class="cp-h">카탈로그</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=cat" title="카탈로그 링크 넣는 법" scrolling="no"></iframe>
+        <section><div class="cp-h">카탈로그</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=cat&wait=1" title="카탈로그 링크 넣는 법" scrolling="no"></iframe>
           <label class="cp-lab" for="cp-in">카탈로그 링크</label><input id="cp-in" class="cp-in" type="url" placeholder="여기에 붙여넣기 (Ctrl + V)" autocomplete="off" value="${esc(S.catalog_url)}">
           <div class="cp-err" role="alert"></div></section>
       </div>
       <div class="cp-foot"><label class="cp-off"><input type="checkbox"> 다시 보지 않기</label><button type="button" class="cp-skip">그냥 저장</button><button type="button" class="cp-ok">넣고 저장</button></div></div>`;
     document.body.appendChild(w); document.body.style.overflow = 'hidden';
+    // 안내 재생: 할인 먼저, 끝나면 카탈로그 (각자 끝 화면에서 멈춤)
+    const [gd, gc] = $$('.cp-guide', w); let started = false;
+    const go = () => { if (started) return; started = true; gd.contentWindow.postMessage({ cmd: 'play' }, '*'); };
+    let loaded = 0; for (const f of [gd, gc]) f.addEventListener('load', () => { if (++loaded === 2) go(); });
+    const onMsg = (e) => {
+      if (!document.body.contains(w)) { removeEventListener('message', onMsg); return; }
+      if (e.source === gd.contentWindow && e.data && e.data.guide === 'done' && !gc.dataset.played) { gc.dataset.played = '1'; gc.contentWindow.postMessage({ cmd: 'play' }, '*'); }
+    };
+    addEventListener('message', onMsg);
     const inp = $('#cp-in', w), rd = $('#cp-rd', w), idc = $('#cp-id', w), err = $('.cp-err', w), off = $('.cp-off input', w), live = $('.cp-live', w);
     const remember = () => { if (off.checked) { try { localStorage.setItem(CAT_OFF, '1'); } catch (_) {} } };
     const showLive = () => {

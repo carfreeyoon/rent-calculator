@@ -44,6 +44,12 @@ html,body{margin:0;background:transparent;font-family:Pretendard,"Malgun Gothic"
 .mon .old{font-size:14px;color:#94a3b8;text-decoration:line-through;margin-top:6px;opacity:0}
 .mon .num{font-size:24px;font-weight:800;color:#141416;margin-top:2px;font-variant-numeric:tabular-nums}
 .mon .cut{display:inline-block;font-size:11px;font-weight:800;color:#185bf0;background:#eef4ff;border-radius:6px;padding:3px 7px;margin-top:6px;opacity:0}
+/* 대기·완료·다시 보기 */
+.cg{transition:opacity .3s}.cg.idle{opacity:.45}
+.done [data-pop]{animation:blink .55s 2 ease-in-out!important;transform:scale(1)!important;opacity:1!important}
+@keyframes blink{0%,100%{box-shadow:0 0 0 0 #185bf000}50%{box-shadow:0 0 0 4px #185bf055}}
+.again{position:absolute;right:6px;top:6px;z-index:20;border:0;border-radius:99px;background:#fffffff0;box-shadow:0 1px 4px #0002;font:700 10px Pretendard,"Malgun Gothic",sans-serif;color:#334155;padding:4px 8px;cursor:pointer;opacity:0;transition:opacity .2s}
+.done .again,.cg:hover .again{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div class="cg" id="cg"></div>
@@ -103,7 +109,7 @@ SCENES.forEach((s, i) => {
     css += `#s${i} .old,#s${i} .cut{animation:od${i} var(--T) infinite ${d}}@keyframes od${i}{0%,${pct(30)}{opacity:0}${pct(40)},${pct(100)}{opacity:1}100%{opacity:0}}`;
     const [a, b] = cnt.dataset.count.split(',').map(Number);
     const tick = () => {                                     // 장면 시간에 맞춰 숫자가 내려간다
-      const now = window.__T != null ? window.__T : performance.now() / 1000 - T0, t = ((now - i * SEC) % T + T) % T, k = Math.min(1, Math.max(0, (t - SEC * 0.25) / (SEC * 0.45)));
+      const now = window.__T != null ? window.__T : (window.__clock ? window.__clock() : 0), t = ((now - i * SEC) % T + T) % T, k = Math.min(1, Math.max(0, (t - SEC * 0.25) / (SEC * 0.45)));
       cnt.textContent = Math.round(a - (a - b) * (1 - Math.pow(1 - k, 3))).toLocaleString('ko-KR') + '원';
       requestAnimationFrame(tick);
     };
@@ -111,6 +117,22 @@ SCENES.forEach((s, i) => {
   }
 });
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-document.getAnimations().forEach((a) => { a.currentTime = 0; });
+// 한 번만 재생하고 마지막 장면(적용된 화면)에서 멈춘다. 마우스를 올리거나 '다시 보기'를 누르면 다시 재생
+const anims = () => document.getAnimations();
+const hold = T * 0.97;
+let timer = null, playing = false;
+const seek = (t) => anims().forEach((a) => { a.pause(); a.currentTime = t * 1000; });
+window.__clock = () => { const a = anims()[0]; return a ? (a.currentTime || 0) / 1000 : 0; };
+const finish = () => { seek(hold); playing = false; cg.classList.add('done'); parent.postMessage({ guide: 'done', k: KIND }, '*'); };
+const play = () => {
+  clearTimeout(timer); cg.classList.remove('idle', 'done'); playing = true;
+  anims().forEach((a) => { a.currentTime = 0; a.play(); });
+  timer = setTimeout(finish, hold * 1000);
+};
+const again = document.createElement('button'); again.type = 'button'; again.className = 'again'; again.textContent = '↻ 다시 보기';
+again.addEventListener('click', play); cg.appendChild(again);
+cg.addEventListener('mouseenter', () => { if (!playing && !cg.classList.contains('idle')) play(); });
+addEventListener('message', (e) => { if (e.data && e.data.cmd === 'play') play(); });
+if (new URLSearchParams(location.search).get('wait') === '1') { seek(SEC * 0.3); cg.classList.add('idle'); } else play();
 });
 </script></body></html>
