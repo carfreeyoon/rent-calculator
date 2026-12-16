@@ -855,7 +855,7 @@
     const q = S.quote, fin = S.finance_mode === 'lease' ? '리스' : '렌트';
     const w = document.createElement('div'); w.id = 'cf-catpop';
     w.innerHTML = `<div class="cp-box" role="dialog" aria-modal="true" aria-labelledby="cp-t"><button type="button" class="cp-x" aria-label="닫기">✕</button>
-      <h3 id="cp-t">보내기 전에 하나만 더 넣어 볼까요?</h3><p>넣으면 더 좋아요! 고객 화면에 바로 보여요.</p>
+      <h3 id="cp-t">보내기 전에 하나만 더 넣어 볼까요?</h3><p>넣으면 고객님이 더 좋아하실 거예요!</p>
       <div class="cp-cols">
         <section><div class="cp-h">할인</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=disc" title="할인 넣는 법" scrolling="no"></iframe>
           <label class="cp-lab" for="cp-rd">${fin} 할인</label><input id="cp-rd" class="cp-in" inputmode="numeric" placeholder="0" value="${q.rent_discount ? won(q.rent_discount) : ''}">
