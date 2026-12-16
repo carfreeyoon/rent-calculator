@@ -42,15 +42,16 @@ th{font-size:11.5px;font-weight:800;text-align:right;padding:0 0 7px;width:30%;v
 th .lb{display:block;font-size:13px;color:#111;font-weight:800}th .lb small{display:block;font-size:10px;color:#9aa0a8;font-weight:600;margin-top:2px}
 td{padding:6px 0;border-top:1px solid #ededed;text-align:right;font-weight:700}
 td:first-child{text-align:left;color:#4b5058;font-weight:500}
+td small{display:block;font-size:10px;color:#6b7079;font-weight:500;margin-top:1px}
 td.dim{color:#a3a8b0;font-weight:600}
 tr.grp td{padding:9px 0 2px;border-top:0;font-size:11px;font-weight:800;color:#9aa0a8}
 tr.sum td{border-top:1.5px solid #111;font-weight:800;color:#111;font-size:14.5px;padding:9px 0}
 tr.sum td:first-child{font-size:13px}tr.sum td:first-child small{font-size:11px;color:#6b7079;font-weight:700;margin-left:5px}
 tr.sum td.c-fin{color:var(--fin)}tr.sum td.c-inst{color:#f2682f}
-.cond{font-size:10.5px;color:#6b7079;margin-top:14px;background:#f2f3f5;border-radius:10px;padding:8px 14px;line-height:1.7}
+.cond{font-size:12.5px;color:#4b5058;margin-top:14px;background:#f2f3f5;border-radius:10px;padding:8px 14px;line-height:1.7}
 .cond .ln{display:block}.cond b{display:inline-block;width:17mm}
 .cond s{text-decoration:none;white-space:nowrap}
-.cond em{font-style:normal;color:#a3a8b0;margin-left:10px;white-space:nowrap}
+.cond em{font-style:normal;color:#8a8f98;margin-left:10px;white-space:nowrap}
 .cond b{font-weight:800;color:#111;margin-right:6px}
 .cond .sep{width:1px;height:12px;background:#cfd2d7}
 .note{font-size:10px;color:#9aa0a8;margin-top:6px}
@@ -123,7 +124,7 @@ FIT = {  # 고객 화면 사이트 '두 장 카드'와 같은 글 (customer_v2.S
 }
 # 2장 '뭐가 다를까요?': 고객 화면 사이트 고민 카드와 같은 글 (customer_v2._apply_site_view)
 DIFF = {
-    "rent": [("재무·신용", "대출 계획이 있다면", "부채로 잡혀요\n재산세·건보료가 오를 수 있어요", "부채·자산으로 잡히지 않아요",
+    "rent": [("재무·신용", "대출 계획이 있다면", "부채로 잡혀요\n차량가에 따라 건보료가 오를 수 있어요\n(4천만 원 이상)", "부채·자산으로 잡히지 않아요",
               "대출 계획이 없다면 이 차이는 크지 않아요."),
              ("비용", "처음 드는 돈과 매년 챙길 것", "취등록세 목돈\n세금·보험은 매년 따로", "0원부터 시작\n세금·보험은 월 납입금에",
               "렌트는 이 돈이 월 납입금에 들어 있어요."),
@@ -218,21 +219,20 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
                        f"{fin_word}는 보험료·자동차세가 월 납입에 들어 있어요." if not lease else "") if show_ret else "")
             + (_scenario("만기 때 차를 사면", t["inst_take"], t["fin_take"], fin_word,
                          f"{fin_word}는 인수금에 인수할 때 세금이 더해져요.",
-                         "할부는 이자와 세금·보험료가 따로 들어요.") if show_take else ""))
+                         "할부는 이자와 취등록세·보험료·자동차세가 따로 들어요.") if show_take else ""))
 
     def win(a, b):
         return ("c-inst", "") if a + 10000 <= b else ("", "c-fin") if b + 10000 <= a else ("", "")
 
     r_i, r_f = win(t["inst_ret"], t["fin_ret"])
     k_i, k_f = win(t["inst_take"], t["fin_take"])
-    tax_ins = v["reg_tax"] + v["total_tax"] + v["total_ins"]
     fin_tax_cell = f'<td>{_w(t["fin_extra"])}</td>' if t["fin_extra"] else '<td class="dim">월 납입에 포함</td>'
     rows = f"""
 <tr><th><span class="lb">{months}개월 동안 드는 돈<small>심사 전 예상 금액</small></span></th><th class="c-inst">할부</th><th class="c-fin">{fin_word}</th></tr>
-<tr><td>처음 내는 돈</td><td>{_w(v['installment_prepaid'])}</td><td>{_w(v['rent_deposit'])}</td></tr>
+<tr><td>처음 내는 돈</td><td>{_w(v['installment_prepaid'] + v['reg_tax'])}<small>{(f"선납금 {v['installment_prepaid']:,} + " if v['installment_prepaid'] else "") + f"취등록세 {v['reg_tax']:,}"}</small></td><td>{_w(v['rent_deposit'])}{f"<small>선납금 {v['rent_deposit']:,}</small>" if v['rent_deposit'] else ""}</td></tr>
 <tr><td>매달 내는 돈</td><td>{_w(v['inst_monthly_pay'])}</td><td>{_w(v['rent_monthly_pay'])}</td></tr>
 <tr><td>할부 이자</td><td>{_w(v['installment_interest'])}</td><td class="dim">없음</td></tr>
-<tr><td>세금 · 보험료</td><td>{_w(tax_ins)}</td>{fin_tax_cell}</tr>
+<tr><td>보험료 · 자동차세<small>매년</small></td><td>{_w(v['total_tax'] + v['total_ins'])}</td>{fin_tax_cell}</tr>
 """
     if show_ret:
         rows += f"""

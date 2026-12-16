@@ -169,3 +169,15 @@ html.caprio-dark #cf-basis .cf-basis-card.fixed th{background:#2a2e38;color:#aeb
 html.caprio-dark #cf-basis .cf-basis-card.fixed td,html.caprio-dark #cf-basis .cf-basis-card.fixed .cf-basis-h b{color:#b5bccb}
 @media (max-width:1599px){#cf-basis .cf-basis-body{grid-template-columns:1.25fr 1fr 1fr}#cf-basis .cf-basis-group{display:none}}
 html body .rent-fixed-resale-value,html.caprio-dark body .rent-fixed-resale-value{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
+
+/* 만기 때 비교: 보기 탭과 구분되게 체크박스형 + 앞 라벨 */
+#cf-viewbar .st-key-cf-ends{margin-left:6px}
+#cf-viewbar .st-key-cf-ends [data-testid=stButtonGroup]>div{align-items:center!important}
+#cf-viewbar .cf-ends-lab{font-size:12px;font-weight:700;color:#64748b;margin-right:2px;white-space:nowrap}
+html.caprio-dark #cf-viewbar .cf-ends-lab{color:#94a3b8}
+html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button{display:inline-flex!important;align-items:center!important;gap:6px!important;border-radius:99px!important;padding:4px 12px 4px 9px!important}
+html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button span.cf-chk{display:inline-block;width:14px;height:14px;border-radius:4px;border:1.5px solid #94a3b8;background:#fff!important;position:relative;flex:0 0 auto}
+html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[aria-checked=true] span.cf-chk{background:#1d4ed8!important;border-color:#1d4ed8}
+html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[aria-checked=true] span.cf-chk::after{content:"";position:absolute;left:3.5px;top:0.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+html.caprio-dark body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button span.cf-chk{background:#0f172a!important;border-color:#64748b}
+html.caprio-dark body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[aria-checked=true] span.cf-chk{background:#3b82f6!important;border-color:#3b82f6}
