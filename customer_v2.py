@@ -225,6 +225,48 @@ def _mark_rate_tables(soup, v):
             pick(target)
 
 
+CATALOG_VIEW_JS = r'''
+// 카탈로그 보기: 새 창 대신 이 화면 위에 덮어서 열고, 왼쪽 위 '< 비교 화면으로'나 폰 뒤로가기로 보던 자리로 돌아온다
+(() => {
+  const OK = /^https:\/\/carestimate\.kr\/assets\/pdf\/catalog\/[A-Za-z0-9_-]+\.pdf$/;
+  const CSS = `#cf-cv{position:fixed;inset:0;z-index:2147483000;background:#3a3d42;display:flex;flex-direction:column;animation:cfcvIn .22s ease-out}
+@keyframes cfcvIn{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+#cf-cv header{height:52px;flex:0 0 auto;background:#fff;display:flex;align-items:center;padding:0 4px;box-shadow:0 1px 0 #e5e7eb}
+#cf-cv .bk{border:0;background:none;font-family:inherit;font-weight:700;font-size:15px;color:#141416;display:flex;align-items:center;gap:2px;padding:10px 8px;cursor:pointer}
+#cf-cv .bk svg{width:22px;height:22px}
+#cf-cv .ct{margin-left:auto;margin-right:14px;font-size:12.5px;color:#8b8f99;font-weight:600}
+#cf-cv iframe{flex:1;border:0;width:100%;background:#3a3d42}
+#cf-cv .fb{display:none;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#141416;font-weight:700;font-size:14px;padding:12px 18px;border-radius:12px;text-decoration:none;box-shadow:0 6px 20px #0004;white-space:nowrap}
+#cf-cv.err .fb{display:block}`;
+  let ov = null;
+  const close = () => { if (!ov) return; ov.remove(); ov = null; document.documentElement.style.overflow = ''; };
+  const open = (url) => {
+    if (ov) return;
+    if (!document.getElementById('cf-cv-css')) { const st = document.createElement('style'); st.id = 'cf-cv-css'; st.textContent = CSS; document.head.appendChild(st); }
+    ov = document.createElement('div'); ov.id = 'cf-cv';
+    ov.innerHTML = '<header><button class="bk" type="button" aria-label="비교 화면으로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>비교 화면으로</button><span class="ct"></span></header>'
+      + '<iframe title="카탈로그" src="/catalog-view.html?u=' + encodeURIComponent(url) + '"></iframe>'
+      + '<a class="fb" target="_blank" rel="noopener">새 창으로 열기 ↗</a>';
+    ov.querySelector('.fb').href = url;
+    document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden';
+    ov.querySelector('.bk').addEventListener('click', () => { if (history.state && history.state.cfCatalog) history.back(); else close(); });
+    try { history.pushState({ cfCatalog: 1 }, ''); } catch (_) {}
+  };
+  addEventListener('popstate', close);
+  addEventListener('message', (e) => {
+    const d = e.data; if (!ov || e.origin !== location.origin || !d || !d.cfCatalog) return;
+    if (d.type === 'pages') ov.querySelector('.ct').textContent = d.cur + ' / ' + d.total;
+    if (d.type === 'error') ov.classList.add('err');
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a.car-catalog, a.sv-cat');
+    if (!a || !OK.test(a.href) || location.protocol === 'about:') return;
+    e.preventDefault(); open(a.href);
+  }, true);
+})();
+'''
+
+
 def build_customer_html(*, preview=False, **v):
     soup = BeautifulSoup((ROOT / 'compare-v2.html').read_text(), 'html.parser')
     def put(selector, value, scope=None):
@@ -575,6 +617,8 @@ def build_customer_html(*, preview=False, **v):
     outro_title = outro.select_one('h2') if outro is not None else None
     if foot is not None:
         foot.decompose()
+    if soup.select_one('a.car-catalog, a.sv-cat') is not None and soup.body is not None:
+        cv = soup.new_tag('script'); cv.string = CATALOG_VIEW_JS; soup.body.append(cv)
     return str(soup)
 
 QUICK_CSS = """
@@ -782,17 +826,6 @@ SITE_DUO_LEASE = ('rent lease', '몇 년 타고<br>바꿔 탈래요', '리스 �
                   '약정거리를 넘거나 중간에 해지하면 추가금이 있어요')
 
 
-def _int0(x):
-    try:
-        return int(float(x or 0))
-    except (TypeError, ValueError):
-        return 0
-
-
-def _man_won(d):
-    return f"{d / 10000:g}만 원" if d % 10000 == 0 else f"{d:,}원"
-
-
 def _apply_site_view(soup, v, name, fin_word, months, main):
     """사이트 화면: 새 사이트(carfreeoh.gabia.io)의 고민 카드 '할부랑 렌트, 뭐가 다를까요?'와 '장기렌트, 나에게 맞을까요?' 두 장 카드를
     그 코드(작업실 cf-v4.css·cf-v4.js) 그대로 가져와 이 견적 숫자로 채운다. 섹션 id는 그대로 두어 순서·켜고 끄기가 같이 움직인다."""
@@ -847,7 +880,6 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
             src.append(main.select_one('#' + sid).extract())
     # 3) 차량
     common = live('common')
-    sv_disc = [(w, d) for w, d in ((fin_word, _int0(v.get('rent_discount'))), ('할부', _int0(v.get('installment_discount')))) if d > 0]
     sv_photo = str(v.get('car_image') or ''); sv_opts = split_options(v.get('car_option') or ''); sv_cat = clean_catalog_url(v.get('catalog_url'))
     if common is not None:
         facts = [('차량가', _won(v.get('car_price')) if v.get('car_price') else '-'), ('기간', f'{months}개월'),
@@ -857,8 +889,7 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
         common.append(frag('<div class="rv it sv-car"><span class="tag">비교한 차</span>'
                            f'<b class="t">{html.escape(car_line)}</b>'
                            + (f'<p class="sv-spec">{html.escape(spec)}</p>' if spec else '')
-                           + '<dl class="sv-facts">' + ''.join(f'<div><dt>{k}</dt><dd>{(f"<s>{html.escape(str(x))}</s>" if k == "차량가" and sv_disc else html.escape(str(x)))}</dd></div>' for k, x in facts) + '</dl>'
-                           + (('<div class="sv-disc">' + ''.join(f'<i>{w} {_man_won(d)} 할인</i>' for w, d in sv_disc) + '</div>') if sv_disc else '')
+                           + '<dl class="sv-facts">' + ''.join(f'<div><dt>{k}</dt><dd>{html.escape(str(x))}</dd></div>' for k, x in facts) + '</dl>'
                            + (('<div class="sv-opts">' + ''.join(f'<i>{html.escape(o)}</i>' for o in sv_opts) + '</div>') if sv_opts else '')
                            + (f'<a class="sv-cat" href="{html.escape(sv_cat)}" target="_blank" rel="noopener">카탈로그 보기 <span>↗</span></a>' if sv_cat else '')
                            + '</div>'))
@@ -994,10 +1025,6 @@ body{background:#e9e9ec}
 .sv-app .sv-spec{margin:6px 0 0;font-size:13px;color:#75757e}
 .sv-app .sv-photo{margin:-4px -4px 14px;border-radius:14px;overflow:hidden;background:#fff;aspect-ratio:16/9;display:grid;place-items:center}
 .sv-app .sv-photo img{width:100%;height:100%;object-fit:contain;display:block}
-.sv-app .sv-facts dd s{color:#8b8f99;font-weight:600;text-decoration-thickness:1.5px}
-.sv-app .sv-disc{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.sv-app .sv-disc i{font-style:normal;font-size:13px;font-weight:800;color:#185bf0;background:#eef4ff;border-radius:8px;padding:6px 10px}
-.sv-app main.sv.lease .sv-disc i{color:#6a3fd6;background:#f3efff}
 .sv-app .sv-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .sv-app .sv-opts i{font-style:normal;font-size:12.5px;font-weight:600;color:#4b4f57;background:#f3f4f6;border-radius:8px;padding:5px 9px}
 .sv-app .sv-cat{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;padding:12px;border:1px solid #e3e5e8;border-radius:12px;background:#fff;color:#141416;font-size:14px;font-weight:700;text-decoration:none}
