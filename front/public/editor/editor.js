@@ -303,14 +303,14 @@
     for (const [k, f] of [['quick_rent_monthly_pay', 'monthly'], ['quick_rent_resale_pct', 'resale'], ['quick_prepayment_value', 'prepValue'],
       ['quick_installment_car_price', 'instPrice'], ['quick_finance_car_price', 'finPrice']]) {
       const el = inputOf(k); if (!el) continue;
-      el.addEventListener('input', () => { S.quick[f] = el.value; if (f === 'prepValue') prepHelper(); });
+      el.addEventListener('input', () => { S.quick[f] = el.value; if (f === 'prepValue') prepHelper(); if (f === 'instPrice' || f === 'finPrice') discLine(); });
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyQuick(); } });
     }
     $('.st-key-quick-prep-toggle button').addEventListener('click', (e) => { e.preventDefault(); togglePrep(); });
     $('.st-key-quick-apply button').addEventListener('click', (e) => { e.preventDefault(); applyQuick(); });
 
     // 보내기
-    $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); save(); });
+    $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); if (S.quote && !catGuideOff() && (!S.catalog_url.trim() || !(S.quote.rent_discount || S.quote.installment_discount))) openCatalogPrompt(); else save(); });
     $('.st-key-ed-clear button').addEventListener('click', (e) => { e.preventDefault(); clearHistory(); });
     const pdfBtn = $('.st-key-ed-pdf button'); pdfBtn && pdfBtn.addEventListener('click', (e) => { e.preventDefault(); makePdf(); });
     $('.st-key-ed-guide-btn button').addEventListener('click', (e) => { e.preventDefault(); openGuide(); });
@@ -348,17 +348,35 @@
     S.quote = { ...fields };
     const q = S.quote;
     q.installment_car_price = q.installment_car_price || q.car_price; q.finance_car_price = q.finance_car_price || q.car_price;
+    q.rent_discount = toInt(q.rent_discount); q.installment_discount = toInt(q.installment_discount);
     S.quick = { monthly: won(q.rent_monthly_pay), resale: String(+q.rent_resale_pct || 58).replace(/\.0+$/, ''), months: +q.months || 60,
       mileage: normMileage(q.mileage), prepMode: q.rent_deposit ? '원' : '%', prepValue: q.rent_deposit ? won(q.rent_deposit) : '',
-      instPrice: won(q.installment_car_price), finPrice: won(q.finance_car_price) };
+      instPrice: q.installment_discount ? won(q.installment_discount) : '', finPrice: q.rent_discount ? won(q.rent_discount) : '' };
     fillQuick();
+  }
+  /* 렌트·리스 할인 → 월납입 줄어드는 예상치 (quote_core.rent_discount_cut 과 같은 식) */
+  function discountCut(d, ratePct, months, resalePct) {
+    d = toInt(d); if (d <= 0 || months <= 0) return 0;
+    const i = (+ratePct || 5.8) / 100 / 12, balloon = d * (+resalePct || 0) / 100;
+    if (i <= 0) return Math.round((d - balloon) / months);
+    const f = Math.pow(1 + i, months); return Math.round((d - balloon / f) * i / (1 - 1 / f));
+  }
+  function discLine() {
+    const host = K('quick_finance_car_price'); if (!host || !S.quote) return;
+    const row = host.closest('[data-testid=stHorizontalBlock]') || host.parentElement;
+    let line = $('.cf-disc-line'); if (!line) { line = document.createElement('div'); line.className = 'cf-disc-line'; row.after(line); }
+    const q = S.quote, k = S.quick, base = toInt(k.monthly) || q.rent_monthly_pay;
+    const cut = discountCut(k.finPrice, S.installment_rate, +k.months || q.months, toNum(k.resale, q.rent_resale_pct));
+    const fin = S.finance_mode === 'lease' ? '리스' : '렌트';
+    line.innerHTML = cut > 0 ? `${fin} 월 <s>${won(base)}원</s> → <b>${won(base - cut)}원</b> <small>할인 반영 예상 · ${toInt(k.finPrice) === toInt(q.rent_discount) ? '적용됨' : '적용을 눌러야 바뀌어요'}</small>`
+      : (toInt(k.instPrice) ? '할부는 차값에서 빼고 이자·취등록세가 다시 계산돼요 · 적용을 눌러야 바뀌어요' : '할인을 넣으면 줄어드는 월납입이 여기 바로 보여요');
   }
   function fillQuick() {
     const q = S.quick;
     setVal('quick_rent_monthly_pay', q.monthly); setVal('quick_rent_resale_pct', q.resale); setVal('quick_months', q.months);
     setVal('quick_mileage', q.mileage); setVal('quick_prepayment_value', q.prepValue);
     setVal('quick_installment_car_price', q.instPrice); setVal('quick_finance_car_price', q.finPrice);
-    prepLabels();
+    prepLabels(); discLine();
     const fixed = $('.rent-fixed-resale-value'); if (fixed) fixed.textContent = S.quote ? String(+S.quote.rent_resale_pct || 58).replace(/\.0+$/, '') : '58';
   }
   function prepLabels() {
@@ -390,7 +408,7 @@
     if (!S.quote) return;
     const q = S.quote; const k = S.quick;
     q.rent_monthly_pay = toInt(k.monthly); q.rent_resale_pct = toNum(k.resale, q.rent_resale_pct);
-    q.installment_car_price = toInt(k.instPrice) || q.car_price; q.finance_car_price = toInt(k.finPrice) || q.car_price;
+    q.installment_discount = toInt(k.instPrice); q.rent_discount = toInt(k.finPrice);
     q.months = +k.months || q.months; q.mileage = normMileage(k.mileage) || q.mileage;
     q.rent_deposit = k.prepMode === '%' ? Math.floor(q.finance_car_price * toNum(k.prepValue) / 100) : toInt(k.prepValue);
     fillQuick(); changed();
@@ -827,6 +845,54 @@
       if (progress().done.send && Object.values(progress().done).every(Boolean)) confetti();
     } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
     finally { busy(btn, false); }
+  }
+  /* 저장 전 한 번: 카탈로그 링크 넣기 안내 팝업. '다시 보지 않기'를 누르면 이 브라우저에서는 계속 안 뜬다 */
+  const CAT_OFF = 'cf_cat_guide_off';
+  const catGuideOff = () => { try { return localStorage.getItem(CAT_OFF) === '1'; } catch (_) { return false; } };
+  function closeCatalogPrompt() { const w = $('#cf-catpop'); if (w) w.remove(); document.body.style.overflow = ''; }
+  function openCatalogPrompt() {
+    closeCatalogPrompt();
+    const q = S.quote, fin = S.finance_mode === 'lease' ? '리스' : '렌트';
+    const w = document.createElement('div'); w.id = 'cf-catpop';
+    w.innerHTML = `<div class="cp-box" role="dialog" aria-modal="true" aria-labelledby="cp-t"><button type="button" class="cp-x" aria-label="닫기">✕</button>
+      <h3 id="cp-t">보내기 전에 하나만 더 넣어 볼까요?</h3><p>넣으면 더 좋아요! 고객 화면에 바로 보여요.</p>
+      <div class="cp-cols">
+        <section><div class="cp-h">할인</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=disc" title="할인 넣는 법" scrolling="no"></iframe>
+          <label class="cp-lab" for="cp-rd">${fin} 할인</label><input id="cp-rd" class="cp-in" inputmode="numeric" placeholder="0" value="${q.rent_discount ? won(q.rent_discount) : ''}">
+          <label class="cp-lab" for="cp-id">할부 할인 <small>(선택)</small></label><input id="cp-id" class="cp-in" inputmode="numeric" placeholder="0" value="${q.installment_discount ? won(q.installment_discount) : ''}">
+          <div class="cp-live"></div></section>
+        <section><div class="cp-h">카탈로그</div><iframe class="cp-guide" src="/editor/guide-mini.html?k=cat" title="카탈로그 링크 넣는 법" scrolling="no"></iframe>
+          <label class="cp-lab" for="cp-in">카탈로그 링크</label><input id="cp-in" class="cp-in" type="url" placeholder="여기에 붙여넣기 (Ctrl + V)" autocomplete="off" value="${esc(S.catalog_url)}">
+          <div class="cp-err" role="alert"></div></section>
+      </div>
+      <div class="cp-foot"><label class="cp-off"><input type="checkbox"> 다시 보지 않기</label><button type="button" class="cp-skip">그냥 저장</button><button type="button" class="cp-ok">넣고 저장</button></div></div>`;
+    document.body.appendChild(w); document.body.style.overflow = 'hidden';
+    const inp = $('#cp-in', w), rd = $('#cp-rd', w), idc = $('#cp-id', w), err = $('.cp-err', w), off = $('.cp-off input', w), live = $('.cp-live', w);
+    const remember = () => { if (off.checked) { try { localStorage.setItem(CAT_OFF, '1'); } catch (_) {} } };
+    const showLive = () => {
+      const base = q.rent_monthly_pay, cut = discountCut(rd.value, S.installment_rate, q.months, q.rent_resale_pct);
+      live.innerHTML = cut > 0 ? `${fin} 월 <s>${won(base)}원</s> → <b>${won(base - cut)}원</b><small>할인 반영 예상</small>` : '';
+    };
+    for (const el of [rd, idc]) el.addEventListener('input', () => { const n = toInt(el.value); el.value = n ? won(n) : ''; showLive(); });
+    showLive();
+    const done = (apply) => {
+      if (apply) {
+        const v = inp.value.trim();
+        if (v && !/^https:\/\/\S+$/.test(v)) { err.textContent = 'https:// 로 시작하는 주소를 붙여넣어 주세요.'; inp.focus(); return; }
+        if (v) { S.catalog_url = v; setVal('catalog_url', v); }
+        q.rent_discount = toInt(rd.value); q.installment_discount = toInt(idc.value);
+        S.quick.finPrice = q.rent_discount ? won(q.rent_discount) : ''; S.quick.instPrice = q.installment_discount ? won(q.installment_discount) : '';
+        fillQuick(); changed();
+      }
+      remember(); closeCatalogPrompt(); save();
+    };
+    $('.cp-ok', w).addEventListener('click', () => done(true));
+    $('.cp-skip', w).addEventListener('click', () => done(false));
+    $('.cp-x', w).addEventListener('click', () => { remember(); closeCatalogPrompt(); });
+    w.addEventListener('mousedown', (e) => { if (e.target === w) { remember(); closeCatalogPrompt(); } });
+    inp.addEventListener('input', () => { err.textContent = ''; });
+    w.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCatalogPrompt(); });
+    setTimeout(() => rd.focus(), 60);
   }
   function snapshot() {
     return JSON.parse(JSON.stringify({ quote: S.quote, raw: inputOf('raw_quote_input').value, quick: S.quick, finance_mode: S.finance_mode,

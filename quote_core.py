@@ -244,6 +244,20 @@ def annual_car_tax(cc_text, cc_raw="", fuel=""):
     return 130000
 
 
+def rent_discount_cut(discount, rate_pct, months, resale_pct):
+    """렌트·리스 할인이 월납입을 얼마나 줄이는지 (할인 반영 예상): 할인액에서 만기 잔존가치만큼을 남기고
+    나머지를 할부 금리 기준 원리금균등으로 나눈 금액."""
+    d = _int(discount)
+    if d <= 0 or months <= 0:
+        return 0
+    i = _float(rate_pct, 5.8) / 100 / 12
+    balloon = d * _float(resale_pct, 0) / 100
+    if i <= 0:
+        return int(round((d - balloon) / months))
+    f = (1 + i) ** months
+    return int(round((d - balloon / f) * i / (1 - 1 / f)))
+
+
 def compute(payload):
     """저장 payload(=공유 데이터) → 고객 화면 값. app.py 연산 로직과 같은 식."""
     q = {**DEFAULTS, **(payload or {})}
@@ -258,6 +272,14 @@ def compute(payload):
     insurance = _int(q["insurance_annual"], 1000000)
     resale = _float(q["installment_resale_pct"], 50)
     rent_resale = _float(q["rent_resale_pct"], 58)
+    # 할인: 할부는 차값에서 빼고(이자·취등록세가 따라 줄어듦), 렌트·리스는 차값에서 빼고 월납입을 할인 반영 예상치로 줄인다
+    inst_discount = max(0, min(_int(q.get("installment_discount")), installment_car_price))
+    rent_discount = max(0, min(_int(q.get("rent_discount")), finance_car_price))
+    installment_car_price -= inst_discount
+    finance_car_price -= rent_discount
+    rent_monthly_base = _int(q["rent_monthly_pay"])
+    rent_cut = rent_discount_cut(rent_discount, rate, months, rent_resale)
+    rent_monthly = max(0, rent_monthly_base - rent_cut)
 
     reg_tax = registration_tax(installment_car_price, passenger, shape)
     tax_annual = annual_car_tax(str(q["cc_text"] or ""), q.get("cc_raw_text") or "", q.get("fuel_text") or "")
@@ -280,7 +302,9 @@ def compute(payload):
         "car_name": q["car_name"], "car_option": q["car_option"],
         "car_price": car_price, "installment_car_price": installment_car_price,
         "finance_car_price": finance_car_price, "months": months, "mileage": q["mileage"],
-        "rent_monthly_pay": _int(q["rent_monthly_pay"]), "rent_deposit": _int(q["rent_deposit"]),
+        "rent_monthly_pay": rent_monthly, "rent_deposit": _int(q["rent_deposit"]),
+        "rent_monthly_base": rent_monthly_base, "rent_discount_cut": rent_cut,
+        "rent_discount": rent_discount, "installment_discount": inst_discount,
         "finance_mode": q["finance_mode"] if q["finance_mode"] in ("rent", "lease") else "rent",
         "lease_tax_included": bool(q["lease_tax_included"]),
         "installment_prepaid": prepaid, "inst_monthly_pay": inst_monthly_pay,
@@ -297,7 +321,8 @@ SHARE_KEYS = ["section_order", "contact_name", "contact_phone", "catalog_url", "
               "lease_tax_included", "car_name", "car_option", "car_price", "installment_car_price", "finance_car_price",
               "months", "mileage", "rent_monthly_pay", "rent_deposit", "cc_text", "cc_raw_text", "fuel_text",
               "passenger_count", "car_shape", "installment_resale_pct", "insurance_annual", "installment_rate",
-              "installment_prepaid", "is_corporate", "rent_resale_pct", "visible_sections", "view_mode"]
+              "installment_prepaid", "is_corporate", "rent_resale_pct", "visible_sections", "view_mode",
+              "rent_discount", "installment_discount"]
 
 
 def share_payload(payload):
