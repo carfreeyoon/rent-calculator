@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
   const html = TEMPLATE
     .split('@@TITLE@@').join(esc(`할부·${fin} 총비용 비교 | 카프리오`))
     .split('@@DESC@@').join(esc(`할부일까, ${fin}일까? 총비용으로 나란히 비교했어요.`))
-    .split('@@IMG@@').join(`${origin}/og-${site ? 'site-' : ''}${mode}.jpg`)
+    .split('@@IMG@@').join(`${origin}/og-${site ? 'site-' : ''}${mode}${site ? '-v2' : ''}.jpg`)
     .split('@@URL@@').join(esc(origin + url.pathname + url.search))
     .split('@@APPORIGIN@@').join(origin)
     .split('@@APPSRC@@').join(esc(appSrc))

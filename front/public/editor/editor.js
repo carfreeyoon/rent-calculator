@@ -310,7 +310,7 @@
     $('.st-key-quick-apply button').addEventListener('click', (e) => { e.preventDefault(); applyQuick(); });
 
     // 보내기
-    $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); if (S.quote && !catGuideOff() && !S.catalog_url.trim()) openCatalogPrompt(); else save(); });
+    $('.st-key-ed-save button').addEventListener('click', (e) => { e.preventDefault(); save(); });
     $('.st-key-ed-clear button').addEventListener('click', (e) => { e.preventDefault(); clearHistory(); });
     const pdfBtn = $('.st-key-ed-pdf button'); pdfBtn && pdfBtn.addEventListener('click', (e) => { e.preventDefault(); makePdf(); });
     $('.st-key-ed-guide-btn button').addEventListener('click', (e) => { e.preventDefault(); openGuide(); });
@@ -827,38 +827,6 @@
       if (progress().done.send && Object.values(progress().done).every(Boolean)) confetti();
     } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
     finally { busy(btn, false); }
-  }
-  /* 저장 전 한 번: 카탈로그 링크 넣기 안내 팝업. '다시 보지 않기'를 누르면 이 브라우저에서는 계속 안 뜬다 */
-  const CAT_OFF = 'cf_cat_guide_off';
-  const catGuideOff = () => { try { return localStorage.getItem(CAT_OFF) === '1'; } catch (_) { return false; } };
-  function closeCatalogPrompt() { const w = $('#cf-catpop'); if (w) w.remove(); document.body.style.overflow = ''; }
-  function openCatalogPrompt() {
-    closeCatalogPrompt();
-    const w = document.createElement('div'); w.id = 'cf-catpop';
-    w.innerHTML = `<div class="cp-box" role="dialog" aria-modal="true" aria-labelledby="cp-t"><button type="button" class="cp-x" aria-label="닫기">✕</button>
-      <h3 id="cp-t">보내기 전에 카탈로그 넣어 볼까요?</h3><p>넣으면 고객님이 더 좋아하실 거예요!</p>
-      <iframe class="cp-guide" src="/editor/guide-mini.html?k=cat" title="카탈로그 링크 넣는 법" scrolling="no"></iframe>
-      <label class="cp-lab" for="cp-in">카탈로그 링크</label><input id="cp-in" class="cp-in" type="url" placeholder="여기에 붙여넣기 (Ctrl + V)" autocomplete="off">
-      <div class="cp-err" role="alert"></div>
-      <div class="cp-foot"><label class="cp-off"><input type="checkbox"> 다시 보지 않기</label><button type="button" class="cp-skip">그냥 저장</button><button type="button" class="cp-ok">넣고 저장</button></div></div>`;
-    document.body.appendChild(w); document.body.style.overflow = 'hidden';
-    const inp = $('#cp-in', w), err = $('.cp-err', w), off = $('.cp-off input', w);
-    const remember = () => { if (off.checked) { try { localStorage.setItem(CAT_OFF, '1'); } catch (_) {} } };
-    const done = (apply) => {
-      if (apply) {
-        const v = inp.value.trim();
-        if (v && !/^https:\/\/\S+$/.test(v)) { err.textContent = 'https:// 로 시작하는 주소를 붙여넣어 주세요.'; inp.focus(); return; }
-        if (v) { S.catalog_url = v; setVal('catalog_url', v); changed(); }
-      }
-      remember(); closeCatalogPrompt(); save();
-    };
-    $('.cp-ok', w).addEventListener('click', () => done(true));
-    $('.cp-skip', w).addEventListener('click', () => done(false));
-    $('.cp-x', w).addEventListener('click', () => { remember(); closeCatalogPrompt(); });
-    w.addEventListener('mousedown', (e) => { if (e.target === w) { remember(); closeCatalogPrompt(); } });
-    inp.addEventListener('input', () => { err.textContent = ''; });
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') closeCatalogPrompt(); });
-    setTimeout(() => inp.focus(), 60);
   }
   function snapshot() {
     return JSON.parse(JSON.stringify({ quote: S.quote, raw: inputOf('raw_quote_input').value, quick: S.quick, finance_mode: S.finance_mode,
