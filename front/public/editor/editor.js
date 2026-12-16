@@ -611,8 +611,10 @@
     });
     const p = pills.cloneNode(true); p.className = p.className.replace('st-key-sg_cat_c', 'st-key-cf-ends');
     const pHost = $$('[data-testid=stButtonGroup] > div', p)[0]; const pProto = $('button', pHost); $$('button', pHost).forEach((b) => b.remove());
-    [['summary_return', '만기 시 반납'], ['summary_takeover', '만기 시 인수']].forEach(([k, label]) => {
+    const endLab = document.createElement('span'); endLab.className = 'cf-ends-lab'; endLab.textContent = '만기 때 비교'; pHost.appendChild(endLab);
+    [['summary_return', '반납'], ['summary_takeover', '인수']].forEach(([k, label]) => {
       const b = pProto.cloneNode(true); b.dataset.k = k; $('p', b).textContent = label;
+      const chk = document.createElement('span'); chk.className = 'cf-chk'; chk.setAttribute('aria-hidden', 'true'); b.prepend(chk);
       b.addEventListener('click', () => {
         const other = k === 'summary_return' ? 'summary_takeover' : 'summary_return';
         S.visible[k] = S.visible[k] === false;
