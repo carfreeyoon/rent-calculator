@@ -108,9 +108,10 @@
     const target = { quote: 'quote', name: 'who', contact: 'who', inst: 'inst', send: 'send' }[next];
     const sel = target === 'send' ? '.st-key-ed-send-side' : target === 'inst' ? '.ed-inst-box' : `.st-key-ed-step-${target}`;
     let glow = $('#ed-glow'); if (!glow) { glow = document.createElement('style'); glow.id = 'ed-glow'; document.head.appendChild(glow); }
-    glow.textContent = target === 'send'
-      ? 'html body .st-key-ed-save button{animation:edPulse 1.8s infinite!important;border-color:var(--ed-blue)!important}html body .st-key-ed-save button:hover{animation:none!important}html.caprio-dark body .st-key-ed-save button{border-color:#fff!important}'
-      : target ? `${sel}{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}${sel}:hover,${sel}:focus-within{animation-play-state:paused!important}html.caprio-dark ${sel}{border-color:#fff!important}` : '';
+    const pulse = (q) => `${q}{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}${q}:hover,${q}:focus-within{animation-play-state:paused!important}html.caprio-dark ${q}{border-color:#fff!important}`;
+    glow.textContent = !target ? ''
+      : pulse(sel) + (target === 'send' ? 'html body .st-key-ed-save button{border-color:var(--ed-blue)!important}' : '')
+        + (target === 'inst' ? '#pv{animation:edPulse 1.8s 1s infinite!important}#pv:hover{animation-play-state:paused!important}' : '');
     // 단계 머리
     head('who', 1, '누구에게 보낼까요', '고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요. 담당자 번호로 전화 버튼이 연결돼요.', done.name && done.contact, done.name && done.contact ? '완료' : '여기부터');
     head('quote', 2, '견적 넣기', '카트너 렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.', done.quote, done.quote ? '완료' : null);
