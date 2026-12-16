@@ -24,7 +24,7 @@
   const DEFAULT_VISIBLE = { intro: true, conditions: true, common: true, installment_condition: true, summary: true,
     summary_return: true, summary_takeover: true, rate_table: true, compare: true, compare_installment: true,
     compare_rent: true, compare_lease: false, guide: true, guide_installment: true, guide_rent: true, guide_lease: false, outro: true };
-  const STEPS = [['name', '고객 이름'], ['contact', '담당자'], ['quote', '견적 넣기'], ['send', '저장하고 보내기']];
+  const STEPS = [['name', '고객 이름'], ['contact', '담당자'], ['quote', '견적 넣기'], ['inst', '할부 조건<small>렌트 조건은 카트너와 상이 시</small>'], ['send', '저장하고 보내기']];
   const MONTHS = [24, 36, 48, 60];
   const MILEAGES = ['1만km', '1.5만km', '2만km', '2.5만km', '3만km', '4만km', '무제한'];
   const HELP = {
@@ -82,33 +82,35 @@
     S.finance_mode, S.customer_name, S.contact_name, S.contact_phone].map((x) => String(x ?? '')).join('|');
   function progress() {
     const done = { quote: !!S.quote, name: !!S.customer_name.trim(), contact: !!S.contact_phone.trim() && !!S.contact_name.trim(),
+      inst: !!S.quote && (S.instTouched || S.savedSig !== null),
       send: !!S.quote && S.savedSig !== null && S.savedSig === sig() };
     return { done, changed: S.savedSig !== null && S.savedSig !== sig() };
   }
   function heroMessage(done, changed) {
     const n = Object.values(done).filter(Boolean).length;
-    if (n === 4) return ['완성! 이제 카톡으로 보내면 끝이에요 🎉', "왼쪽 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."];
+    if (n === STEPS.length) return ['완성! 이제 카톡으로 보내면 끝이에요 🎉', "왼쪽 노란 '카톡 문구 복사'를 누르고 카톡에 붙여넣으면 끝이에요."];
     if (changed) return ['수정한 내용이 있어요', '다시 저장하면 바뀐 내용으로 새 링크가 만들어져요.'];
     if (!done.name) return ['누구에게 보낼 견적인가요?', '고객 이름부터 넣으면 고객 화면이 그 이름으로 인사해요.'];
     if (!done.contact) return ['좋아요! 담당자만 확인해요', '담당자 번호로 고객 화면의 전화 버튼이 연결돼요.'];
     if (!done.quote) return ['이제 견적만 붙여넣으면 돼요', '카트너 견적을 붙여넣으면 할부·렌트 비교 계산은 알아서 끝나요.'];
+    if (!done.inst) return ['할부 조건을 확인해요', '금리·선납금·보험료가 고객과 다르면 왼쪽에서 고쳐요. 그대로면 저장하면 돼요.'];
     return ['거의 다 했어요! 저장만 누르면 돼요', '저장하면 고객에게 보낼 링크와 카톡 문구가 바로 나와요.'];
   }
   function renderHero() {
     const { done, changed } = progress();
-    const n = Object.values(done).filter(Boolean).length; const pct = Math.floor(n / 4 * 100);
+    const n = Object.values(done).filter(Boolean).length; const pct = Math.floor(n / STEPS.length * 100);
     const [title, hint] = heroMessage(done, changed);
     const next = (STEPS.find(([k]) => !done[k]) || [])[0];
     const chips = STEPS.map(([k, label], i) => `<span class="ed-step ${done[k] ? 'done' : (k === next ? 'now' : '')}"><b>${done[k] ? '✓' : i + 1}</b>${label}</span>`).join('');
     const count = S.savedCount ? `<span class="ed-count">이번에 만든 견적 ${S.savedCount}건</span>` : '';
     const hero = $('.st-key-ed-hero .ed-hero');
     if (hero) hero.outerHTML = `<div class="ed-hero"><div class="ed-hero-top"><div><div class="ed-hero-msg">${esc(title)}</div><div class="ed-hero-hint">${esc(hint)}</div></div><div class="ed-hero-pct">${pct}<small>%</small></div></div><div class="ed-bar"><i style="width:${Math.max(pct, 3)}%"></i></div><div class="ed-steps">${chips}${count}</div></div>`;
-    const target = { quote: 'quote', name: 'who', contact: 'who', send: 'send' }[next];
-    const sel = target === 'send' ? '.st-key-ed-send-side' : `.st-key-ed-step-${target}`;
+    const target = { quote: 'quote', name: 'who', contact: 'who', inst: 'inst', send: 'send' }[next];
+    const sel = target === 'send' ? '.st-key-ed-send-side' : target === 'inst' ? '.ed-inst-box' : `.st-key-ed-step-${target}`;
     let glow = $('#ed-glow'); if (!glow) { glow = document.createElement('style'); glow.id = 'ed-glow'; document.head.appendChild(glow); }
     glow.textContent = target === 'send'
-      ? 'html body .st-key-ed-save button{animation:edPulse 1.8s infinite!important;border-color:var(--ed-blue)!important}html body .st-key-ed-save button:hover{animation:none!important}'
-      : target ? `${sel}{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}${sel}:hover,${sel}:focus-within{animation-play-state:paused!important}` : '';
+      ? 'html body .st-key-ed-save button{animation:edPulse 1.8s infinite!important;border-color:var(--ed-blue)!important}html body .st-key-ed-save button:hover{animation:none!important}html.caprio-dark body .st-key-ed-save button{border-color:#fff!important}'
+      : target ? `${sel}{border-color:var(--ed-blue)!important;animation:edUp .55s both,edPulse 1.8s 1s infinite!important}${sel}:hover,${sel}:focus-within{animation-play-state:paused!important}html.caprio-dark ${sel}{border-color:#fff!important}` : '';
     // 단계 머리
     head('who', 1, '누구에게 보낼까요', '고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요. 담당자 번호로 전화 버튼이 연결돼요.', done.name && done.contact, done.name && done.contact ? '완료' : '여기부터');
     head('quote', 2, '견적 넣기', '카트너 렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.', done.quote, done.quote ? '완료' : null);
@@ -120,6 +122,15 @@
       const badge = done.send ? '보낼 준비 완료' : (ready ? '저장만 남았어요' : '');
       sideHead.parentElement.innerHTML = `<div class="ed-head"><span class="ed-num${done.send ? ' done' : ''}">${done.send ? '✓' : '↗'}</span><span class="ed-title" style="font-size:16px">보내기</span>${badge ? `<span class="ed-badge${done.send ? ' done' : ''}">${badge}</span>` : ''}</div><div class="ed-sub" style="margin-left:0">저장하면 고객 링크가 생기고, 노란 버튼으로 카톡 문구를 복사해요.</div>`;
     }
+  }
+  /* 사이드바 할부 조건 칸들을 한 상자로 묶어 4단계 안내(두근)를 걸 수 있게 */
+  function wrapInst() {
+    if ($('.ed-inst-box')) return;
+    const last = K('installment_resale_pct_input'); if (!last || !last.parentElement) return;
+    const kids = [...last.parentElement.children]; const end = kids.indexOf(last);
+    const start = kids.findIndex((c, i) => i < end && c.textContent.trim() === '할부 조건'); if (start < 0) return;
+    const box = document.createElement('div'); box.className = 'ed-inst-box';
+    last.parentElement.insertBefore(box, kids[start]); kids.slice(start, end + 1).forEach((c) => box.appendChild(c));
   }
   function head(card, num, title, sub, done, badge) {
     const h = $(`.st-key-ed-step-${card} .ed-head`); if (!h) return;
@@ -271,14 +282,16 @@
     const loadBtn = $('.st-key-FormSubmitter-share_url_load_form----- button'); loadBtn && loadBtn.addEventListener('click', (e) => { e.preventDefault(); loadLink(share.value); });
 
     // 사이드바 할부 조건
-    bindCheck(K('is_corporate_checkbox'), (on) => { S.is_corporate = on; changed(); });
+    const instTouch = () => { S.instTouched = true; changed(); };
+    wrapInst();
+    bindCheck(K('is_corporate_checkbox'), (on) => { S.is_corporate = on; instTouch(); });
     const prepaid = inputOf('installment_prepaid_input');
-    prepaid.addEventListener('change', () => { S.installment_prepaid = toInt(prepaid.value); prepaid.value = won(S.installment_prepaid); changed(); });
+    prepaid.addEventListener('change', () => { S.installment_prepaid = toInt(prepaid.value); prepaid.value = won(S.installment_prepaid); instTouch(); });
     const ins = inputOf('insurance_annual_input');
-    ins.addEventListener('change', () => { S.insurance_annual = toInt(ins.value) || 1000000; ins.value = won(S.insurance_annual); S.insTouched = true; changed(); });
+    ins.addEventListener('change', () => { S.insurance_annual = toInt(ins.value) || 1000000; ins.value = won(S.insurance_annual); S.insTouched = true; instTouch(); });
     for (const el of [prepaid, ins]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
-    bindNumber('installment_rate_input', 0.1, 2, null, null, (v) => { S.installment_rate = v; changed(); });
-    bindNumber('installment_resale_pct_input', 1, 0, 0, 100, (v) => { S.installment_resale_pct = v; changed(); });
+    bindNumber('installment_rate_input', 0.1, 2, null, null, (v) => { S.installment_rate = v; instTouch(); });
+    bindNumber('installment_resale_pct_input', 1, 0, 0, 100, (v) => { S.installment_resale_pct = v; instTouch(); });
 
     // 조건 확인
     $$('.st-key-finance_mode_choice [data-testid=stRadioOption]').forEach((o, i) => o.addEventListener('click', (e) => { e.preventDefault(); setFinanceMode(i === 1 ? 'lease' : 'rent'); }));
