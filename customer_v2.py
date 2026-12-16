@@ -886,12 +886,12 @@ def _apply_site_view(soup, v, name, fin_word, months, main):
                  ('약정거리', f"연 {str(v.get('mileage') or '').replace('Km', 'km')}"), ('유종', str(v.get('fuel_text') or '-'))]
         common.clear()
         common['class'] = ['section', 'sv-blk']
-        common.append(frag('<div class="rv it sv-car"><span class="tag">비교한 차</span>'
+        common.append(frag('<div class="rv it sv-car"><div class="sv-tagrow"><span class="tag">비교한 차</span>'
+                           + (f'<a class="sv-cat" href="{html.escape(sv_cat)}" target="_blank" rel="noopener">카탈로그 <span>›</span></a>' if sv_cat else '') + '</div>'
                            f'<b class="t">{html.escape(car_line)}</b>'
                            + (f'<p class="sv-spec">{html.escape(spec)}</p>' if spec else '')
                            + '<dl class="sv-facts">' + ''.join(f'<div><dt>{k}</dt><dd>{html.escape(str(x))}</dd></div>' for k, x in facts) + '</dl>'
                            + (('<div class="sv-opts">' + ''.join(f'<i>{html.escape(o)}</i>' for o in sv_opts) + '</div>') if sv_opts else '')
-                           + (f'<a class="sv-cat" href="{html.escape(sv_cat)}" target="_blank" rel="noopener">카탈로그 보기 <span>↗</span></a>' if sv_cat else '')
                            + '</div>'))
         if sv_photo.startswith(('https://', 'data:image/')):
             car = common.select_one('.sv-car')
@@ -1027,8 +1027,9 @@ body{background:#e9e9ec}
 .sv-app .sv-photo img{width:100%;height:100%;object-fit:contain;display:block}
 .sv-app .sv-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .sv-app .sv-opts i{font-style:normal;font-size:12.5px;font-weight:600;color:#4b4f57;background:#f3f4f6;border-radius:8px;padding:5px 9px}
-.sv-app .sv-cat{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;padding:12px;border:1px solid #e3e5e8;border-radius:12px;background:#fff;color:#141416;font-size:14px;font-weight:700;text-decoration:none}
-.sv-app .sv-cat span{font-size:12px;color:#8b8f99}
+.sv-app .sv-tagrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sv-app .sv-cat{display:inline-flex;align-items:center;gap:3px;padding:5px 10px;border:1px solid #e3e5e8;border-radius:99px;background:#fff;color:#4b4f57;font-size:12.5px;font-weight:700;text-decoration:none;line-height:1.2}
+.sv-app .sv-cat span{font-size:14px;color:#8b8f99;margin-top:-1px}
 .sv-app .sv-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin:14px 0 0;padding-top:14px;border-top:1px solid #eceef1}
 .sv-app .sv-facts dt{font-size:12px;color:#8b8f99;font-weight:600}
 .sv-app .sv-facts dd{margin:3px 0 0;font-size:14.5px;font-weight:700;color:#141416}
