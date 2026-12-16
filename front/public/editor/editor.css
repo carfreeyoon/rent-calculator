@@ -181,3 +181,7 @@ html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[a
 html body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[aria-checked=true] span.cf-chk::after{content:"";position:absolute;left:3.5px;top:0.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 html.caprio-dark body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button span.cf-chk{background:#0f172a!important;border-color:#64748b}
 html.caprio-dark body div#cf-viewbar .st-key-cf-ends div[data-testid=stButtonGroup] button[aria-checked=true] span.cf-chk{background:#3b82f6!important;border-color:#3b82f6}
+
+/* 4단계 할부 조건 묶음 · 단계 칩 보조 글씨 */
+.ed-inst-box{display:flex;flex-direction:column;gap:inherit;border:2px solid transparent;border-radius:14px;padding:10px;margin:0 -12px}
+.ed-step small{font-size:10.5px;font-weight:600;opacity:.8;margin-left:4px}
