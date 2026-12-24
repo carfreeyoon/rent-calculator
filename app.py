@@ -3455,7 +3455,7 @@ cc_raw_text = "1598cc"
 fuel_text = "휘발유/전기"
 passenger_count = 7
 car_shape = "하이브리드"
-installment_resale_pct = 50 # 할부 잔존가치(매각율) 기본값
+installment_resale_pct = 50.0 # 할부 잔존가치(매각율) 기본값, 소수점 한 자리까지
 rent_resale_pct = 58       # 렌트 고정 잔존가치(기본값 58%)
 installment_car_price = car_price
 finance_car_price = car_price
@@ -3483,7 +3483,7 @@ if shared_quote_data:
     fuel_text = shared_quote_data.get("fuel_text", fuel_text)
     passenger_count = int(shared_quote_data.get("passenger_count", passenger_count))
     car_shape = shared_quote_data.get("car_shape", car_shape)
-    installment_resale_pct = int(shared_quote_data.get("installment_resale_pct", installment_resale_pct))
+    installment_resale_pct = round(float(shared_quote_data.get("installment_resale_pct", installment_resale_pct)), 1)
     rent_resale_pct = float(shared_quote_data.get("rent_resale_pct", rent_resale_pct))
 
 # 고객명은 고객용에서는 공유 데이터 기준으로 고정,
@@ -3582,14 +3582,14 @@ if not IS_CLIENT_VIEW:
         st.session_state["installment_prepaid_input"] = f"{_safe_int_value(_pending_installment_settings.get('installment_prepaid', 0), 0):,}"
         st.session_state["installment_rate_input"] = _safe_float_value(_pending_installment_settings.get("installment_rate", 5.0), 5.0)
         st.session_state["insurance_annual_input"] = f"{_safe_int_value(_pending_installment_settings.get('insurance_annual', 1000000), 1000000):,}"
-        st.session_state["installment_resale_pct_input"] = _safe_int_value(_pending_installment_settings.get("installment_resale_pct", installment_resale_pct), installment_resale_pct)
+        st.session_state["installment_resale_pct_input"] = round(_safe_float_value(_pending_installment_settings.get("installment_resale_pct", installment_resale_pct), installment_resale_pct), 1)
         st.session_state["ed_ins_auto"] = "manual"  # 불러온 견적의 보험료는 그대로 둔다
     else:
         st.session_state.setdefault("is_corporate_checkbox", bool(shared_quote_data.get("is_corporate", False)))
         st.session_state.setdefault("installment_prepaid_input", f"{_safe_int_value(shared_quote_data.get('installment_prepaid', 0), 0):,}")
         st.session_state.setdefault("installment_rate_input", _safe_float_value(shared_quote_data.get("installment_rate", 5.8), 5.8))
         st.session_state.setdefault("insurance_annual_input", f"{_safe_int_value(shared_quote_data.get('insurance_annual', 1000000), 1000000):,}")
-        st.session_state.setdefault("installment_resale_pct_input", _safe_int_value(shared_quote_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct))
+        st.session_state.setdefault("installment_resale_pct_input", round(_safe_float_value(shared_quote_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct), 1))
 
 if IS_CLIENT_VIEW:
     is_corporate = bool(shared_quote_data.get("is_corporate", False))
@@ -3638,9 +3638,10 @@ else:
     sales_guide.side_hint("resale")
     installment_resale_pct = st.sidebar.number_input(
         "📉 할부 잔존가치 (%)",
-        min_value=0,
-        max_value=100,
-        step=1,
+        min_value=0.0,
+        max_value=100.0,
+        step=0.1,
+        format="%.1f",
         key="installment_resale_pct_input"
     )
 
@@ -4371,7 +4372,7 @@ with editor_column:
                     "installment_prepaid": _safe_int_value(loaded_share_data.get("installment_prepaid", 0), 0),
                     "installment_rate": _safe_float_value(loaded_share_data.get("installment_rate", 5.0), 5.0),
                     "insurance_annual": _safe_int_value(loaded_share_data.get("insurance_annual", 1000000), 1000000),
-                    "installment_resale_pct": _safe_int_value(loaded_share_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct),
+                    "installment_resale_pct": round(_safe_float_value(loaded_share_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct), 1),
                     "is_corporate": bool(loaded_share_data.get("is_corporate", False)),
                     "rent_resale_pct": float(loaded_share_data.get("rent_resale_pct", rent_resale_pct)),
                     "finance_mode": loaded_share_data.get("finance_mode", "rent"),
@@ -4394,7 +4395,7 @@ with editor_column:
                     "installment_prepaid": _safe_int_value(loaded_share_data.get("installment_prepaid", 0), 0),
                     "installment_rate": _safe_float_value(loaded_share_data.get("installment_rate", 5.0), 5.0),
                     "insurance_annual": _safe_int_value(loaded_share_data.get("insurance_annual", 1000000), 1000000),
-                    "installment_resale_pct": _safe_int_value(loaded_share_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct),
+                    "installment_resale_pct": round(_safe_float_value(loaded_share_data.get("installment_resale_pct", installment_resale_pct), installment_resale_pct), 1),
                     "is_corporate": bool(loaded_share_data.get("is_corporate", False)),
                 }
                 loaded_visible_sections = normalize_visible_sections(loaded_share_data.get("visible_sections"))
