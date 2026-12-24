@@ -4908,6 +4908,7 @@ with editor_column:
     i14 = "O" if "하이브리드" in car_shape else ""
 
     def calc_registration_tax(price):
+        price = price / 1.1  # 취득세는 부가세 뺀 공급가액 기준 (딜러 견적과 같음)
         if e15 != "" and g14 != "":
             tax_raw = (price * 0.05) - 1400000
         elif e15 != "":

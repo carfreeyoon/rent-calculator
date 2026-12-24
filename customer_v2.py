@@ -355,7 +355,7 @@ def build_customer_html(*, preview=False, **v):
         section = soup.select_one('#'+section_id)
         values = {
             '선납금': (_won(v['installment_prepaid']),_won(v['rent_deposit'])),
-            '월 납입금선납금 제외': (_won(v['inst_monthly_pay']),_won(v['rent_monthly_pay'])),
+            '월 납입금선납금 제외': (_won(round((v['inst_monthly_pay']*months + v['installment_interest'])/months)),_won(v['rent_monthly_pay'])),  # 원리금(이자 포함)
             '할부이자': (_won(v['installment_interest']),'—'),
             '만기 차량 매각': ('−'+_won(v['car_sell_value']),'—'),
             '만기 인수금': ('—',_won(v['rent_takeover_price'])),

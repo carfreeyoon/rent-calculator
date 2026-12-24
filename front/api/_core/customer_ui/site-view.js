@@ -51,8 +51,8 @@
       // 사이트 숫자표와 같은 항목·같은 ⓘ (보험료·자동차세는 따로: 취등록세를 따로 뺐으니 '세금'이 겹치지 않게)
       const rows = [
         ['선납금', won(p.prepaid) + '원', won(C.rentDeposit || 0) + '원', 'down'],
-        ['월 납입', M(v.monthly), M(C.rentMonthly)],
-        ['할부이자', M(v.interest), '없음', 'rate'],
+        ['월 납입', M(v.pay), M(C.rentMonthly)],
+        ['└ 이 중 이자', M(v.interest), '없음', 'rate'],
         ['보험료', M(v.totalIns), C.lease ? M(v.totalIns) : '포함', 'ins'],
         ['취등록세', M(C.regTax), C.lease ? '리스료에' : '포함'],
         ['자동차세', M(C.totalTax), C.lease && !C.taxIncluded ? M(C.totalTax) : '포함', 'tax'],
@@ -78,7 +78,7 @@
       return {
         down: ['선납금', `기본 0원이에요. 선납금이 늘면 할부 원금과 월납금이 줄어요. 현재 ${won(p.prepaid)}원으로 비교해요.`],
         ins: ['보험료', `기본은 차량가의 연 ${C.insPct}%예요. 현재 연 ${man(p.ins)} × ${yrs(C)}을 반영해요. ${C.lease ? '리스는 별도로 더해요.' : '장기렌트는 월 렌트료에 포함돼요.'}`],
-        rate: ['할부이자', `연 ${p.rate}% 이율과 ${n}개월 원리금균등 상환을 기준으로 계산한 이자 총액이에요. 월납금 행에는 이자가 빠져 있어요.`],
+        rate: ['할부이자', `연 ${p.rate}% 이율과 ${n}개월 원리금균등 상환을 기준으로 계산한 이자 총액이에요. 월 납입에 이미 들어 있어요.`],
         tax: ['자동차세', `차량별 연 ${man(C.totalTax / n * 12)} × ${yrs(C)}으로 계산해요.\n${C.lease ? (C.taxIncluded ? '리스는 월 납입료에 세금이 포함돼요.' : '리스는 별도로 더해요.') : '장기렌트는 월 납입료에 세금이 포함돼요.'}`],
         sell: ['차량매각', `할부차를 ${n}개월 뒤 팔 때 받는 예상액이에요. 차량가의 ${p.resale}%를 총비용에서 빼요. ${product}는 반납해요.`],
       }[key];
