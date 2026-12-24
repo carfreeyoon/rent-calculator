@@ -160,9 +160,10 @@
   }
 
   // 숫자칸 −/+
-  function bindNumber(k, step, digits, min, max, onChange) {
+  function bindNumber(k, step, digits, min, max, onChange, trim) {
     const c = K(k); if (!c) return; const el = $('input', c);
-    const fmt = (v) => digits ? Number(v).toFixed(digits) : String(Math.round(v));
+    // trim: 소수점 자리까지 반올림하되 끝의 0은 지움 (50.0 → 50, 52.5 → 52.5)
+    const fmt = (v) => digits ? (trim ? String(Number(Number(v).toFixed(digits))) : Number(v).toFixed(digits)) : String(Math.round(v));
     const set = (v) => { if (min != null) v = Math.max(min, v); if (max != null) v = Math.min(max, v); el.value = fmt(v); onChange(Number(fmt(v))); };
     $('button[aria-label=Decrement]', c).addEventListener('click', (e) => { e.preventDefault(); set(toNum(el.value) - step); });
     $('button[aria-label=Increment]', c).addEventListener('click', (e) => { e.preventDefault(); set(toNum(el.value) + step); });
@@ -292,7 +293,7 @@
     ins.addEventListener('change', () => { S.insurance_annual = toInt(ins.value) || 1000000; ins.value = won(S.insurance_annual); S.insTouched = true; instTouch(); });
     for (const el of [prepaid, ins]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
     bindNumber('installment_rate_input', 0.1, 2, null, null, (v) => { S.installment_rate = v; instTouch(); });
-    bindNumber('installment_resale_pct_input', 1, 0, 0, 100, (v) => { S.installment_resale_pct = v; instTouch(); });
+    bindNumber('installment_resale_pct_input', 1, 1, 0, 100, (v) => { S.installment_resale_pct = v; instTouch(); }, true);
 
     // 조건 확인
     $$('.st-key-finance_mode_choice [data-testid=stRadioOption]').forEach((o, i) => o.addEventListener('click', (e) => { e.preventDefault(); setFinanceMode(i === 1 ? 'lease' : 'rent'); }));
@@ -894,7 +895,7 @@
       S.installment_prepaid = toInt(p.installment_prepaid); setVal('installment_prepaid_input', won(S.installment_prepaid));
       S.installment_rate = toNum(p.installment_rate, 5.8); setVal('installment_rate_input', S.installment_rate.toFixed(2));
       S.insurance_annual = toInt(p.insurance_annual) || 1000000; setVal('insurance_annual_input', won(S.insurance_annual)); S.insTouched = true;
-      S.installment_resale_pct = Math.round(toNum(p.installment_resale_pct, 50)); setVal('installment_resale_pct_input', S.installment_resale_pct);
+      S.installment_resale_pct = Math.round(toNum(p.installment_resale_pct, 50) * 10) / 10; setVal('installment_resale_pct_input', S.installment_resale_pct);
       S.finance_mode = p.finance_mode === 'lease' ? 'lease' : 'rent'; S.lease_tax_included = !!p.lease_tax_included;
       // 그 링크를 만들 때의 화면 구성도 그대로
       if (p.visible_sections && typeof p.visible_sections === 'object') S.visible = { ...DEFAULT_VISIBLE, ...p.visible_sections };
