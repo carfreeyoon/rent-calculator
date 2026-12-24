@@ -198,10 +198,7 @@ def normalize_visible_sections(data=None, keep_intro=False):
     return sections
 
 
-def registration_tax(price, passenger_count, car_shape, vat_included=True):
-    """취득세. 신차 차량가는 부가세 포함 금액이라 ÷1.1(공급가액)에 세율을 매긴다 (딜러 견적과 같은 기준)."""
-    if vat_included:
-        price = price / 1.1
+def registration_tax(price, passenger_count, car_shape):
     van = passenger_count >= 9
     light = "경차" in car_shape
     green = "전기" in car_shape or "수소" in car_shape
@@ -274,7 +271,7 @@ def compute(payload):
     corp = 0.9 if (q["is_corporate"] and shape != "경차" and passenger < 9) else 1.0
     car_sell_value = int(installment_car_price * (resale / 100) * corp)
     rent_takeover_price = int(finance_car_price * (rent_resale / 100))
-    rent_takeover_tax = registration_tax(rent_takeover_price, passenger, shape, vat_included=False)  # 인수 쪽은 기존 기준 유지
+    rent_takeover_tax = registration_tax(rent_takeover_price, passenger, shape)
 
     return {
         "is_corporate": bool(q["is_corporate"]), "insurance_annual": insurance,

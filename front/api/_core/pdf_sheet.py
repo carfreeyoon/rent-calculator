@@ -230,8 +230,8 @@ def build_sheet_html(v, *, photos=None, link="", staff_name="", staff_phone="", 
     rows = f"""
 <tr><th><span class="lb">{months}개월 동안 드는 돈<small>심사 전 예상 금액</small></span></th><th class="c-inst">할부</th><th class="c-fin">{fin_word}</th></tr>
 <tr><td>처음 내는 돈</td><td>{_w(v['installment_prepaid'] + v['reg_tax'])}<small>{(f"선납금 {v['installment_prepaid']:,} + " if v['installment_prepaid'] else "") + f"취등록세 {v['reg_tax']:,}"}</small></td><td>{_w(v['rent_deposit'])}{f"<small>선납금 {v['rent_deposit']:,}</small>" if v['rent_deposit'] else ""}</td></tr>
-<tr><td>매달 내는 돈</td><td>{_w(round((v['inst_monthly_pay'] * months + v['installment_interest']) / months))}</td><td>{_w(v['rent_monthly_pay'])}</td></tr>
-<tr><td>└ 이 중 이자</td><td>{_w(v['installment_interest'])}</td><td class="dim">없음</td></tr>
+<tr><td>매달 내는 돈</td><td>{_w(v['inst_monthly_pay'])}</td><td>{_w(v['rent_monthly_pay'])}</td></tr>
+<tr><td>할부 이자</td><td>{_w(v['installment_interest'])}</td><td class="dim">없음</td></tr>
 <tr><td>보험료 · 자동차세<small>매년</small></td><td>{_w(v['total_tax'] + v['total_ins'])}</td>{fin_tax_cell}</tr>
 """
     if show_ret:
