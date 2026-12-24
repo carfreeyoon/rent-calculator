@@ -95,7 +95,7 @@ def render_client(shared):
     q["car_price"] = int(q["car_price"])
     q.setdefault("installment_car_price", q["car_price"])
     q.setdefault("finance_car_price", q["car_price"])
-    q["installment_resale_pct"] = int(q["installment_resale_pct"])
+    q["installment_resale_pct"] = round(float(q["installment_resale_pct"]), 1)  # 소수점 한 자리까지
     q["rent_resale_pct"] = float(q["rent_resale_pct"])
     q["customer_name"] = str((shared or {}).get("customer_name", "") or "").strip()
     values = quote_core.compute(q)
