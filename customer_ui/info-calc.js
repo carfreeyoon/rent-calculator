@@ -11,11 +11,12 @@
     const monthly = Math.trunc(loan / n);
     const eq = r > 0 ? loan * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : loan / n;
     const interest = Math.trunc(eq * n - loan);
+    const pay = Math.round(eq);  // 고객에게 보이는 월 납입 = 원리금(이자 포함), 딜러 견적처럼 반올림
     const totalIns = Math.trunc(q.ins / 12 * n);
     const sell = Math.trunc(C.price * (q.resale / 100) * (q.corp ?? C.corp));
     const instTake = q.prepaid + monthly * n + interest + C.regTax + C.totalTax + totalIns;
     const finRet = C.rentMonthly * n + C.rentDeposit + (C.lease ? totalIns + (C.taxIncluded ? 0 : C.totalTax) : 0);
-    return {monthly, interest, totalIns, sell, plainSell: Math.trunc(C.price * (q.resale / 100)), instTake, instRet: instTake - sell, finRet, finTake: finRet + C.takeoverPrice + C.takeoverTax};
+    return {monthly, pay, interest, totalIns, sell, plainSell: Math.trunc(C.price * (q.resale / 100)), instTake, instRet: instTake - sell, finRet, finTake: finRet + C.takeoverPrice + C.takeoverTax};
   }
   const TIP = {
     '할부이자': () => `연 ${p.rate}%로 ${C.months}개월 낸 이자예요.`,
@@ -153,7 +154,7 @@
     [['return', v.instRet, v.finRet], ['takeover', v.instTake, v.finTake]].forEach(([sid, inst, fin]) => {
       const sec = document.getElementById(sid); if (!sec) return;
       const r1 = rowOf(sec, '선납금'); if (r1) put(r1.querySelector('b'), won(p.prepaid));
-      const r2 = rowOf(sec, '월 납입금'); if (r2) put(r2.querySelector('b'), won(v.monthly));
+      const r2 = rowOf(sec, '월 납입금'); if (r2) put(r2.querySelector('b'), won(v.pay));
       const r3 = rowOf(sec, '할부이자'); if (r3) put(r3.querySelector('b'), won(v.interest));
       const r4 = rowOf(sec, '만기 차량 매각'); if (r4) put(r4.querySelector('b'), '−' + won(v.sell));
       const r5 = rowOf(sec, '월 평균 환산'); if (r5) { const bs = r5.querySelectorAll('b'); put(bs[0], won(inst / C.months)); put(bs[1], won(fin / C.months)); }
