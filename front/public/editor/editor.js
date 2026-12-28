@@ -37,7 +37,7 @@
     staff: null, quote: null, raw: '',
     customer_name: '', contact_name: '', contact_phone: '', catalog_url: '',
     finance_mode: 'rent', lease_tax_included: false,
-    is_corporate: false, installment_prepaid: 0, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
+    is_corporate: false, installment_prepaid: 0, prepaid_incl_tax: false, installment_rate: 5.8, insurance_annual: 1000000, installment_resale_pct: 50,
     insAuto: null, insTouched: false,
     quick: { monthly: '', resale: '', months: 60, mileage: '2만km', prepMode: '%', prepValue: '', instPrice: '', finPrice: '' },
     section_order: ORDER.slice(), visible: { ...DEFAULT_VISIBLE }, view_mode: 'site', layouts: {}, // 기본 화면 = 사이트
@@ -153,6 +153,17 @@
     box.toggleAttribute('data-selected', on); label.toggleAttribute('data-selected', on);
     if (on && CHECK_ON) { mark.className = CHECK_ON.cls; mark.innerHTML = CHECK_ON.svg; } else { mark.className = mark.dataset.offCls; mark.innerHTML = ''; }
     const inp = $('input[type=checkbox]', container); if (inp) inp.checked = on;
+  }
+  // 할부 선납금 아래 작은 체크박스: 입력한 선납금 안에 취등록세가 들어 있는지 (기본 꺼짐)
+  function taxCheck() {
+    let c = K('prepaid_incl_tax_checkbox'); if (c) return c;
+    const src = K('is_corporate_checkbox'), anchor = K('installment_prepaid_input'); if (!src || !anchor) return null;
+    c = src.cloneNode(true);
+    c.classList.remove('st-key-is_corporate_checkbox'); c.classList.add('st-key-prepaid_incl_tax_checkbox', 'ed-tax-check');
+    const p = $('[data-testid=stMarkdownContainer] p', c); if (p) p.textContent = '취등록세 포함해서 입력';
+    const inp = $('input[type=checkbox]', c); if (inp) inp.setAttribute('aria-label', '취등록세 포함해서 입력');
+    c.style.marginTop = '-4px'; c.style.fontSize = '13px'; c.style.opacity = '0.9';
+    anchor.after(c); setCheck(c, false); return c;
   }
   function bindCheck(container, onChange) {
     if (!container) return;
@@ -289,6 +300,7 @@
     bindCheck(K('is_corporate_checkbox'), (on) => { S.is_corporate = on; instTouch(); });
     const prepaid = inputOf('installment_prepaid_input');
     prepaid.addEventListener('change', () => { S.installment_prepaid = toInt(prepaid.value); prepaid.value = won(S.installment_prepaid); instTouch(); });
+    bindCheck(taxCheck(), (on) => { S.prepaid_incl_tax = on; instTouch(); });
     const ins = inputOf('insurance_annual_input');
     ins.addEventListener('change', () => { S.insurance_annual = toInt(ins.value) || 1000000; ins.value = won(S.insurance_annual); S.insTouched = true; instTouch(); });
     for (const el of [prepaid, ins]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
@@ -476,7 +488,7 @@
     return {
       ...(S.quote || {}), customer_name: S.customer_name, contact_name: S.contact_name, contact_phone: S.contact_phone,
       catalog_url: S.catalog_url, finance_mode: S.finance_mode, lease_tax_included: S.lease_tax_included,
-      is_corporate: S.is_corporate, installment_prepaid: S.installment_prepaid, installment_rate: S.installment_rate,
+      is_corporate: S.is_corporate, installment_prepaid: S.installment_prepaid, prepaid_incl_tax: S.prepaid_incl_tax, installment_rate: S.installment_rate,
       insurance_annual: S.insurance_annual, installment_resale_pct: S.installment_resale_pct,
       section_order: normalizeOrder(S.section_order), visible_sections: vis, view_mode: S.view_mode,
     };
@@ -893,6 +905,7 @@
       S.catalog_url = p.catalog_url || ''; setVal('catalog_url', S.catalog_url);
       S.is_corporate = !!p.is_corporate; setCheck(K('is_corporate_checkbox'), S.is_corporate);
       S.installment_prepaid = toInt(p.installment_prepaid); setVal('installment_prepaid_input', won(S.installment_prepaid));
+      S.prepaid_incl_tax = !!p.prepaid_incl_tax; setCheck(taxCheck(), S.prepaid_incl_tax);
       S.installment_rate = toNum(p.installment_rate, 5.8); setVal('installment_rate_input', S.installment_rate.toFixed(2));
       S.insurance_annual = toInt(p.insurance_annual) || 1000000; setVal('insurance_annual_input', won(S.insurance_annual)); S.insTouched = true;
       S.installment_resale_pct = Math.round(toNum(p.installment_resale_pct, 50) * 10) / 10; setVal('installment_resale_pct_input', S.installment_resale_pct);
@@ -910,7 +923,7 @@
   /* ---------- 개념·고객 질문 ---------- */
   let GUIDE = null;
   async function openGuide() {
-    const ctx = { rate: S.installment_rate, prepaid: S.installment_prepaid, ins: S.insurance_annual, resale: S.installment_resale_pct, corp: S.is_corporate };
+    const ctx = { rate: S.installment_rate, prepaid: S.installment_prepaid, prepaidInclTax: S.prepaid_incl_tax, ins: S.insurance_annual, resale: S.installment_resale_pct, corp: S.is_corporate };
     try { GUIDE = await call('guide', { ctx }); } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); return; }
     const d = openDialog('t-dlg-guide'); if (!d) return;
     const g = { kind: 'c', cat: { c: GUIDE.concept_cats[0], q: GUIDE.question_cats[0] }, thread: [], q: '' };
@@ -1017,7 +1030,7 @@
     }
     // 처음 값 (스트림릿 기본값과 같게)
     setVal('contact_name', S.contact_name); setVal('contact_phone', S.contact_phone);
-    setCheck(K('is_corporate_checkbox'), false);
+    setCheck(K('is_corporate_checkbox'), false); setCheck(taxCheck(), false);
     setVal('installment_prepaid_input', '0'); setVal('installment_rate_input', '5.80'); setVal('insurance_annual_input', won(S.insurance_annual));
     setVal('installment_resale_pct_input', '50');
     setVal('quick_months', ''); setVal('quick_mileage', '');

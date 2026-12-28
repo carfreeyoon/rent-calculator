@@ -340,7 +340,7 @@ def build_customer_html(*, preview=False, **v):
         first_fact.string = '트림'
     for node, value in zip(soup.select('#common .facts b'), [trim or '-', f"{v['months']}개월", v['mileage'], f"{v.get('fuel_text','')} · {v.get('cc_raw_text','')}"]):
         node.string = str(value)
-    for node, value in zip(soup.select('#installment .facts b'), ['예' if v.get('is_corporate') else '아니요', _won(v['installment_prepaid']), f"{v['installment_rate']:g}%", _won(v.get('insurance_annual', v['total_ins']*12/v['months'])), f"{v['installment_resale_pct']:g}%", f"{v['rent_resale_pct']:g}%"]):
+    for node, value in zip(soup.select('#installment .facts b'), ['예' if v.get('is_corporate') else '아니요', (_won(v.get('prepaid_input', v['installment_prepaid'])) + ' (취등록세 포함)' if v.get('prepaid_incl_tax') else _won(v['installment_prepaid'])), f"{v['installment_rate']:g}%", _won(v.get('insurance_annual', v['total_ins']*12/v['months'])), f"{v['installment_resale_pct']:g}%", f"{v['rent_resale_pct']:g}%"]):
         node.string = str(value)
     _mark_rate_tables(soup, v)
     lease = v['finance_mode'] == 'lease'
@@ -577,7 +577,7 @@ def build_customer_html(*, preview=False, **v):
     plain_sell = int(price_i * (v['installment_resale_pct'] / 100))
     ins_default, ins_pct = default_insurance(price_i, v['car_name'])
     calc_data = {
-        'price': price_i, 'prepaid': int(v['installment_prepaid']), 'rate': float(v['installment_rate']),
+        'price': price_i, 'prepaid': int(v['installment_prepaid']), 'prepaidInput': int(v.get('prepaid_input', v['installment_prepaid'])), 'prepaidInclTax': bool(v.get('prepaid_incl_tax')), 'rate': float(v['installment_rate']),
         'ins': int(v.get('insurance_annual', round(v['total_ins'] * 12 / months))), 'resale': float(v['installment_resale_pct']),
         'months': int(months), 'corp': 0.9 if plain_sell and v['car_sell_value'] < plain_sell else 1.0,
         'regTax': int(v['reg_tax']), 'totalTax': int(v['total_tax']), 'taxAnnual': int(round(v['total_tax'] * 12 / months, -2)),
