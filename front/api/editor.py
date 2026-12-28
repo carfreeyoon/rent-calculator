@@ -83,7 +83,7 @@ CLIENT_DEFAULTS = {
     "months": 60, "mileage": "2만Km", "rent_monthly_pay": 600930, "rent_deposit": 0, "cc_text": "1600CC이하",
     "cc_raw_text": "1598cc", "fuel_text": "휘발유/전기", "passenger_count": 7, "car_shape": "하이브리드",
     "installment_resale_pct": 50, "rent_resale_pct": 58, "installment_rate": 5.0, "insurance_annual": 1000000,
-    "installment_prepaid": 0, "is_corporate": False, "finance_mode": "rent", "lease_tax_included": False,
+    "installment_prepaid": 0, "prepaid_incl_tax": False, "is_corporate": False, "finance_mode": "rent", "lease_tax_included": False,
 }
 
 

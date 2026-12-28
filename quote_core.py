@@ -17,7 +17,7 @@ DEFAULTS = {
     "passenger_count": 0, "car_shape": "일반", "installment_resale_pct": 50, "rent_resale_pct": 58.0,
     "finance_mode": "rent", "lease_tax_included": False, "is_corporate": False,
     "installment_prepaid": 0, "installment_rate": 5.8, "insurance_annual": 1000000,
-    "customer_name": "",
+    "customer_name": "", "prepaid_incl_tax": False,
 }
 
 
@@ -261,6 +261,11 @@ def compute(payload):
 
     reg_tax = registration_tax(installment_car_price, passenger, shape)
     tax_annual = annual_car_tax(str(q["cc_text"] or ""), q.get("cc_raw_text") or "", q.get("fuel_text") or "")
+    # 영업자가 '취등록세 포함해서 입력'을 켜면, 입력한 선납금에서 취등록세를 뺀 금액만 차값에 들어간다
+    prepaid_input = prepaid
+    prepaid_incl_tax = bool(q.get("prepaid_incl_tax"))
+    if prepaid_incl_tax:
+        prepaid = max(0, prepaid - reg_tax)
     loan = installment_car_price - prepaid
     r = rate / 100 / 12
     inst_monthly_pay = int(loan / months)
@@ -283,7 +288,8 @@ def compute(payload):
         "rent_monthly_pay": _int(q["rent_monthly_pay"]), "rent_deposit": _int(q["rent_deposit"]),
         "finance_mode": q["finance_mode"] if q["finance_mode"] in ("rent", "lease") else "rent",
         "lease_tax_included": bool(q["lease_tax_included"]),
-        "installment_prepaid": prepaid, "inst_monthly_pay": inst_monthly_pay,
+        "installment_prepaid": prepaid, "prepaid_input": prepaid_input, "prepaid_incl_tax": prepaid_incl_tax,
+        "inst_monthly_pay": inst_monthly_pay,
         "installment_interest": installment_interest, "reg_tax": reg_tax,
         "total_tax": total_tax, "total_ins": total_ins, "car_sell_value": car_sell_value,
         "rent_takeover_price": rent_takeover_price, "rent_takeover_tax": rent_takeover_tax,
@@ -297,7 +303,7 @@ SHARE_KEYS = ["section_order", "contact_name", "contact_phone", "catalog_url", "
               "lease_tax_included", "car_name", "car_option", "car_price", "installment_car_price", "finance_car_price",
               "months", "mileage", "rent_monthly_pay", "rent_deposit", "cc_text", "cc_raw_text", "fuel_text",
               "passenger_count", "car_shape", "installment_resale_pct", "insurance_annual", "installment_rate",
-              "installment_prepaid", "is_corporate", "rent_resale_pct", "visible_sections", "view_mode"]
+              "installment_prepaid", "prepaid_incl_tax", "is_corporate", "rent_resale_pct", "visible_sections", "view_mode"]
 
 
 def share_payload(payload):
