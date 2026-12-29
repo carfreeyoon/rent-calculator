@@ -257,7 +257,7 @@ class handler(BaseHTTPRequestHandler):
         if op == "parse":
             fields = quote_core.parse_quote(str(data.get("raw") or ""))
             if not fields:
-                return self._send(422, {"error": "견적을 읽지 못했어요. 카트너 견적 전체를 그대로 붙여넣어 주세요."})
+                return self._send(422, {"error": "견적을 읽지 못했어요. 카트너나 업퍼센트 견적 전체를 그대로 붙여넣어 주세요."})
             import customer_v2
             ins, pct = customer_v2.default_insurance(fields["installment_car_price"], fields["car_name"])
             return self._send(200, {"fields": fields, "insurance_default": ins, "insurance_pct": pct})

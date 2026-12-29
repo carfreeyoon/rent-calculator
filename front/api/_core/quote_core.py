@@ -42,10 +42,128 @@ def norm_mileage(value):
     return re.sub(r"(?i)km$", "km", v) if v else v
 
 
+def _clean_car_name(car_name):
+    car_name = re.sub(r"\b20\d{2}년형\b", "", car_name)
+    car_name = re.sub(r"디 올-뉴|디 올 뉴|더 뉴|올 뉴", "", car_name)
+    car_name = re.sub(r"\([^)]*개별소비세[^)]*\)", "", car_name)
+    car_name = re.sub(r"\([A-Z0-9 ]*(?:F/L|FL)[A-Z0-9 /]*\)", "", car_name)
+    return re.sub(r"\s+", " ", car_name).strip()
+
+
+def _cc_bucket(cc_num, fuel):
+    if fuel in ["전기", "수소"]:
+        return "전기차"
+    for limit, name in [(1000, "1000CC이하"), (1600, "1600CC이하"), (2000, "2000CC이하"), (2500, "2500CC이하"), (3000, "3000CC이하")]:
+        if cc_num and cc_num <= limit:
+            return name
+    return "3000CC초과" if cc_num else ""
+
+
+def _car_shape(cc_num, fuel, car_name):
+    if fuel in ["전기", "수소"]:
+        return fuel
+    if 0 < cc_num <= 1000:
+        return "경차"
+    if "하이브리드" in car_name or fuel == "휘발유/전기":
+        return "하이브리드"
+    return "일반"
+
+
+def is_upercent_quote(text):
+    t = re.sub(r"\s+", "", str(text or ""))
+    return "선택금융사견적" in t and "총차량가" in t and "월납입금" in t
+
+
+def parse_upercent_quote(raw_text):
+    """업퍼센트 견적서 화면 텍스트(복사) → 견적 필드. 카트너와 같은 칸에 붙여넣어도 알아서 구분한다.
+    한 장에 조건 하나(견적1, 견적2 …). 배기량은 적혀 있지 않아 차명의 '1.6' 같은 숫자로 채운다."""
+    text = str(raw_text or "").replace("\r\n", "\n").replace("\r", "\n")
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+
+    def after(label):
+        key = re.sub(r"\s+", "", label)
+        for i, l in enumerate(lines):
+            if re.sub(r"\s+", "", l) == key and i + 1 < len(lines):
+                return lines[i + 1]
+        return ""
+
+    def money(v):
+        m = re.search(r"([0-9][0-9,]*)\s*원", v or "")
+        return _int(m.group(1)) if m else 0
+
+    # 차명: '차량 이미지는…' 다음 줄부터 '외장 / 내장' 앞까지 (모델 줄 + 연식·트림 줄)
+    start = next((i + 1 for i, l in enumerate(lines) if l.startswith("차량 이미지")), None)
+    end = next((i for i, l in enumerate(lines) if re.sub(r"\s+", "", l) == "외장/내장"), None)
+    if start is None and end is not None:
+        start = max(0, end - 2)
+    name_lines = lines[start:end] if start is not None and end is not None else []
+    raw_name = " ".join(name_lines)
+    car_name = _clean_car_name(raw_name)
+
+    # 선택 품목 표가 있으면 옵션별 금액까지, 없으면 '선택 옵션' 줄
+    options = []
+    for l in lines:
+        m = re.match(r"(.+?)\s*[—–-]+\s*([0-9][0-9,]*)원$", l)
+        if m and not l.startswith("구분"):
+            options.append(f"{m.group(1).strip()}({m.group(2)})")
+    if not options:
+        ov = after("선택 옵션")
+        if ov and "없음" not in ov:
+            options = [ov]
+
+    finance_line = after("선택 금융사 견적")  # 예) NH농협캐피탈 · 장기렌트
+    fparts = [p.strip() for p in finance_line.split("·")]
+    company = fparts[0] if fparts else ""
+    product = fparts[1] if len(fparts) > 1 else ""
+    head = lines[0] if lines else ""
+    is_lease = "리스" in product or ("리스" in head and "렌트" not in head)
+
+    months = _int(re.sub(r"[^0-9]", "", after("계약기간")), 60)
+    km = _int(re.sub(r"[^0-9]", "", after("약정거리")), 20000)
+    man = km / 10000
+    mileage = (f"{man:g}만Km") if km else "2만Km"
+    prepaid = money(after("선납금 (차량가 기준)"))
+    rm = re.search(r"([0-9.]+)\s*%", after("잔존가치 (인수)"))
+    resale = _float(rm.group(1), 58.0) if rm else 58.0
+    monthly = money(after("월 납입금"))
+    price = money(after("총 차량가")) or money(after("기본 차량가"))
+    tax_line = after("자동차세")
+    lease_tax_included = ("포함" in tax_line and "미포함" not in tax_line and "불포함" not in tax_line) if tax_line else False
+
+    trim = raw_name
+    if re.search(r"전기|\bEV\b|일렉트릭", trim):
+        fuel = "전기"
+    elif "수소" in trim:
+        fuel = "수소"
+    elif "하이브리드" in trim:
+        fuel = "휘발유/전기"
+    elif re.search(r"디젤|경유", trim):
+        fuel = "경유"
+    elif "LPG" in trim.upper() or "LPi" in trim:
+        fuel = "LPG"
+    else:
+        fuel = "휘발유"
+    cm = re.search(r"(?<![0-9.])([1-6]\.[0-9])(?![0-9])", trim)
+    cc_num = 0 if fuel in ["전기", "수소"] else (int(round(float(cm.group(1)) * 1000)) - 2 if cm else 0)
+    pm = re.search(r"([0-9]+)\s*인승", raw_name)
+
+    return {
+        "car_name": car_name, "car_option": " / ".join(options) or "-", "car_price": price,
+        "installment_car_price": price, "finance_car_price": price,
+        "months": months, "mileage": mileage, "rent_monthly_pay": monthly, "rent_deposit": prepaid,
+        "rent_resale_pct": resale, "cc_text": _cc_bucket(cc_num, fuel), "cc_raw_text": f"{cc_num}cc" if cc_num else "",
+        "fuel_text": fuel, "passenger_count": int(pm.group(1)) if pm else 0, "car_shape": _car_shape(cc_num, fuel, car_name),
+        "finance_mode": "lease" if is_lease else "rent", "lease_tax_included": bool(is_lease and lease_tax_included),
+        "finance_company": company, "quote_source": "upercent",
+    }
+
+
 def parse_quote(raw_text):
-    """카트너 견적 원문 → 견적 필드. 못 읽으면 None."""
+    """카트너 견적 원문 → 견적 필드. 못 읽으면 None. 업퍼센트 견적서 텍스트면 업퍼센트 규칙으로 읽는다."""
     if not raw_text:
         return None
+    if is_upercent_quote(raw_text):
+        return parse_upercent_quote(raw_text)
     text = str(raw_text).replace("\r\n", "\n").replace("\r", "\n")
     compact_text = re.sub(r"\s+", "", text)
     if not any(key in compact_text for key in ["최종차량가격", "총차량가격", "차량가격"]):
