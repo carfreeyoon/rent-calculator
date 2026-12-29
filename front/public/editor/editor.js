@@ -24,7 +24,7 @@
   const DEFAULT_VISIBLE = { intro: true, conditions: true, common: true, installment_condition: true, summary: true,
     summary_return: true, summary_takeover: true, rate_table: true, compare: true, compare_installment: true,
     compare_rent: true, compare_lease: false, guide: true, guide_installment: true, guide_rent: true, guide_lease: false, outro: true };
-  const STEPS = [['name', '고객 이름'], ['contact', '담당자'], ['quote', '견적 넣기'], ['inst', '할부 조건<small>렌트 조건은 카트너와 상이 시</small>'], ['send', '저장하고 보내기']];
+  const STEPS = [['name', '고객 이름'], ['contact', '담당자'], ['quote', '견적 넣기'], ['inst', '할부 조건<small>렌트 조건은 견적과 상이 시</small>'], ['send', '저장하고 보내기']];
   const MONTHS = [24, 36, 48, 60];
   const MILEAGES = ['1만km', '1.5만km', '2만km', '2.5만km', '3만km', '4만km', '무제한'];
   const HELP = {
@@ -92,7 +92,7 @@
     if (changed) return ['수정한 내용이 있어요', '다시 저장하면 바뀐 내용으로 새 링크가 만들어져요.'];
     if (!done.name) return ['누구에게 보낼 견적인가요?', '고객 이름부터 넣으면 고객 화면이 그 이름으로 인사해요.'];
     if (!done.contact) return ['좋아요! 담당자만 확인해요', '담당자 번호로 고객 화면의 전화 버튼이 연결돼요.'];
-    if (!done.quote) return ['이제 견적만 붙여넣으면 돼요', '카트너 견적을 붙여넣으면 할부·렌트 비교 계산은 알아서 끝나요.'];
+    if (!done.quote) return ['이제 견적만 붙여넣으면 돼요', '카트너나 업퍼센트 견적을 붙여넣으면 할부·렌트 비교 계산은 알아서 끝나요.'];
     if (!done.inst) return ['할부 조건을 확인해요', '금리·선납금·보험료가 고객과 다르면 왼쪽에서 고쳐요. 그대로면 저장하면 돼요.'];
     return ['거의 다 했어요! 저장만 누르면 돼요', '저장하면 고객에게 보낼 링크와 카톡 문구가 바로 나와요.'];
   }
@@ -114,7 +114,7 @@
         + (target === 'inst' ? '#pv{animation:edPulse 1.8s 1s infinite!important}#pv:hover{animation-play-state:paused!important}' : '');
     // 단계 머리
     head('who', 1, '누구에게 보낼까요', '고객 이름을 넣으면 고객 화면이 그 이름으로 인사해요. 담당자 번호로 전화 버튼이 연결돼요.', done.name && done.contact, done.name && done.contact ? '완료' : '여기부터');
-    head('quote', 2, '견적 넣기', '카트너 렌트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.', done.quote, done.quote ? '완료' : null);
+    head('quote', 2, '견적 넣기', '카트너나 업퍼센트 견적을 그대로 붙여넣으면 할부와 비교 계산이 바로 끝나요.', done.quote, done.quote ? '완료' : null);
     head('cond', 3, '조건 확인', '렌트·리스를 고르고, 월납입이나 기간이 다르면 여기서 바로 고쳐요.', done.quote, done.quote ? '계산 반영됨' : null);
     head('compose', 4, '고객 화면 구성', '⠿를 잡고 끌어 순서를 바꾸고, 스위치로 켜고 꺼요. 오른쪽 미리보기에 바로 보여요.', done.quote, null);
     const ready = done.name && done.contact && done.quote;
@@ -357,6 +357,12 @@
       const d = await call('parse', { raw });
       if (seq !== parseSeq) return;
       setQuote(d.fields);
+      // 업퍼센트 견적은 렌트·리스와 '자동차세 포함'이 적혀 있어 그대로 맞춘다 (카트너는 영업자가 고른 대로)
+      if (d.fields.quote_source === 'upercent') {
+        S.lease_tax_included = !!d.fields.lease_tax_included;
+        if (d.fields.finance_mode !== S.finance_mode) setFinanceMode(d.fields.finance_mode);
+        const lt = $('.st-key-lease_tax_included'); if (lt) setCheck(lt, S.lease_tax_included);
+      }
       if (!S.insTouched && d.insurance_default) { S.insurance_annual = d.insurance_default; S.insAuto = d.insurance_default; setVal('insurance_annual_input', won(S.insurance_annual)); }
       changed();
     } catch (e) { if (e.status === 401) return relogin(); toast(e.message, 'warn'); }
