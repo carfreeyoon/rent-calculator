@@ -74,18 +74,20 @@
     back = host.createElement('div'); back.className = 'cf-sheet-back'; back.hidden = true;
     // 문구·값은 새 사이트(carfreeoh.gabia.io) '내 조건으로 직접 계산해요' 시트와 같게
     const CHIPS = {
-      rate: [[4.5, '4.5%', '낮게 잡기'], [5.8, '5.8%', '보통'], [7, '7%', '넉넉히 잡기']],
-      ins: [[600000, '60만', '낮게 잡기'], [800000, '80만', '보통'], [1000000, '100만', '넉넉히 잡기']],
-      prepaid: [[0, '0만', ''], [5000000, '500만', ''], [10000000, '1000만', '']],
+      rate: [[4.5, '4.5%', '낮게'], [5.8, '5.8%', '보통'], [7, '7%', '넉넉히']],
+      ins: [[600000, '60만', '낮게'], [800000, '80만', '보통'], [1000000, '100만', '넉넉히']],
+      prepaid: [[0, '없음', ''], [5000000, '500만', ''], [10000000, '1,000만', '']],
       resale: [[60, '60%', '잘 받으면'], [50, '50%', '보통'], [40, '40%', '덜 받으면']],
     };
-    const field = (f, title, sub, unit) => `<label class="cf-g" data-f="${f}">
-      <span class="lb"><b>${title}</b><small>${sub}</small></span><span class="cf-in"><input data-f="${f}" inputmode="decimal"> ${unit}</span>
-      <span class="cf-chips">${CHIPS[f].map(([v, t, k]) => `<button type="button" data-v="${v}"><b>${t}</b>${k ? `<small>${k}</small>` : ''}</button>`).join('')}</span></label>`;
+    // 설명은 i를 누를 때만 말풍선으로, 선택은 한 줄 칸 안에서 흰 판이 미끄러진다
+    const field = (f, title, sub, unit) => `<div class="cf-g" data-f="${f}">
+      <div class="cf-t"><b>${title}</b><button type="button" class="cf-i" aria-label="${title} 설명" aria-expanded="false">i</button><label class="cf-in"><input data-f="${f}" inputmode="decimal" aria-label="${title}"><span>${unit}</span></label></div>
+      <div class="cf-tip" role="tooltip" hidden>${sub}</div>
+      <div class="cf-chips">${CHIPS[f].map(([v, t, k]) => `<button type="button" data-v="${v}">${k ? `<small>${k}</small>` : ''}<b>${t}</b></button>`).join('')}</div></div>`;
     back.innerHTML = `<div class="cf-sheet" role="dialog" aria-modal="true" aria-label="내 조건으로 직접 계산해요">
     <div class="cf-grab"></div><button type="button" class="cf-x" aria-label="닫기">✕</button>
     <div class="cf-title">내 조건으로 직접 계산해요</div>
-    <p class="cf-sub">내 조건 중 아는 것만 바꿔 주세요. 나머지는 평균값으로 계산해 드려요.</p>
+    <p class="cf-sub">아는 것만 바꿔 주세요. 나머지는 평균값이에요.</p>
     <div class="cf-fields">
     ${field('rate', '할부 금리', '은행·캐피탈에서 안내받은 이자율', '%')}
     ${field('ins', '1년 보험료', '차값으로 계산한 값이에요. 모르면 그대로 두세요', '만 원')}
@@ -98,7 +100,10 @@
     sheet = back.querySelector('.cf-sheet');
     back.addEventListener('click', e => { if (e.target === back || e.target.closest('.cf-x')) closeSheet(); });
     sheet.querySelector('.cf-apply').addEventListener('click', apply);
+    const tips = keep => sheet.querySelectorAll('.cf-g').forEach(g => { if (g === keep) return; g.querySelector('.cf-tip').hidden = true; g.querySelector('.cf-i').setAttribute('aria-expanded', 'false'); });
     sheet.addEventListener('click', e => {
+      const i = e.target.closest('.cf-i'), ig = i && i.closest('.cf-g'); tips(ig);
+      if (i) { const t = ig.querySelector('.cf-tip'); t.hidden = !t.hidden; i.setAttribute('aria-expanded', String(!t.hidden)); t.style.setProperty('--a', (i.offsetLeft + i.offsetWidth / 2 - 5) + 'px'); return; }
       const c = e.target.closest('.cf-chips button'); if (!c) return; e.preventDefault();
       const g = c.closest('.cf-g'), f = g.dataset.f, inp = g.querySelector('input');
       inp.value = toField(f, Number(c.dataset.v)); mark(g);
@@ -111,12 +116,15 @@
   }
   function mark(g) {
     const f = g.dataset.f, cur = fromField(f, g.querySelector('input').value);
-    g.querySelectorAll('.cf-chips button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === cur));
+    const bs = [...g.querySelectorAll('.cf-chips button')], at = bs.findIndex(b => Number(b.dataset.v) === cur), box = g.querySelector('.cf-chips'), inp = g.querySelector('input');
+    bs.forEach((b, i) => { b.classList.toggle('on', i === at); b.setAttribute('aria-pressed', String(i === at)); });
+    box.classList.toggle('has', at >= 0); if (at >= 0) box.style.setProperty('--i', at);
+    inp.style.setProperty('--w', Math.max(2, inp.value.length) + 'ch');
   }
   function openSheet() {
     hideTip(); build();
     sheet.querySelectorAll('input').forEach(inp => inp.value = toField(inp.dataset.f, p[inp.dataset.f]));
-    sheet.querySelectorAll('.cf-g').forEach(mark);
+    sheet.querySelectorAll('.cf-g').forEach(mark); sheet.querySelectorAll('.cf-tip').forEach(t => { t.hidden = true; });
     back.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add('on')));
   }
   function closeSheet() { back.classList.remove('on'); setTimeout(() => { back.hidden = true; }, 260); }
@@ -124,7 +132,7 @@
     const q = {...p};
     sheet.querySelectorAll('input').forEach(inp => {
       const raw = inp.value.replace(/[^0-9.]/g, ''); if (raw === '' || isNaN(Number(raw))) return;
-      let v = Number(raw); const f = inp.dataset.f;
+      let v = Number(raw); const f = inp.dataset.f; if (inp.value === toField(f, p[f])) return;
       if (f === 'rate') v = Math.min(Math.max(Math.round(v * 100) / 100, 0), 30);
       if (f === 'resale') v = Math.min(Math.max(Math.round(v), 0), 100);
       if (f === 'ins') v = Math.max(Math.round(v * 10000), 0);

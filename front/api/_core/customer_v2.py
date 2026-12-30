@@ -87,24 +87,36 @@ SHEET_CSS = """
 .cf-x{border:0;background:none;font-size:26px;line-height:1;color:#9aa5bb;cursor:pointer;padding:0 2px}
 .cf-sub{margin:6px 0 16px;font-size:13px;color:#6b7896}
 html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-sheet{position:relative;max-height:92vh;overflow:auto;background:#fff!important;color:#17243c!important;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:14px 20px 20px!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-grab{width:40px;height:4px;border-radius:4px;background:#d7dde8;margin:0 auto 14px}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-x{position:absolute;top:14px;right:16px;border:0!important;background:none!important;font-size:20px;line-height:1;color:#9aa5bb!important;cursor:pointer;padding:4px}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-title{font-size:22px;font-weight:800;color:#15181f!important;letter-spacing:-.03em;margin:4px 0 0}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-sub{margin:6px 0 18px;color:#718097!important;font-size:14px;line-height:1.5}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-fields{display:grid;gap:10px}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-g{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:14px 16px;border-radius:16px;background:#f5f7fb!important;margin:0}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-g .lb b{display:block;font-size:15px;font-weight:800;color:#15181f!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-g .lb small{display:block;margin-top:2px;font-size:12px;color:#8a93a6!important;font-weight:500}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#6b7280!important;white-space:nowrap}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in input{width:72px!important;height:42px!important;border:0!important;border-radius:12px!important;background:#fff!important;text-align:right!important;font:inherit;font-size:17px!important;font-weight:800!important;color:#15181f!important;-webkit-text-fill-color:#15181f!important;padding:0 10px!important;box-shadow:none!important;box-sizing:border-box!important;min-height:0!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in input:focus{outline:2px solid #185bf0!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips{grid-column:1/-1;display:flex;gap:6px}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips button{flex:1;min-height:40px;border:0!important;border-radius:10px!important;background:#fff!important;color:#6b7280!important;font:inherit;padding:6px 4px!important;cursor:pointer;display:grid;gap:1px;align-content:center;transition:background .2s,color .2s;box-shadow:none!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips b{font-size:13.5px;font-weight:800;color:inherit!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips small{font-size:11.5px;font-weight:600;color:inherit!important;opacity:.85}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips button.on{background:#185bf0!important;color:#fff!important}
-html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-apply{display:block;width:100%;height:52px;margin-top:18px;border:0!important;border-radius:14px!important;background:#0f1c33!important;color:#fff!important;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-grab{width:36px;height:4px;border-radius:4px;background:#dfe3ea;margin:0 auto 16px}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-x{position:absolute;top:18px;right:12px;width:44px;height:44px;border:0!important;background:none!important;font-size:17px;line-height:1;color:#9aa3b2!important;cursor:pointer;padding:0}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-title{font-size:20px;font-weight:800;color:#14181f!important;letter-spacing:-.045em;margin:0;padding-right:36px}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-sub{margin:5px 0 6px;color:#78808e!important;font-size:13.5px;line-height:1.5}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-fields{display:block}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-g{position:relative;display:block;padding:16px 0;margin:0;background:none!important;border-bottom:1px solid #eef0f4}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-g:last-child{border-bottom:0}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-t{display:flex;align-items:center;min-height:28px}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-t>b{font-size:15.5px;font-weight:700;letter-spacing:-.03em;color:#14181f!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-i{position:relative;flex:none;width:16px;height:16px;margin:0 0 0 5px;padding:0!important;border:0!important;border-radius:50%!important;background:#e6e9ef!important;color:#78808e!important;font:800 10.5px/16px Pretendard,-apple-system,sans-serif;text-align:center;cursor:pointer;min-height:0}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-i:after{content:"";position:absolute;inset:-13px}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-i[aria-expanded=true]{background:#185bf0!important;color:#fff!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-tip{position:absolute;left:0;top:52px;z-index:3;max-width:100%;padding:9px 13px;border-radius:10px;background:#14181f;color:#fff!important;font-size:13px;font-weight:500;line-height:1.45;word-break:keep-all;animation:cfTip .16s ease both}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-tip[hidden]{display:none}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-tip:before{content:"";position:absolute;left:var(--a,60px);top:-4px;width:10px;height:10px;border-radius:2px;background:inherit;transform:rotate(45deg)}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in{margin-left:auto;display:inline-flex;align-items:baseline;justify-content:flex-end;gap:4px;min-width:110px;padding:6px 0;margin-block:-6px;font-size:13px;font-weight:600;color:#78808e!important;white-space:nowrap;cursor:text}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in input{box-sizing:content-box!important;width:var(--w,3ch)!important;height:25px!important;min-height:0!important;margin:0!important;padding:0 2px!important;border:0!important;border-bottom:1.5px solid #cfd5df!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:0!important;text-align:right!important;font:inherit;font-size:19px!important;font-weight:800!important;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#14181f!important;-webkit-text-fill-color:#14181f!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-in input:focus{border-bottom-color:#185bf0!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;padding:3px;border-radius:11px;background:#f3f5f8}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips:before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:9px;background:#fff;box-shadow:0 1px 5px rgba(15,28,51,.14);opacity:0;transform:translateX(calc(var(--i,1)*100%));transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips.has:before{opacity:1}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips button{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:38px;padding:0 2px!important;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;color:#5d6573!important;font:inherit;letter-spacing:-.03em;white-space:nowrap;cursor:pointer;transition:color .2s}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips b{font-size:13.5px;font-weight:700;color:inherit!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips small{font-size:12.5px;font-weight:500;color:inherit!important;opacity:.8}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips button.on{color:#185bf0!important}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-i:focus-visible,html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips button:focus-visible{outline:2px solid #185bf0;outline-offset:1px}
+html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-apply{display:block;width:100%;height:50px;margin-top:6px;border:0!important;border-radius:14px!important;background:#14181f!important;color:#fff!important;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
 html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-apply:active{transform:scale(.99)}
+@keyframes cfTip{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-chips:before,html:is(.caprio-dark,:not(.caprio-dark)) body .cf-sheet-back .cf-tip{transition:none;animation:none}}
 """
 
 FAB_CSS = """
